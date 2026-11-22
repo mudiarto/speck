@@ -31,13 +31,46 @@ speck's own spec is in [`speck/`](speck/README.md); speck checks itself.
 
 ## Install
 
-Requires [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/) 1.46+.
+speck has two parts: the `speck-*` commands (Python, installed with
+[uv](https://docs.astral.sh/uv/)) and the `speck` front end that chains them
+(a [just](https://just.systems/) file, needs just 1.46+). Install both from one
+clone, so a `git pull` updates the commands, the front end and the skills together.
+
+1. Install the tools (once):
+
+   ```sh
+   # macOS
+   brew install uv just
+
+   # Linux (or macOS without Homebrew)
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   uv tool install rust-just          # provides the `just` command
+   ```
+
+2. Clone speck and install the commands:
+
+   ```sh
+   git clone https://github.com/mudiarto/speck ~/src/speck
+   uv tool install ~/src/speck                      # speck-check, speck-new, ...
+   ln -sfn ~/src/speck/bin/speck ~/.local/bin/speck  # the `speck` front end
+   uv tool update-shell                              # puts ~/.local/bin on PATH if needed
+   ```
+
+3. Check it works (open a new terminal first):
+
+   ```sh
+   speck              # shows the help
+   speck selftest     # runs the built-in checks
+   ```
+
+To update later:
 
 ```sh
-uv tool install git+https://github.com/mudiarto/speck   # speck-* commands
-git clone https://github.com/mudiarto/speck ~/src/speck
-ln -s ~/src/speck/bin/speck ~/.local/bin/speck          # the `speck` front end
+cd ~/src/speck && git pull && uv tool install --reinstall .
 ```
+
+To start a spec in an app repo, run `speck init --dry-run` there, then
+`speck init`, or let the `speck-guide` skill do it with you.
 
 ## Skills
 
