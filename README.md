@@ -47,14 +47,17 @@ clone, so a `git pull` updates the commands, the front end and the skills togeth
    uv tool install rust-just          # provides the `just` command
    ```
 
-2. Clone speck and install the commands:
+2. Clone speck and install it:
 
    ```sh
    git clone https://github.com/mudiarto/speck ~/src/speck
-   uv tool install ~/src/speck                      # speck-check, speck-new, ...
-   ln -sfn ~/src/speck/bin/speck ~/.local/bin/speck  # the `speck` front end
-   uv tool update-shell                              # puts ~/.local/bin on PATH if needed
+   cd ~/src/speck
+   just install          # speck-* commands, the `speck` front end, skills for Claude Code
    ```
+
+   `just install --agent all` also links the skills for Codex, `--agent none`
+   skips them, and `--dry-run` shows what would change. If it says `~/.local/bin`
+   is not on your PATH, run `uv tool update-shell`.
 
 3. Check it works (open a new terminal first):
 
@@ -63,11 +66,9 @@ clone, so a `git pull` updates the commands, the front end and the skills togeth
    speck selftest     # runs the built-in checks
    ```
 
-To update later:
-
-```sh
-cd ~/src/speck && git pull && uv tool install --reinstall .
-```
+Later: `just update` pulls and reinstalls; `just uninstall` removes the commands
+and only the skill links that point into this clone. Run `just` in the clone to
+see every command.
 
 To start a spec in an app repo, run `speck init --dry-run` there, then
 `speck init`, or let the `speck-guide` skill do it with you.
@@ -96,8 +97,10 @@ project skills from `.claude/skills/<name>/SKILL.md`, and follows symlinked
 skill folders ([docs](https://code.claude.com/docs/en/skills)). Symlinks keep
 the skills current: `git pull` in your clone updates them.
 
+`just install` already links every skill into `~/.claude/skills/` for you, so
+every project sees them. By hand, that is:
+
 ```sh
-# For you, in every project
 mkdir -p ~/.claude/skills
 for skill in ~/src/speck/skills/*/; do ln -sfn "$skill" ~/.claude/skills/; done
 ```
@@ -113,7 +116,8 @@ it ("use speck-guide to start a spec for my app") or by typing `/speck-guide`.
 ### Codex
 
 Codex loads skills from `~/.agents/skills` (you) and `.agents/skills` (a repo),
-and follows symlinks ([docs](https://learn.chatgpt.com/docs/build-skills)):
+and follows symlinks ([docs](https://learn.chatgpt.com/docs/build-skills)).
+`just install --agent codex` (or `all`) links them; by hand:
 
 ```sh
 mkdir -p ~/.agents/skills
@@ -149,7 +153,8 @@ Each `speck-<command>` also runs on its own, with `--json` (JSON Lines),
 
 ```sh
 uv sync
-uv run pytest
-uv run speck-check          # speck checks its own spec
-bin/speck selftest
+just check                  # format check, lint, tests, speck's own strict check
+just fmt                    # format the code and the justfile
+just selftest               # install, link and uninstall in a throwaway home
+bin/speck selftest          # the speck front end
 ```
