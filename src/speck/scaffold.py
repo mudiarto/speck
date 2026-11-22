@@ -2,9 +2,9 @@
 
 Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
-one call (DES-scaffold, QR-003).
+one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QR-003@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@1
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def next_requirement_id(repo: Repo, capability: str) -> str:
 
 
 def next_numbered_id(repo: Repo, prefix: str, width: int = 4) -> str:
-    """Next free ``<prefix>-<NNNN>`` for ADR, TP, QR and similar sequences.
+    """Next free ``<prefix>-<NNNN>`` for ADR, TP, QUAL and similar sequences.
 
     implements: REQ-CHANGE-004@1
     """
@@ -209,7 +209,7 @@ def plan_impact_tasks(tasks_path: str, entries: list[ImpactEntry], today: date) 
 def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     """Carry out a plan. Never overwrites: a CREATE whose file now exists becomes SKIP.
 
-    implements: QR-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1
+    implements: QUAL-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1
 
     Returns what actually happened, in plan order.
     """

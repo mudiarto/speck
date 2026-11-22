@@ -33,7 +33,7 @@ def test_index_dry_run_writes_nothing(make_repo, capsys):
 
 
 def test_json_output_is_json_lines(make_repo, capsys):
-    # verifies: QR-001@1
+    # verifies: QUAL-001@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC})
     _exit_code, out, _err = run(capsys, check.app, "--root", str(root), "--json")
     records = [json.loads(line) for line in out.splitlines()]
@@ -41,14 +41,14 @@ def test_json_output_is_json_lines(make_repo, capsys):
 
 
 def test_exit_codes(make_repo, capsys):
-    # verifies: QR-002@1
+    # verifies: QUAL-002@1
     root = make_repo({"speck/specs/tasks.md": "### REQ-TASK-001: Bare\n"})
     assert run(capsys, check.app, "--root", str(root))[0] == EXIT_FAILURE
     assert run(capsys, check.app, "--no-such-option")[0] == EXIT_USAGE
 
 
 def test_dry_run_writes_nothing(make_repo, capsys):
-    # verifies: QR-003@1
+    # verifies: QUAL-003@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC})
     before = (root / "speck/specs/tasks.md").read_text()
     exit_code, out, _err = run(capsys, new.app, "req", "TASK", "New thing", "--root", str(root), "--dry-run")

@@ -2,7 +2,7 @@
 
 ## Goals and quality requirements
 
-<Add quality requirements as `### QR-NNN: Title` headings with a status line.>
+<Add quality requirements as `### QUAL-NNN: Title` headings with a status line.>
 
 ## Constraints
 

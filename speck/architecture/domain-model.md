@@ -24,7 +24,7 @@ over these five types, so they change rarely and carefully.
 | --- | --- | --- | --- |
 | requirement | `REQ-<CAP>-<NNN>` | heading | active, draft, removed, superseded |
 | scenario | `REQ-<CAP>-<NNN>.<n>` | heading under its requirement | inherits |
-| quality | `QR-<NNN>` | heading | active, draft, removed, superseded |
+| quality | `QUAL-<NNN>` | heading | active, draft, removed, superseded |
 | convention | `CONV-<AREA>-<NNN>` | heading | active, draft, removed, superseded |
 | decision | `ADR-<NNNN>` | front matter `id` | open, proposed, accepted, rejected, superseded |
 | design | `DES-<slug>` | front matter `id` | active, draft, removed, superseded |

@@ -13,7 +13,7 @@ and tests and tie every part back to the spec; `speck check` proves they agree.
 speck/
   product/        vision, principles, glossary
   specs/          WHAT the system does, one file per capability (REQ-*)
-  architecture/   overview (QR-*), domain model, component designs (DES-*)
+  architecture/   overview (QUAL-*), domain model, component designs (DES-*)
   decisions/      decisions and open questions (ADR-*)
   conventions/    standing rules for code and UI (CONV-*)
   tests/          test plans beyond the spec scenarios (TP-*)

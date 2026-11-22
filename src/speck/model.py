@@ -35,7 +35,7 @@ class Kind(str, Enum):
 _KIND_PATTERNS: tuple[tuple[Kind, str], ...] = (
     (Kind.SCENARIO, r"REQ-[A-Z][A-Z0-9]*-\d{3,}\.\d+"),
     (Kind.REQUIREMENT, r"REQ-[A-Z][A-Z0-9]*-\d{3,}"),
-    (Kind.QUALITY, r"QR-\d{3,}"),
+    (Kind.QUALITY, r"QUAL-\d{3,}"),
     (Kind.CONVENTION, r"CONV-[A-Z][A-Z0-9]*-\d{3,}"),
     (Kind.DECISION, r"ADR-\d{4,}"),
     (Kind.DESIGN, r"DES-[a-z0-9]+(?:-[a-z0-9]+)*"),

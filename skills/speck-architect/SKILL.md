@@ -23,7 +23,7 @@ have no design yet. Read `speck/product/principles.md` and `speck/conventions/`.
    `satisfies:` (pinned, for example `REQ-TASK-007@2`) and `decisions:`, then
    Responsibility, Data model, Interface, Behaviour, Trade-offs.
 3. **Overview** (`speck/architecture/overview.md`): quality requirements as
-   `### QR-NNN:` headings, constraints, context and building-block diagrams in
+   `### QUAL-NNN:` headings, constraints, context and building-block diagrams in
    Mermaid (C4 levels 1 and 2 are enough).
 4. **Interface last**: screens or CLI come after the data and logic they use.
 
@@ -41,7 +41,7 @@ design system), create an ADR with `speck new adr "<Question>"`:
 - A standing rule that follows from a decision goes in `speck/conventions/`
   (`speck new conv CODE "<Rule>"`) with `from: ADR-NNNN` and, if possible,
   `check: <command>`.
-- A quality the user can notice (speed, accessibility, screen width) is a `QR-*`,
+- A quality the user can notice (speed, accessibility, screen width) is a `QUAL-*`,
   not a convention.
 
 ## Teach as you go

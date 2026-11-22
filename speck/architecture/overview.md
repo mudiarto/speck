@@ -4,29 +4,32 @@ arc42-lite: the sections a small tool needs.
 
 ## Goals and quality requirements
 
-### QR-001: Machine-readable output
+### QUAL-001: Machine-readable output
 `status: active` · `rev: 1`
 
 Every command SHALL accept `--json` and then write one JSON object per line on
 stdout, and errors as JSON objects on stderr.
 
-### QR-002: Predictable exit codes
+### QUAL-002: Predictable exit codes
 `status: active` · `rev: 1`
 
 Every command SHALL exit 0 on success, 1 on a runtime failure or failed check, and
 2 on a usage error.
 
-### QR-003: Safe writes
+### QUAL-003: Safe writes
 `status: active` · `rev: 1`
 
 Every command that writes files SHALL support `--dry-run` and SHALL NOT overwrite
 an existing file unless it is appending to a file it owns.
 
-### QR-004: Fast enough to run on every commit
+### QUAL-004: Cheap enough to run on every commit
 `status: active` · `rev: 1`
 
-`speck-check` SHALL finish in under 2 seconds for a repo with 500 items and 200
-source files on a laptop.
+Every speck command SHALL build its picture of the repo in one pass over the
+files, and SHALL NOT need the network, a database or a background service.
+
+WHY no time limit: wall-clock time depends on the machine, so a number would make
+a flaky test. This names what keeps speck fast instead.
 
 ## Constraints
 

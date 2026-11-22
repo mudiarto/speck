@@ -4,7 +4,7 @@ Interface layer. Follows the owner's pippy interface contract: results on stdout
 diagnostics on stderr, ``--json`` for JSON Lines, ``--help --json`` for a
 machine-readable description, exit codes 0/1/2 (ADR-0002).
 
-implements: DES-cli, QR-001@1, QR-002@1, CONV-CODE-003
+implements: DES-cli, QUAL-001@1, QUAL-002@1, CONV-CODE-003
 """
 
 from __future__ import annotations
@@ -117,9 +117,9 @@ def describe_app(app: App) -> dict[str, object]:
 
 
 def run_app(app: App, arguments: Sequence[str] | None = None) -> int:
-    """Run ``app`` and turn its outcome into an exit code (QR-002).
+    """Run ``app`` and turn its outcome into an exit code (QUAL-002).
 
-    implements: QR-001@1, QR-002@1
+    implements: QUAL-001@1, QUAL-002@1
     """
     arguments = list(sys.argv[1:] if arguments is None else arguments)
     # WHY intercepted here: cyclopts answers --help itself before any command
