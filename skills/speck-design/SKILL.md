@@ -19,8 +19,9 @@ data and contracts, not function bodies. Your output is read by the coding agent
 
 ## 1. Review the spec first
 
-Check each requirement the change adds or modifies, and stop to ask the user
-when one fails:
+Check each requirement the change adds or modifies. When one fails, ask the
+user; in an unattended build loop, record the question instead (a marker or an
+open ADR with `affects`) and go on with the parts it does not block:
 
 - Is it one promise, in one EARS sentence, with concrete scenarios?
 - Can each scenario become a test as written (real values, observable result)?

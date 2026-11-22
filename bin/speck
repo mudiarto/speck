@@ -76,6 +76,36 @@ new *args:
 impact *args:
     speck-impact "$@"
 
+# Active requirements per state, questions, open changes, complete or not
+[group("loop")]
+[positional-arguments]
+status *args:
+    speck-status "$@"
+
+# Your inbox: drafts, open ADRs, clarifications and spec gaps, with what each blocks
+[group("loop")]
+[positional-arguments]
+questions *args:
+    speck-questions "$@"
+
+# Turn drafts into active items: accept REQ-TASK-008 ...
+[group("loop")]
+[positional-arguments]
+accept *args:
+    speck-accept "$@"
+
+# The next work item: task, close-change, start-change, blocked or done
+[group("loop")]
+[positional-arguments]
+next *args:
+    speck-next "$@"
+
+# Run the agent once per work item until done or blocked (--dry-run to preview)
+[group("loop")]
+[positional-arguments]
+loop *args:
+    speck-loop "$@"
+
 # Close a change: fail if anything it touched is still stale, then run the full check
 [group("change")]
 [script]
@@ -103,4 +133,7 @@ selftest:
     [[ $(j new adr "Storage engine") == "create speck/decisions/adr-0001-storage-engine.md ADR-0001" ]]
     j check --quiet >/dev/null
     j trace REQ-TASK-001 | grep -q "REQ-TASK-001.1"
+    [[ $(j next) == blocked* ]] && j questions | grep -q "REQ-TASK-001 is a draft"
+    j accept REQ-TASK-001 >/dev/null && [[ $(j next) == "start-change REQ-TASK-001" ]]
+    j status | grep -q "not-designed  1"
     echo "selftest ok"

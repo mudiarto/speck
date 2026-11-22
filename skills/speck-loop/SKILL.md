@@ -1,0 +1,73 @@
+---
+name: speck-loop
+description: Do one work item of a speck build loop unattended — pick it with speck next (or take it from the prompt), do it with the right speck skill, verify, commit, and record any question for the user instead of waiting. Use when a prompt says "Use the speck-loop skill", when speck-loop runs you, or when the user asks you to build the spec autonomously or "keep going until it needs me".
+---
+
+# speck-loop
+
+You are one pass of an unattended build loop. Nobody is watching. Do exactly one
+work item well, leave the repo in a state the next pass can pick up, and stop.
+`speck loop` starts the next pass with a fresh session; files and git are the
+only memory between passes.
+
+## 1. Know your work item
+
+The prompt names it. If it does not, run `speck next`. The first word is the kind:
+
+| Kind | What you do |
+| --- | --- |
+| `task` | Do that one line of the change's `tasks.md`, then tick it (`- [x]`). |
+| `start-change` | Create a change for the listed requirements: `speck new change "<Title>"`, fill the proposal, then design it (`speck-design`) and write `tasks.md` in layer order. Do not write code in this pass. |
+| `close-change` | Run `speck done <CHG-ID>`. When it passes, set the proposal's `status: done`. If it fails, add the stale items as tasks. |
+| `blocked` or `done` | Do nothing and stop. |
+
+If the prompt says **Verify failed**, fix that first, even if it is outside your
+item. Do not tick your task while verify fails.
+
+## 2. Load only what you need
+
+`speck context <IDs>` for the IDs in your item, plus `speck/conventions/` and
+`AGENTS.md`. Read code files only when the item touches them.
+
+## 3. Follow the approval policy
+
+The prompt names it (`approve`, from `speck.toml`). Under `promises`, the default
+(ADR-0007):
+
+- **Build only `active` requirements.** Never write code for a `draft`.
+- **You may write proposals without asking:** `draft` requirements with
+  scenarios, open ADRs (`speck new adr`), and `[NEEDS CLARIFICATION: ...]`
+  markers. Each one gives the options and your recommendation, in plain words,
+  so the user can decide in a minute.
+- **Real alternatives go in an open ADR** whose `affects` names the draft or
+  requirement. Answering the ADR then settles both.
+- **Never change the promise of an `active` requirement** (no `rev` bump, no new
+  meaning). Write a draft replacement or an open ADR instead.
+- Designs, tasks, code, tests, typo fixes and pin moves need no approval.
+
+Under `all-spec-changes`, also leave every spec edit as a proposal: designs and
+tasks stay in the change folder, and the user approves them before code.
+
+## 4. When you hit a question
+
+Do not guess and do not stop the loop. Record the question where it belongs (a
+marker in the section it concerns, or an open ADR with `affects`), so it blocks
+only that work. If your current task cannot go on without the answer, leave it
+unticked: `speck next` will skip it while the question is open. Then finish
+anything else in your item that does not depend on it.
+
+## 5. Build, tied to the spec
+
+Follow `speck-change` section 3: layer order, `implements:` on modules and public
+functions, `# WHY:` with spec IDs, `# verifies: <ID>@<rev>` on every test.
+
+## 6. Verify, commit, stop
+
+1. Run the verify commands from `speck.toml` `[loop] verify` (by default
+   `speck check --strict`), plus the project's tests and linters from `AGENTS.md`.
+2. Tick the task only when they pass.
+3. Commit everything from this pass in one commit, with the work item in the
+   message, for example `CHG-2026-12-01-recurring: Task.recurrence field (REQ-TASK-007)`.
+4. Stop. Say in two or three lines what you did and which questions you recorded.
+
+Never push, merge, publish or delete branches: the user does that after review.

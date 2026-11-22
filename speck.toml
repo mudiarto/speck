@@ -5,5 +5,5 @@ tests = ["tests/**/*.py"]
 
 [speck.layers]
 data = ["src/speck/model.py", "src/speck/config.py", "src/speck/parse.py"]
-logic = ["src/speck/rules.py", "src/speck/queries.py", "src/speck/scaffold.py"]
+logic = ["src/speck/rules.py", "src/speck/queries.py", "src/speck/progress.py", "src/speck/scaffold.py", "src/speck/loop.py"]
 interface = ["src/speck/cli.py", "src/speck/commands/*.py"]

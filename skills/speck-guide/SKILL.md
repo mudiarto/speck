@@ -13,10 +13,11 @@ down what is decided, so nothing important lives only in the chat.
 
 - **No `speck/` folder:** say what speck will create, run `speck init --dry-run`,
   then `speck init` when the user agrees. Then begin discovery.
-- **A spec exists:** read `speck/product/vision.md`, then run `speck check --quiet`
-  and `speck matrix --gaps`. Tell the user in a few lines where things stand:
-  open questions, open ADRs, requirements without design or tests, unfinished
-  changes. Then ask what they want to do next.
+- **A spec exists:** read `speck/product/vision.md`, then run `speck status`,
+  `speck questions`, `speck check --quiet` and `speck matrix --gaps`. Tell the
+  user in a few lines where things stand: open questions, drafts, open ADRs,
+  requirements without design or tests, unfinished changes. Then ask what they
+  want to do next.
 
 ## How to talk
 
@@ -84,5 +85,8 @@ next step. Then route:
 - system shape or a technical choice: `speck-architect`
 - a change to existing behaviour: `speck-design`, then `speck-change`
 - "what does this mean?": `speck-explainer`
+- "build it" or "keep going until you need me": `speck loop` runs `speck-loop`
+  once per work item; answer what it stops on with `speck questions` and
+  `speck accept`
 
 Run `speck check` before you hand off and fix any error you introduced.

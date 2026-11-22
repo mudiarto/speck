@@ -6,7 +6,8 @@ Standing rules for every change to speck's code. Each one comes from a decision.
 `status: active` · `from: ADR-0002` · `check: tests/test_layers.py`
 
 Modules SHALL import only from their own layer or lower ones:
-`model`, `config` (data) < `parse` < `rules`, `queries`, `scaffold` (logic) <
+`model`, `config` (data) < `parse` < `rules`, `queries`, `progress`, `scaffold`,
+`loop` (logic) <
 `cli`, `commands` (interface).
 Why: the data model stays stable and reusable when the interface changes.
 

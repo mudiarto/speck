@@ -17,7 +17,10 @@ every part of the code is tied to the spec.
 3. Edit the spec (use the `speck-author` rules): new requirements, or bump `rev`
    on modified ones. Open an ADR for any real choice (`speck-architect`).
 4. Show the user the spec diff and the proposal. The spec diff is what they review.
-   Wait for their approval before writing code.
+   In a conversation, wait for their approval before writing code. In an
+   unattended build loop (`speck-loop`), follow the approval policy instead: new
+   or changed promises stay `draft` or become open ADRs, and you build only
+   `active` requirements (ADR-0007).
 
 ## 2. Plan the work
 
@@ -47,7 +50,7 @@ say so yet, tell the user and offer to add it before you start.
 1. `speck new tp "<Bug title>"` and write the failing case first. Set `covers:` to
    the scenario it violates, or `covers: none` if no requirement describes it.
 2. A `spec-gap` (`covers: none`) is a question for the user: add a requirement,
-   or keep it as a pure test.
+   or keep it as a pure test. It shows in `speck questions`.
 3. Fix the code; tag the test with `# verifies: TP-NNNN.n`.
 
 ## 5. Close

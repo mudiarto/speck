@@ -8,6 +8,8 @@ from __future__ import annotations
 from datetime import date
 
 from conftest import TASK_SPEC, load
+from speck.cli import EXIT_FAILURE, EXIT_OK, run_app
+from speck.commands import accept
 from speck.config import Config
 from speck.queries import ImpactEntry
 from speck.scaffold import (
@@ -19,6 +21,7 @@ from speck.scaffold import (
     plan_new_goal,
     plan_new_requirement,
 )
+from test_progress import DRAFT_REQUIREMENT
 
 TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
 
@@ -68,3 +71,22 @@ def test_init_keeps_existing_files(make_repo):
     assert (root / "speck/product/vision.md").is_file() and (root / "speck.toml").is_file()
     # WHY: Claude Code reads CLAUDE.md, so it must import AGENTS.md (REQ-CHANGE-005).
     assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"
+
+
+def test_accept_turns_draft_active(make_repo, capsys):
+    # verifies: REQ-LOOP-004.1@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})
+    before = (root / "speck/specs/tasks.md").read_text()
+    assert run_app(accept.app, ["REQ-TASK-008", "--root", str(root)]) == EXIT_OK
+    after = (root / "speck/specs/tasks.md").read_text()
+    assert after == before.replace("`status: draft`", "`status: active`")
+    assert load(root).item("REQ-TASK-008").status == "active"
+
+
+def test_accept_refuses_non_drafts_and_changes_nothing(make_repo, capsys):
+    # verifies: REQ-LOOP-004.2@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})
+    before = (root / "speck/specs/tasks.md").read_text()
+    assert run_app(accept.app, ["REQ-TASK-008", "REQ-TASK-001", "--root", str(root)]) == EXIT_FAILURE
+    assert (root / "speck/specs/tasks.md").read_text() == before
+    assert "REQ-TASK-001" in capsys.readouterr().err

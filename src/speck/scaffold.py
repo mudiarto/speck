@@ -4,12 +4,13 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@1, REQ-PARSE-008@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@1, REQ-LOOP-010@1
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from importlib import resources
@@ -18,11 +19,17 @@ from string import Template
 
 from speck.config import Config
 from speck.model import Kind, Repo
+from speck.progress import Task
 from speck.queries import ImpactEntry
 
 CREATE = "create"
 APPEND = "append"
 SKIP = "skip"
+# WHY a separate action: it is the one write that replaces existing text, and
+# QUAL-003 allows it only for a single line the user named.
+UPDATE = "update"
+
+ReadText = Callable[[str], str]
 
 # Where speck-init puts each starter file, relative to the repo root.
 # WHY a table: the layout is part of the spec (README of the spec folder), and a
@@ -219,10 +226,85 @@ def plan_impact_tasks(tasks_path: str, entries: list[ImpactEntry], today: date) 
     return [PlannedWrite(tasks_path, APPEND, "\n".join(lines) + "\n")]
 
 
+# =============================================================================
+# One-line edits: accepting drafts, marking stuck tasks
+# =============================================================================
+
+_DRAFT_STATUS = "`status: draft`"
+_ACTIVE_STATUS = "`status: active`"
+_ACCEPTABLE_KINDS = (Kind.REQUIREMENT, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+
+
+def _status_line_index(lines: list[str], heading_line: int) -> int | None:
+    """0-based index of the status line right below a defining heading, if it holds a draft status."""
+    for index in range(heading_line, len(lines)):
+        if not lines[index].strip():
+            continue
+        return index if _DRAFT_STATUS in lines[index] else None
+    return None
+
+
+def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[list[PlannedWrite], list[str]]:
+    """Turn named drafts into active items by rewriting one status line each.
+
+    implements: REQ-LOOP-004@1, QUAL-003@2
+
+    Returns (writes, refusals). Any refusal means no writes at all, so a typo in
+    one ID never leaves the spec half accepted.
+    """
+    refusals: list[str] = []
+    edited: dict[str, list[str]] = {}
+    accepted_in: dict[str, list[str]] = {}
+    for item_id in item_ids:
+        item = repo.item(item_id)
+        if item is None:
+            refusals.append(f"{item_id}: no such item")
+            continue
+        if item.kind not in _ACCEPTABLE_KINDS:
+            refusals.append(f"{item_id}: only requirements, qualities, goals and conventions can be accepted")
+            continue
+        if item.status != "draft":
+            refusals.append(f"{item_id}: status is {item.status}, not draft")
+            continue
+        path = item.source.path
+        lines = edited.setdefault(path, read_text(path).splitlines(keepends=True))
+        index = _status_line_index(lines, item.source.line)
+        if index is None:
+            refusals.append(f"{item_id}: no `status: draft` line under its heading")
+            continue
+        lines[index] = lines[index].replace(_DRAFT_STATUS, _ACTIVE_STATUS, 1)
+        accepted_in.setdefault(path, []).append(item_id)
+    if refusals:
+        return [], refusals
+    writes = [
+        PlannedWrite(path, UPDATE, "".join(edited[path]), ", ".join(item_ids_in_file))
+        for path, item_ids_in_file in accepted_in.items()
+    ]
+    return writes, []
+
+
+def plan_mark_stuck(read_text: ReadText, task: Task, note: str) -> list[PlannedWrite]:
+    """Append a NEEDS CLARIFICATION marker to one task line, so the task waits for the user.
+
+    implements: REQ-LOOP-010@1, QUAL-003@2
+    """
+    lines = read_text(task.source.path).splitlines(keepends=True)
+    index = task.source.line - 1
+    if index >= len(lines):
+        return []
+    line = lines[index]
+    ending = "\n" if line.endswith("\n") else ""
+    lines[index] = f"{line.rstrip()} [NEEDS CLARIFICATION: {note}]{ending}"
+    return [PlannedWrite(task.source.path, UPDATE, "".join(lines), task.change_id)]
+
+
 def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     """Carry out a plan. Never overwrites: a CREATE whose file now exists becomes SKIP.
 
-    implements: QUAL-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1
+    implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1
+
+    An UPDATE replaces a file whose plan changed exactly one named line
+    (``plan_accept``, ``plan_mark_stuck``).
 
     Returns what actually happened, in plan order.
     """
@@ -239,5 +321,7 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("a", encoding="utf-8") as handle:
                 handle.write(write.content)
+        elif write.action == UPDATE:
+            target.write_text(write.content, encoding="utf-8")
         done.append(write)
     return done
