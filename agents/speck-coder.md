@@ -17,7 +17,8 @@ If any of these is missing, find it in the change folder before you start.
 ## Do
 
 1. Run `speck context <IDs>` and read all of it. Read `AGENTS.md` and
-   `speck/conventions/`.
+   `speck/conventions/`. Where they disagree with personal instructions (such as
+   `~/.claude/CLAUDE.md`), the project's rules win.
 2. Implement the task, and only the task, in layer order: data model, then
    logic, then interface.
 3. Tie the code to the spec:

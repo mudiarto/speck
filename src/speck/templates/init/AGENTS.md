@@ -21,6 +21,12 @@ code follows it.
   `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 
+## When rules disagree
+
+The project's rules win. `speck/conventions/` and this file come before personal
+instruction files such as `~/.claude/CLAUDE.md`. If a project rule looks wrong,
+say so and ask; do not quietly follow the personal one instead.
+
 ## Before you finish
 
 Run `speck check`. Errors must be fixed. Report warnings you could not fix.

@@ -73,6 +73,26 @@ see every command.
 To start a spec in an app repo, run `speck init --dry-run` there, then
 `speck init`, or let the `speck-guide` skill do it with you.
 
+## Your conventions
+
+Coding style is personal, so speck ships only one starter rule (code links to
+the spec) and lets you bring your own:
+
+- **For every new repo:** run `just personal-template` in the speck clone. It
+  copies the starter `coding.md` to `~/.config/speck/templates/init/coding.md`
+  (or `$SPECK_TEMPLATES/init/coding.md`). Add your rules there as
+  `### CONV-CODE-NNN:` sections; `speck init` then starts every repo with them.
+  Any other template can be overridden the same way, for example
+  `just personal-template requirement.md`.
+- **For one repo:** add rules with `speck new conv CODE "<Rule>"`, or ask the
+  `speck-architect` skill to turn your style into rules.
+- **Habits for every session:** general preferences can also live in
+  `~/.claude/CLAUDE.md`.
+
+When they disagree, the project wins: the `AGENTS.md` that `speck init` writes
+says `speck/conventions/` comes before personal instruction files, and
+`speck-reviewer` reviews against the project's rules.
+
 ## Skills
 
 The skills live in [`skills/`](skills/), one folder per skill with a `SKILL.md`.

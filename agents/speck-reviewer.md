@@ -21,7 +21,8 @@ scenarios, design and decisions before reading code.
 1. **Behaviour:** each requirement and scenario is met, including the edge cases
    the scenarios name. Nothing is built that the spec does not ask for.
 2. **Design:** data model, interfaces and errors match the component design; the
-   decisions (ADRs) and `speck/conventions/` are followed.
+   decisions (ADRs) and `speck/conventions/` are followed. Project conventions
+   win over personal style; review against them.
 3. **Traceability:** every changed module has `implements:` with current
    revisions; every scenario has a test with `verifies:`; non-obvious code has a
    `# WHY:` comment that gives the reason in plain words and cites a spec ID. `speck check --strict` is clean.

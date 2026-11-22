@@ -88,6 +88,22 @@ install-agents $agent="claude" $dry_run="false":
         echo "linked $target/$name"
     done
 
+# Copy a built-in template into your personal template folder to edit (never overwrites)
+[arg("dry_run", long="dry-run", short="n", value="true", help="print what would happen, change nothing")]
+[group("install")]
+[script]
+personal-template $name="init/coding.md" $dry_run="false":
+    # WHY: speck uses a personal copy in place of the built-in one (REQ-CHANGE-006),
+    # so starting from the built-in keeps its structure and the spec-link rule.
+    dir="${SPECK_TEMPLATES:-${XDG_CONFIG_HOME:-$HOME/.config}/speck/templates}"
+    source="{{ here }}/src/speck/templates/$name"
+    [[ -f $source ]] || { echo "no built-in template $name" >&2; exit 1; }
+    if [[ -e $dir/$name ]]; then echo "exists: $dir/$name"; exit 0; fi
+    if [[ $dry_run == true ]]; then echo "would copy: $source -> $dir/$name"; exit 0; fi
+    mkdir -p "$(dirname "$dir/$name")"
+    cp "$source" "$dir/$name"
+    echo "created $dir/$name: edit it; speck init uses it for new repos"
+
 # Pull the latest speck and reinstall
 [arg("agent", long, short, pattern="claude|codex|all|none", help="where to link the skills: claude, codex, all or none")]
 [group("install")]
@@ -137,6 +153,9 @@ selftest:
     [[ -x $tmp/bin/speck-check && -L $tmp/bin/speck ]]
     [[ -f $HOME/.claude/skills/speck-guide/SKILL.md && -f $HOME/.agents/skills/speck-design/SKILL.md ]]
     [[ -f $HOME/.claude/agents/speck-coder.md && -f $HOME/.claude/agents/speck-reviewer.md ]]
+    j personal-template >/dev/null
+    [[ -f $HOME/.config/speck/templates/init/coding.md ]]
+    [[ $(j personal-template) == exists:* ]]
     j --yes uninstall >/dev/null
     [[ ! -e $tmp/bin/speck && ! -e $HOME/.claude/skills/speck-guide && ! -e $HOME/.claude/agents/speck-coder.md ]]
     echo "selftest ok"
