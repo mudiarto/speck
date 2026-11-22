@@ -43,6 +43,7 @@ Skills for Claude live in [`skills/`](skills/):
 
 | Skill | Role | When |
 | --- | --- | --- |
+| `speck-guide` | Discovery partner: asks why, offers alternatives, writes vision, goals and capabilities, routes to the next skill | Starting out, or "what's next?" |
 | `speck-author` | Writes requirements and scenarios (what) | An idea or feature to capture |
 | `speck-architect` | Shapes the system: overview, qualities, components, ADRs | Project start, big choices |
 | `speck-design` | Reviews a change and writes the coder's brief (data model, contracts, tasks) | Before code, per change |
