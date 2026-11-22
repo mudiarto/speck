@@ -10,7 +10,15 @@ from datetime import date
 from conftest import TASK_SPEC, load
 from speck.config import Config
 from speck.queries import ImpactEntry
-from speck.scaffold import SKIP, apply_writes, plan_impact_tasks, plan_init, plan_new_adr, plan_new_requirement
+from speck.scaffold import (
+    SKIP,
+    apply_writes,
+    plan_impact_tasks,
+    plan_init,
+    plan_new_adr,
+    plan_new_goal,
+    plan_new_requirement,
+)
 
 TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
 
@@ -20,6 +28,13 @@ def test_next_requirement_number(make_repo):
     root = make_repo({"speck/specs/tasks.md": TWO_REQUIREMENTS})
     apply_writes(root, plan_new_requirement(load(root), Config(), "TASK", "Recurring tasks", None))
     assert "### REQ-TASK-003: Recurring tasks" in (root / "speck/specs/tasks.md").read_text()
+
+
+def test_next_goal_number(make_repo):
+    # verifies: REQ-CHANGE-004.3@1
+    root = make_repo({"speck/product/vision.md": "# Vision\n\n## Goals\n\n### GOAL-001: A\n`status: active`\n"})
+    apply_writes(root, plan_new_goal(load(root), Config(), "Fast feedback"))
+    assert "### GOAL-002: Fast feedback" in (root / "speck/product/vision.md").read_text()
 
 
 def test_next_decision_number(make_repo):

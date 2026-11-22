@@ -1,6 +1,7 @@
 ---
 capability: CHECK
 title: Integrity check
+serves: [GOAL-002]
 ---
 # Integrity check
 

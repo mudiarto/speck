@@ -16,7 +16,7 @@ EXIT CODES
     1  one or more IDs are unknown (known ones are still printed)
     2  usage error
 """
-# implements: REQ-TRACE-002@1, DES-cli
+# implements: REQ-TRACE-002@2, DES-cli
 
 from __future__ import annotations
 

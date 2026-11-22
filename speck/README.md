@@ -4,7 +4,7 @@ These documents are speck's own specification. speck checks them with itself.
 
 | Folder | Holds | Read it when |
 | --- | --- | --- |
-| `product/` | Vision, principles, glossary | You need to know why speck exists |
+| `product/` | Vision and goals (`GOAL-*`), principles, glossary | You need to know why speck exists |
 | `specs/` | What speck does today, one file per capability (`REQ-*`) | You change behaviour |
 | `architecture/` | Overview, domain model, component designs (`QUAL-*`, `DES-*`) | You change how it is built |
 | `decisions/` | ADRs and open decision questions (`ADR-*`) | You want to know why a choice was made |

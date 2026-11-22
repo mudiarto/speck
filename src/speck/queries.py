@@ -3,7 +3,7 @@
 Logic layer. Every function returns data; the commands decide how to print it
 (DES-queries).
 
-implements: DES-queries, REQ-TRACE-001@1, REQ-TRACE-002@1, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1
+implements: DES-queries, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from speck.parse import read_markdown
 
 ReadText = Callable[[str], str]
 
-_CONTEXT_KINDS = frozenset({Kind.DESIGN, Kind.DECISION, Kind.CONVENTION, Kind.QUALITY})
+_CONTEXT_KINDS = frozenset({Kind.DESIGN, Kind.DECISION, Kind.CONVENTION, Kind.QUALITY, Kind.GOAL})
 
 
 # =============================================================================
@@ -89,11 +89,26 @@ def _item_text(item: Item, read_text: ReadText) -> str:
     return section_text(text, item.source.line)
 
 
+def file_goal_ids(repo: Repo, item: Item) -> list[str]:
+    """Goals served by the file that holds ``item`` (capability front matter).
+
+    implements: REQ-TRACE-002@2, REQ-PARSE-008@1
+
+    WHY: a capability usually serves a goal as a whole, so its requirements
+    inherit the goal without repeating it on every one.
+    """
+    return [
+        link.target_id
+        for link in repo.links
+        if link.relation == "serves" and link.source_id is None and link.source.path == item.source.path
+    ]
+
+
 def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
     """Markdown bundle an agent needs for ``item_ids``: each item, then its designs,
     decisions, conventions and qualities, each once.
 
-    implements: REQ-TRACE-002@1
+    implements: REQ-TRACE-002@2
     """
     primary: list[Item] = []
     related: list[Item] = []
@@ -110,6 +125,7 @@ def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
             watched_ids.add(item.parent_id)
         neighbour_ids = [link.target_id for link in repo.links if link.source_id in watched_ids]
         neighbour_ids += [link.source_id for link in repo.links if link.target_id in watched_ids and link.source_id]
+        neighbour_ids += file_goal_ids(repo, item)
         for neighbour_id in neighbour_ids:
             neighbour = repo.item(neighbour_id)
             if neighbour and neighbour.kind in _CONTEXT_KINDS and neighbour.id not in seen and not neighbour.is_retired:

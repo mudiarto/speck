@@ -4,7 +4,7 @@ The spec for this repo, checked with speck.
 
 | Folder | Holds |
 | --- | --- |
-| `product/` | Vision, principles, glossary |
+| `product/` | Vision and goals (`GOAL-*`), principles, glossary |
 | `specs/` | What the system does, one file per capability (`REQ-*`) |
 | `architecture/` | Overview, domain model, component designs (`QUAL-*`, `DES-*`) |
 | `decisions/` | Decisions and open questions (`ADR-*`) |

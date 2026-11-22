@@ -16,15 +16,31 @@ requirement affects.
   instead of reading every line of code.
 - The coding agents working for that developer, which need small, precise context.
 
-## Goals
-
-- Keep the specification in plain Markdown in the app's own repo, readable on GitHub.
-- Give every requirement, decision and test a stable ID that `grep` can find.
-- Check mechanically that requirements, designs, decisions, tests and code agree.
-- Make a changed requirement produce an explicit to-do list for the agent.
-
 ## Non-goals
 
 - Enterprise requirements management (approval workflows, roles, audit sign-off).
 - A database or server. Any index is a rebuildable cache.
 - Generating code. speck checks and organizes; agents and people write code.
+
+## Goals
+
+### GOAL-001: The spec is plain Markdown in the app's repo
+`status: active`
+
+Readable on GitHub, reviewable in a pull request, with stable IDs that `grep` can find.
+
+### GOAL-002: Docs and code are proven to agree
+`status: active`
+
+A machine checks that requirements, designs, decisions, tests and code agree.
+
+### GOAL-003: Any item can be understood in context
+`status: active`
+
+A person or an agent can ask about one ID and get its text, its reasons and
+everything linked to it, without reading the whole spec.
+
+### GOAL-004: A changed requirement becomes a to-do list
+`status: active`
+
+Changing a promise produces an explicit, ordered list of what to revisit.

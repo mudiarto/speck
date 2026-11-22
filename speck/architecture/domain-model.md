@@ -25,6 +25,7 @@ over these five types, so they change rarely and carefully.
 | requirement | `REQ-<CAP>-<NNN>` | heading | active, draft, removed, superseded |
 | scenario | `REQ-<CAP>-<NNN>.<n>` | heading under its requirement | inherits |
 | quality | `QUAL-<NNN>` | heading | active, draft, removed, superseded |
+| goal | `GOAL-<NNN>` | heading, usually in `product/vision.md` | active, draft, removed, superseded |
 | convention | `CONV-<AREA>-<NNN>` | heading | active, draft, removed, superseded |
 | decision | `ADR-<NNNN>` | front matter `id` | open, proposed, accepted, rejected, superseded |
 | design | `DES-<slug>` | front matter `id` | active, draft, removed, superseded |
@@ -38,6 +39,7 @@ over these five types, so they change rarely and carefully.
 | --- | --- | --- |
 | `satisfies` | design front matter | the design delivers this requirement or quality |
 | `decisions` | design front matter | the design follows this decision |
+| `serves` | requirement status line or capability front matter | the item, or every item in the file, exists for this goal |
 | `affects` | ADR front matter | the decision constrains this item |
 | `superseded-by` | front matter or status line | this item is replaced by the target |
 | `adds`, `modifies`, `removes` | change front matter | what the change does to the spec |

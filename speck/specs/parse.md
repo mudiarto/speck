@@ -1,6 +1,7 @@
 ---
 capability: PARSE
 title: Parse and index
+serves: [GOAL-001]
 ---
 # Parse and index
 
@@ -126,3 +127,19 @@ comments as private notes; neither is a mention.
 - WHEN the docs are parsed
 - THEN no link to `REQ-TASK-009` is recorded
 
+### REQ-PARSE-008: Product goals
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN a spec file contains a heading `GOAL-<NNN>: <title>`, speck SHALL record a
+goal item; WHEN a requirement's metadata or a capability file's front matter has
+`serves: <GOAL IDs>`, speck SHALL record a `serves` link to each goal.
+
+#### REQ-PARSE-008.1: Goal in the vision
+- GIVEN `speck/product/vision.md` containing `### GOAL-001: Specs live in the repo`
+- WHEN the docs are parsed
+- THEN an item `GOAL-001` of kind goal is recorded
+
+#### REQ-PARSE-008.2: Capability serves a goal
+- GIVEN `speck/specs/tasks.md` with front matter `serves: [GOAL-001]`
+- WHEN the docs are parsed
+- THEN a `serves` link from `speck/specs/tasks.md` to `GOAL-001` is recorded
