@@ -1,0 +1,82 @@
+"""Tests for trace, context, matrix and impact.
+
+implements: DES-queries
+"""
+
+from __future__ import annotations
+
+from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, load
+from speck.config import Config
+from speck.queries import context, impact, matrix, trace
+
+CHANGE = """
+---
+id: CHG-2026-12-10-late
+status: in-progress
+modifies: [REQ-TASK-007]
+---
+# Late completion
+"""
+
+
+def test_trace_lists_design_and_test(make_repo):
+    # verifies: REQ-TRACE-001.1@1
+    root = make_repo(
+        {
+            "speck/specs/tasks.md": TASK_SPEC,
+            "speck/architecture/components/store.md": STORE_DESIGN,
+            "tests/test_store.py": f"# {VERIFIES}: REQ-TASK-007.2@4\n",
+        }
+    )
+    result = trace(load(root), "REQ-TASK-007")
+    incoming = {link.source_id or link.source.path for link in result.incoming}
+    assert {"DES-store", "tests/test_store.py"} <= incoming
+
+
+def test_context_holds_only_the_requirement_section(make_repo):
+    # verifies: REQ-TRACE-002.1@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC})
+    markdown = context(load(root), ["REQ-TASK-007"], lambda path: (root / path).read_text())
+    assert "REQ-TASK-007.2" in markdown and "REQ-TASK-001" not in markdown
+
+
+def test_matrix_row_counts(make_repo):
+    # verifies: REQ-TRACE-003.1@1
+    root = make_repo(
+        {
+            "speck/specs/tasks.md": TASK_SPEC,
+            "speck/architecture/components/store.md": STORE_DESIGN,
+            "tests/test_a.py": f"# {VERIFIES}: REQ-TASK-007.1@4\n",
+            "tests/test_b.py": f"# {VERIFIES}: REQ-TASK-007.2@4\n",
+        }
+    )
+    row = next(row for row in matrix(load(root)) if row.id == "REQ-TASK-007")
+    assert (row.designs, row.tests) == (["DES-store"], ["tests/test_a.py", "tests/test_b.py"])
+
+
+def test_impact_lists_stale_test(make_repo):
+    # verifies: REQ-CHANGE-001.1@1
+    root = make_repo(
+        {
+            "speck/specs/tasks.md": TASK_SPEC,
+            "speck/changes/2026-12-10-late/proposal.md": CHANGE,
+            "tests/test_store.py": f"# {VERIFIES}: REQ-TASK-007.2@3\n",
+        }
+    )
+    entries = impact(load(root), "CHG-2026-12-10-late", Config())
+    assert [(entry.path, entry.reason) for entry in entries] == [("tests/test_store.py", "stale-pin")]
+
+
+def test_impact_is_ordered_inside_out(make_repo):
+    # verifies: REQ-CHANGE-002.1@1
+    root = make_repo(
+        {
+            "speck/specs/tasks.md": TASK_SPEC,
+            "speck/changes/2026-12-10-late/proposal.md": CHANGE,
+            "src/app/cli.py": f"# {IMPLEMENTS}: REQ-TASK-007@3\n",
+            "src/app/model.py": f"# {IMPLEMENTS}: REQ-TASK-007@3\n",
+        }
+    )
+    config = Config(layers={"data": ("src/app/model.py",), "interface": ("src/app/cli.py",)})
+    entries = impact(load(root), "CHG-2026-12-10-late", config)
+    assert [entry.path for entry in entries] == ["src/app/model.py", "src/app/cli.py"]

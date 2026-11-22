@@ -1,0 +1,142 @@
+"""Shared command-line plumbing: the Output object, loading a repo, running an app.
+
+Interface layer. Follows the owner's pippy interface contract: results on stdout,
+diagnostics on stderr, ``--json`` for JSON Lines, ``--help --json`` for a
+machine-readable description, exit codes 0/1/2 (ADR-0002).
+
+implements: DES-cli, QR-001@1, QR-002@1, CONV-CODE-003
+"""
+
+from __future__ import annotations
+
+import json
+import signal
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated
+
+from cyclopts import App, CycloptsError, Parameter
+
+from speck import __version__
+from speck.config import Config, load_config
+from speck.model import Repo
+from speck.parse import build_repo
+
+EXIT_OK = 0
+EXIT_FAILURE = 1
+EXIT_USAGE = 2
+
+# Reusable annotated option types, so every command spells them the same way.
+JsonFlag = Annotated[bool, Parameter(name="--json", negative="", help="JSON Lines on stdout, JSON errors on stderr.")]
+DryRunFlag = Annotated[
+    bool, Parameter(name=["--dry-run", "-n"], negative="", help="Report what would change; write nothing.")
+]
+RootOption = Annotated[str, Parameter(name=["--root", "-C"], help="Repository root.")]
+
+
+@dataclass(frozen=True)
+class Output:
+    """The ONLY place that writes to stdout or stderr (CONV-CODE-003)."""
+
+    tool_name: str
+    json_mode: bool = False
+
+    def result(self, human_text: str, **fields: object) -> None:
+        """A result goes to stdout; ``fields`` is its machine-readable form."""
+        print(json.dumps(fields, default=str) if self.json_mode else human_text)
+
+    def error(self, message: str, **details: object) -> None:
+        """A diagnostic goes to stderr, never mixed into results."""
+        if self.json_mode:
+            print(json.dumps({"error": message, **details}, default=str), file=sys.stderr)
+        else:
+            print(f"{self.tool_name}: {message}", file=sys.stderr)
+
+    def note(self, message: str) -> None:
+        """Human-only progress or summary text, to stderr so stdout stays clean."""
+        if not self.json_mode:
+            print(message, file=sys.stderr)
+
+
+@dataclass(frozen=True)
+class Workspace:
+    root: Path
+    config: Config
+    repo: Repo
+
+    def read_text(self, relative_path: str) -> str:
+        return (self.root / relative_path).read_text(encoding="utf-8", errors="replace")
+
+
+def load_workspace(root: str) -> Workspace:
+    """Parse the repository at ``root`` once for this run."""
+    root_path = Path(root).resolve()
+    config = load_config(root_path)
+    return Workspace(root_path, config, build_repo(root_path, config))
+
+
+def make_app(name: str, doc: str | None) -> App:
+    """An App whose help text is the command module's docstring."""
+    return App(name=name, help=doc or "", help_format="plaintext", version=__version__)
+
+
+def describe_app(app: App) -> dict[str, object]:
+    """Machine-readable self-description for ``--help --json``.
+
+    WHY generated from the cyclopts app: it cannot drift from the real CLI.
+    """
+    summary, _blank, description = (app.help or "").strip().partition("\n")
+    parameters = []
+    for argument in app.assemble_argument_collection(parse_docstring=True):
+        if argument.parameter.parse is False or argument.parameter.show is False:
+            continue
+        default = argument.field_info.default
+        parameters.append(
+            {
+                "names": list(argument.names),
+                "type": getattr(argument.hint, "__name__", str(argument.hint)),
+                "required": argument.required,
+                "default": default if isinstance(default, str | int | float | bool) else None,
+                "help": argument.parameter.help or "",
+            }
+        )
+    return {
+        "name": app.name[0],
+        "version": __version__,
+        "summary": summary,
+        "description": description.strip(),
+        "parameters": parameters,
+        "exit_codes": {
+            str(EXIT_OK): "success",
+            str(EXIT_FAILURE): "runtime failure or failed check",
+            str(EXIT_USAGE): "usage error",
+        },
+    }
+
+
+def run_app(app: App, arguments: Sequence[str] | None = None) -> int:
+    """Run ``app`` and turn its outcome into an exit code (QR-002).
+
+    implements: QR-001@1, QR-002@1
+    """
+    arguments = list(sys.argv[1:] if arguments is None else arguments)
+    # WHY intercepted here: cyclopts answers --help itself before any command
+    # runs, so the JSON variant has to be handled first.
+    if "--json" in arguments and ("--help" in arguments or "-h" in arguments):
+        print(json.dumps(describe_app(app)))
+        return EXIT_OK
+    try:
+        exit_code = app(arguments, exit_on_error=False, result_action="return_value")
+    except CycloptsError:
+        return EXIT_USAGE  # cyclopts has already explained the problem on stderr
+    return exit_code if isinstance(exit_code, int) else EXIT_OK
+
+
+def main_for(app: App) -> None:
+    """Console-script entry point shared by every command."""
+    # WHY: `speck-matrix | head -1` should end quietly, not print BrokenPipeError.
+    if hasattr(signal, "SIGPIPE"):
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    sys.exit(run_app(app))

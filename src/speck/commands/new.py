@@ -1,0 +1,117 @@
+"""Create a new spec item from its template, with the next free ID.
+
+KINDS
+    req CAP "Title"        requirement appended to the capability's spec file
+    adr "Title"            decision (or open question) file
+    change "Title"         dated change folder with proposal.md and tasks.md
+    design "Title"         component design file
+    tp "Title"             test plan file
+    conv AREA "Title"      convention appended to conventions/<area>.md
+
+EXAMPLES
+    speck-new req TASK "Recurring tasks"
+    speck-new adr "Sync strategy"
+    speck-new change "Late completion" --dry-run
+
+IO CONTRACT
+    stdout  one line per file: ACTION PATH ID
+    stderr  errors.
+
+EXIT CODES
+    0  success
+    1  a file could not be written
+    2  usage error (unknown kind, missing title)
+"""
+# implements: REQ-CHANGE-004@1, DES-cli
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from speck.cli import (
+    EXIT_FAILURE,
+    EXIT_OK,
+    EXIT_USAGE,
+    DryRunFlag,
+    JsonFlag,
+    Output,
+    RootOption,
+    load_workspace,
+    main_for,
+    make_app,
+)
+from speck.scaffold import (
+    PlannedWrite,
+    apply_writes,
+    plan_new_adr,
+    plan_new_change,
+    plan_new_convention,
+    plan_new_design,
+    plan_new_requirement,
+    plan_new_test_plan,
+)
+
+app = make_app("speck-new", __doc__)
+
+ItemKind = Literal["req", "adr", "change", "design", "tp", "conv"]
+_NEEDS_GROUP = {"req", "conv"}
+
+
+@app.default
+def new_command(
+    kind: ItemKind,
+    /,
+    *words: str,
+    dry_run: DryRunFlag = False,
+    root: RootOption = ".",
+    json_output: JsonFlag = False,
+) -> int:
+    """
+    Parameters
+    ----------
+    kind
+        What to create: req, adr, change, design, tp or conv.
+    words
+        CAP or AREA first for req and conv, then the title.
+    """
+    output = Output("speck-new", json_output)
+    needed = 2 if kind in _NEEDS_GROUP else 1
+    if len(words) < needed:
+        output.error(f"{kind} needs {'a group and ' if needed == 2 else ''}a title")
+        return EXIT_USAGE
+    workspace = load_workspace(root)
+    repo, config, today = workspace.repo, workspace.config, date.today()
+    title = " ".join(words[needed - 1 :])
+    writes: list[PlannedWrite]
+    if kind == "req":
+        writes = plan_new_requirement(repo, config, words[0], title, None)
+    elif kind == "conv":
+        writes = plan_new_convention(repo, config, words[0], title)
+    elif kind == "adr":
+        writes = plan_new_adr(repo, config, title, today)
+    elif kind == "change":
+        writes = plan_new_change(config, title, today)
+    elif kind == "design":
+        writes = plan_new_design(config, title)
+    else:
+        writes = plan_new_test_plan(repo, config, title)
+    try:
+        done = writes if dry_run else apply_writes(workspace.root, writes)
+    except OSError as os_error:
+        output.error(os_error.strerror or str(os_error))
+        return EXIT_FAILURE
+    for write in done:
+        action = f"would {write.action}" if dry_run else write.action
+        output.result(
+            f"{action} {write.path} {write.item_id or ''}".rstrip(),
+            action=write.action,
+            path=write.path,
+            item_id=write.item_id,
+            dry_run=dry_run,
+        )
+    return EXIT_OK
+
+
+def main() -> None:
+    main_for(app)

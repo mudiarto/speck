@@ -1,0 +1,106 @@
+#!/usr/bin/env -S just --working-directory . --justfile
+# Spec-first workflow: check, trace and change the Markdown spec in speck/.
+# implements: DES-cli, REQ-CHECK-011@1
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set script-interpreter := ["bash", "-euo", "pipefail"]
+set quiet
+
+cmd := file_name(justfile())
+here := justfile_directory()
+
+# Show this help
+[private]
+[script]
+default:
+    cat <<'DOC'
+    Spec-first workflow: check, trace and change the Markdown spec in speck/.
+
+    USAGE
+        {{ cmd }}                            this help
+        {{ cmd }} COMMAND [ARGS] [OPTIONS]   run a command (options pass through)
+        {{ cmd }} --usage COMMAND            arguments of one command
+        {{ cmd }} --dump --dump-format json  machine-readable description
+        speck-<command> --help --json    full options of the underlying tool
+    DOC
+    just --justfile "{{ justfile() }}" --list --unsorted --list-heading $'\nCOMMANDS\n'
+
+# Rebuild the index, then check the spec, designs, tests and code agree
+[group("check")]
+[positional-arguments]
+check *args:
+    speck-index >/dev/null
+    speck-check "$@"
+
+# Check, then list requirements missing a design, test or code
+[group("check")]
+[positional-arguments]
+verify *args:
+    speck-index >/dev/null
+    speck-check --quiet "$@"
+    speck-matrix --gaps
+
+# Write .speck/index.jsonl (a rebuildable cache)
+[group("check")]
+[positional-arguments]
+index *args:
+    speck-index "$@"
+
+# Everything linked to one ID
+[group("explore")]
+[positional-arguments]
+trace *args:
+    speck-trace "$@"
+
+# Spec text an agent needs for one or more IDs
+[group("explore")]
+[positional-arguments]
+context *args:
+    speck-context "$@"
+
+# Coverage matrix of requirements against designs, tests and code
+[group("explore")]
+[positional-arguments]
+matrix *args:
+    speck-matrix "$@"
+
+# New item with the next free ID: req CAP "Title" | adr | change | design | tp | conv AREA
+[group("change")]
+[positional-arguments]
+new *args:
+    speck-new "$@"
+
+# Files a change makes stale, inside-out; --write appends them to its tasks.md
+[group("change")]
+[positional-arguments]
+impact *args:
+    speck-impact "$@"
+
+# Close a change: fail if anything it touched is still stale, then run the full check
+[group("change")]
+[script]
+done change_id:
+    stale=$(speck-impact "{{ change_id }}")
+    if [[ -n $stale ]]; then echo "$stale"; echo "still stale: re-check these and move their pins" >&2; exit 1; fi
+    speck-check --strict --quiet
+    echo "{{ change_id }} is ready: set its status to done"
+
+# Scaffold speck/, AGENTS.md and speck.toml in this repo (never overwrites)
+[group("setup")]
+[positional-arguments]
+init *args:
+    speck-init "$@"
+
+# Run the built-in tests in a throwaway folder
+[group("meta")]
+[script]
+selftest:
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    j() { just --justfile "{{ justfile() }}" --working-directory "$tmp" "$@"; }
+    j init --dry-run >/dev/null && [[ ! -e $tmp/speck ]]
+    j init >/dev/null && [[ -f $tmp/speck/product/vision.md && -f $tmp/AGENTS.md ]]
+    [[ $(j new req TASK "Add task") == "create speck/specs/task.md REQ-TASK-001" ]]
+    [[ $(j new adr "Storage engine") == "create speck/decisions/adr-0001-storage-engine.md ADR-0001" ]]
+    j check --quiet >/dev/null
+    j trace REQ-TASK-001 | grep -q "REQ-TASK-001.1"
+    echo "selftest ok"

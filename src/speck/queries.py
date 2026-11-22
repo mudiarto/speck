@@ -1,0 +1,289 @@
+"""Read-only questions over a Repo: trace, context, matrix, impact, index export.
+
+Logic layer. Every function returns data; the commands decide how to print it
+(DES-queries).
+
+implements: DES-queries, REQ-TRACE-001@1, REQ-TRACE-002@1, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import asdict, dataclass
+
+from speck.config import Config
+from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Item, Kind, Link, Repo
+
+ReadText = Callable[[str], str]
+
+_HEADING_LEVEL = re.compile(r"^(#{1,6})\s")
+_CONTEXT_KINDS = frozenset({Kind.DESIGN, Kind.DECISION, Kind.CONVENTION, Kind.QUALITY})
+
+
+# =============================================================================
+# Trace
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class Trace:
+    item: Item
+    children: list[Item]
+    outgoing: list[Link]
+    incoming: list[Link]
+
+
+def trace(repo: Repo, item_id: str) -> Trace | None:
+    """Everything connected to one ID, or None when the ID is unknown.
+
+    implements: REQ-TRACE-001@1
+
+    WHY incoming links include the children's: tests verify scenarios, and
+    someone tracing a requirement wants to see those tests too.
+    """
+    item = repo.item(item_id)
+    if item is None:
+        return None
+    children = repo.children(item_id)
+    watched_ids = {item_id, *(child.id for child in children)}
+    incoming = sorted(
+        (link for link in repo.links if link.target_id in watched_ids), key=lambda link: (link.relation, link.source)
+    )
+    outgoing = sorted(repo.links_from(item_id), key=lambda link: (link.relation, link.target_id))
+    return Trace(item, children, outgoing, incoming)
+
+
+# =============================================================================
+# Context for agents
+# =============================================================================
+
+
+def section_text(text: str, start_line: int) -> str:
+    """Cut the section that starts at ``start_line`` (1-based heading line).
+
+    The section ends before the next heading of the same or a higher level, so
+    a requirement keeps its scenarios but not the next requirement.
+
+    >>> doc = "## A\\nx\\n### A.1\\ny\\n## B\\nz"
+    >>> section_text(doc, 1)
+    '## A\\nx\\n### A.1\\ny'
+    """
+    lines = text.splitlines()
+    start_index = max(start_line - 1, 0)
+    level_match = _HEADING_LEVEL.match(lines[start_index]) if start_index < len(lines) else None
+    if level_match is None:
+        return text.strip()
+    level = len(level_match.group(1))
+    end_index = len(lines)
+    in_fence = False
+    for index in range(start_index + 1, len(lines)):
+        if lines[index].lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        other = _HEADING_LEVEL.match(lines[index])
+        if not in_fence and other and len(other.group(1)) <= level:
+            end_index = index
+            break
+    return "\n".join(lines[start_index:end_index]).strip()
+
+
+def _item_text(item: Item, read_text: ReadText) -> str:
+    text = read_text(item.source.path)
+    if item.kind in (Kind.DESIGN, Kind.DECISION, Kind.CHANGE, Kind.TEST_PLAN):
+        return text.strip()  # WHY: file-level items are the whole file
+    return section_text(text, item.source.line)
+
+
+def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
+    """Markdown bundle an agent needs for ``item_ids``: each item, then its designs,
+    decisions, conventions and qualities, each once.
+
+    implements: REQ-TRACE-002@1
+    """
+    primary: list[Item] = []
+    related: list[Item] = []
+    seen: set[str] = set()
+    for item_id in item_ids:
+        item = repo.item(item_id)
+        if item is None or item.id in seen:
+            continue
+        seen.add(item.id)
+        primary.append(item)
+    for item in primary:
+        watched_ids = {item.id, *(child.id for child in repo.children(item.id))}
+        if item.parent_id:
+            watched_ids.add(item.parent_id)
+        neighbour_ids = [link.target_id for link in repo.links if link.source_id in watched_ids]
+        neighbour_ids += [link.source_id for link in repo.links if link.target_id in watched_ids and link.source_id]
+        for neighbour_id in neighbour_ids:
+            neighbour = repo.item(neighbour_id)
+            if neighbour and neighbour.kind in _CONTEXT_KINDS and neighbour.id not in seen and not neighbour.is_retired:
+                seen.add(neighbour.id)
+                related.append(neighbour)
+    parts = [f"<!-- {item.id} from {item.source} -->\n{_item_text(item, read_text)}" for item in primary]
+    parts += [f"<!-- related {item.id} from {item.source} -->\n{_item_text(item, read_text)}" for item in related]
+    # WHY file pointers and not file contents: code is large, and the agent can
+    # open what it needs; the spec text above is what it cannot guess.
+    primary_ids = {item.id for item in primary} | {child.id for item in primary for child in repo.children(item.id)}
+    code_paths = sorted(
+        {link.source.path for link in repo.links if link.target_id in primary_ids and link.relation == IMPLEMENTS}
+    )
+    test_paths = sorted(
+        {link.source.path for link in repo.links if link.target_id in primary_ids and link.relation == VERIFIES}
+    )
+    if code_paths or test_paths:
+        listing = [f"- code: `{path}`" for path in code_paths] + [f"- test: `{path}`" for path in test_paths]
+        parts.append("<!-- files linked to these items -->\n" + "\n".join(listing))
+    return "\n\n".join(parts) + ("\n" if parts else "")
+
+
+# =============================================================================
+# Coverage matrix
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class MatrixRow:
+    id: str
+    title: str
+    status: str
+    rev: int
+    designs: list[str]
+    tests: list[str]
+    code: list[str]
+
+
+def matrix(repo: Repo) -> list[MatrixRow]:
+    """One row per requirement and quality requirement.
+
+    implements: REQ-TRACE-003@1
+    """
+    test_files = set(repo.test_files)
+    rows: list[MatrixRow] = []
+    for requirement in repo.items_of(Kind.REQUIREMENT, Kind.QUALITY):
+        watched_ids = {requirement.id, *(child.id for child in repo.children(requirement.id))}
+        related_links = [link for link in repo.links if link.target_id in watched_ids]
+        designs = sorted({link.source_id for link in related_links if link.relation == "satisfies" and link.source_id})
+        tests = sorted(
+            {link.source.path for link in related_links if link.relation == VERIFIES and link.source.path in test_files}
+        )
+        code = sorted({link.source.path for link in related_links if link.relation == IMPLEMENTS})
+        rows.append(
+            MatrixRow(requirement.id, requirement.title, requirement.status, requirement.rev, designs, tests, code)
+        )
+    return rows
+
+
+# =============================================================================
+# Impact of a change
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class ImpactEntry:
+    path: str
+    line: int
+    relation: str
+    target_id: str
+    pinned_rev: int | None
+    current_rev: int | None
+    reason: str  # "stale-pin", "unpinned" or "removed"
+    layer: str  # "design", "data", "logic", "interface", "code", "test", "spec"
+
+
+_LAYER_RANK = {"design": 0, "data": 1, "logic": 2, "interface": 3, "code": 4, "test": 5, "spec": 6}
+
+
+def _layer_of(path: str, repo: Repo, config: Config, design_paths: set[str]) -> str:
+    """Name the layer a file belongs to, for inside-out ordering (REQ-CHANGE-002)."""
+    if path in design_paths:
+        return "design"
+    if path in repo.test_files:
+        return "test"
+    for layer in Config.LAYER_ORDER:
+        if any(fnmatch.fnmatch(path, pattern) for pattern in config.layers.get(layer, ())):
+            return layer
+    return "code" if path in repo.code_files else "spec"
+
+
+def impact(repo: Repo, change_id: str, config: Config) -> list[ImpactEntry] | None:
+    """Links that must be revisited because ``change_id`` modifies or removes their target.
+
+    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1
+
+    Returns None when ``change_id`` is not a known change.
+    """
+    change = repo.item(change_id)
+    if change is None or change.kind is not Kind.CHANGE:
+        return None
+    changed_ids = [link.target_id for link in repo.links_from(change_id) if link.relation in ("modifies", "removes")]
+    design_paths = {item.source.path for item in repo.items_of(Kind.DESIGN)}
+    entries: dict[tuple[str, int, str], ImpactEntry] = {}
+    for changed_id in changed_ids:
+        target = repo.item(changed_id)
+        if target is None:
+            continue
+        current_rev = repo.current_rev(changed_id)
+        watched_ids = {changed_id, *(child.id for child in repo.children(changed_id))}
+        for link in repo.links:
+            if link.target_id not in watched_ids or link.relation == MENTIONS:
+                continue
+            source_item = repo.item(link.source_id) if link.source_id else None
+            # WHY skip changes: a change's adds/modifies lists are history, not work.
+            if source_item is not None and source_item.kind is Kind.CHANGE:
+                continue
+            if target.is_retired:
+                reason = "removed"
+            elif link.pinned_rev is None:
+                reason = "unpinned"
+            elif current_rev is not None and link.pinned_rev < current_rev:
+                reason = "stale-pin"
+            else:
+                continue
+            layer = _layer_of(link.source.path, repo, config, design_paths)
+            # WHY: an unpinned reference in prose (an ADR's affects list) cannot be
+            # "moved to the new revision", so it would never clear; only designs,
+            # code and tests are asked to pin.
+            if reason == "unpinned" and layer == "spec":
+                continue
+            entry = ImpactEntry(
+                link.source.path,
+                link.source.line,
+                link.relation,
+                link.target_id,
+                link.pinned_rev,
+                current_rev,
+                reason,
+                layer,
+            )
+            entries.setdefault((entry.path, entry.line, entry.target_id), entry)
+    return sorted(entries.values(), key=lambda entry: (_LAYER_RANK[entry.layer], entry.path, entry.line))
+
+
+# =============================================================================
+# Index export
+# =============================================================================
+
+
+def index_records(repo: Repo) -> Iterator[dict[str, object]]:
+    """One JSON-ready record per item and per link (REQ-PARSE-006).
+
+    implements: REQ-PARSE-006@1
+    """
+    for item in sorted(repo.items.values(), key=lambda item: item.id):
+        record = asdict(item)
+        record["kind"] = item.kind.value
+        record["source"] = str(item.source)
+        record["sections"] = list(item.sections)
+        yield {"type": "item", **record}
+    for link in repo.links:
+        yield {
+            "type": "link",
+            "relation": link.relation,
+            "target_id": link.target_id,
+            "source_id": link.source_id,
+            "source": str(link.source),
+            "pinned_rev": link.pinned_rev,
+        }

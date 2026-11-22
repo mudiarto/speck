@@ -1,0 +1,138 @@
+---
+capability: CHECK
+title: Integrity check
+---
+# Integrity check
+
+## Purpose
+
+Prove that requirements, designs, decisions, tests and code still agree, and say
+exactly where they do not.
+
+## Requirements
+
+### REQ-CHECK-001: Unique IDs
+`status: active` · `rev: 1` · `priority: must`
+
+IF the same ID is defined more than once, THEN speck SHALL report an error naming
+every location.
+
+#### REQ-CHECK-001.1: Duplicate requirement
+- GIVEN `REQ-TASK-001` defined in two spec files
+- WHEN the user runs `speck-check`
+- THEN an error `duplicate-id` lists both files and the exit code is 1
+
+### REQ-CHECK-002: No dangling links
+`status: active` · `rev: 1` · `priority: must`
+
+IF a link points at an ID that is not defined, THEN speck SHALL report an error
+with the file and line of the link.
+
+#### REQ-CHECK-002.1: Typo in a test tag
+- GIVEN a test tagged `verifies: REQ-TASK-070.1` and no such scenario
+- WHEN the user runs `speck-check`
+- THEN an error `dangling-link` names the test file and line
+
+### REQ-CHECK-003: No links to retired items
+`status: active` · `rev: 1` · `priority: must`
+
+IF a link from an active item, code or test points at an item whose status is
+`removed`, `superseded` or `rejected`, THEN speck SHALL report an error.
+
+#### REQ-CHECK-003.1: Code implements a removed requirement
+- GIVEN `REQ-TASK-002` with `status: removed` and code tagged `implements: REQ-TASK-002`
+- WHEN the user runs `speck-check`
+- THEN an error `retired-link` is reported
+
+### REQ-CHECK-004: Requirements have scenarios
+`status: active` · `rev: 1` · `priority: must`
+
+IF an active requirement has no scenario, THEN speck SHALL report an error.
+
+#### REQ-CHECK-004.1: Bare requirement
+- GIVEN an active requirement with no `####` scenario under it
+- WHEN the user runs `speck-check`
+- THEN an error `no-scenario` is reported
+
+### REQ-CHECK-005: Requirements are designed
+`status: active` · `rev: 1` · `priority: should`
+
+IF an active requirement is not named by any active design's `satisfies` list,
+THEN speck SHALL report a warning.
+
+#### REQ-CHECK-005.1: Undesigned requirement
+- GIVEN an active requirement and no design that satisfies it
+- WHEN the user runs `speck-check`
+- THEN a warning `not-designed` is reported and the exit code stays 0
+
+### REQ-CHECK-006: Scenarios are verified
+`status: active` · `rev: 1` · `priority: should`
+
+IF an active requirement's scenario is not named by any `verifies` tag in a test
+file, THEN speck SHALL report a warning.
+
+#### REQ-CHECK-006.1: Untested scenario
+- GIVEN scenario `REQ-TASK-007.2` and no test tagged with it
+- WHEN the user runs `speck-check`
+- THEN a warning `not-verified` is reported
+
+### REQ-CHECK-007: Complete decisions
+`status: active` · `rev: 1` · `priority: must`
+
+IF an ADR has status `accepted` and lacks a `Decision` or `Confirmation` section, or
+has status `superseded` without a valid `superseded-by`, THEN speck SHALL report
+an error.
+
+#### REQ-CHECK-007.1: Accepted without confirmation
+- GIVEN `ADR-0003` with `status: accepted` and no `## Confirmation` section
+- WHEN the user runs `speck-check`
+- THEN an error `incomplete-decision` is reported
+
+### REQ-CHECK-008: Stale pins
+`status: active` · `rev: 1` · `priority: must`
+
+IF a link is pinned to a revision lower than its target's current revision, THEN
+speck SHALL report an error naming the link and both revisions.
+
+#### REQ-CHECK-008.1: Requirement revised
+- GIVEN `REQ-TASK-007` at `rev: 4` and a design with `satisfies: [REQ-TASK-007@3]`
+- WHEN the user runs `speck-check`
+- THEN an error `stale-pin` reports revision 3 against current revision 4
+
+#### REQ-CHECK-008.2: Scenario inherits its requirement's revision
+- GIVEN `REQ-TASK-007` at `rev: 4` and a test tagged `verifies: REQ-TASK-007.2@3`
+- WHEN the user runs `speck-check`
+- THEN an error `stale-pin` is reported
+
+### REQ-CHECK-009: Open items
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN the docs contain `[NEEDS CLARIFICATION: ...]` markers, ADRs with status
+`open`, or test cases with `covers: none`, speck SHALL list each as info.
+
+#### REQ-CHECK-009.1: Clarification marker
+- GIVEN a spec line `[NEEDS CLARIFICATION: does lateness shift the series?]`
+- WHEN the user runs `speck-check`
+- THEN an info `needs-clarification` is listed and the exit code stays 0
+
+### REQ-CHECK-010: Untraced code
+`status: active` · `rev: 1` · `priority: should`
+
+IF a file matched by the code globs contains no `implements` tag, THEN speck SHALL
+report a warning, so every module stays tied to the spec.
+
+#### REQ-CHECK-010.1: Module without a tag
+- GIVEN `src/app/util.py` with no `implements:` tag
+- WHEN the user runs `speck-check`
+- THEN a warning `untraced-code` names the file
+
+### REQ-CHECK-011: Exit status
+`status: active` · `rev: 1` · `priority: must`
+
+WHEN `speck-check` finishes, speck SHALL exit 1 if any error was found, or if any
+warning was found and `--strict` was given; otherwise it SHALL exit 0.
+
+#### REQ-CHECK-011.1: Strict mode
+- GIVEN a repo with one warning and no errors
+- WHEN the user runs `speck-check --strict`
+- THEN the exit code is 1

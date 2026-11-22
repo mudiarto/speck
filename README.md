@@ -1,3 +1,68 @@
 # speck
 
 Requirements, design and decisions as Markdown, checked like code.
+
+speck (spec + Spock) is a small toolkit for spec-first development with AI
+coding agents. The Markdown spec in your repo becomes your interface to the
+software: you review requirements, designs and decisions; agents write the code
+and tests and tie every part back to the spec; `speck check` proves they agree.
+
+## How it works
+
+```text
+speck/
+  product/        vision, principles, glossary
+  specs/          WHAT the system does, one file per capability (REQ-*)
+  architecture/   overview (QR-*), domain model, component designs (DES-*)
+  decisions/      decisions and open questions (ADR-*)
+  conventions/    standing rules for code and UI (CONV-*)
+  tests/          test plans beyond the spec scenarios (TP-*)
+  changes/        one folder per change: proposal + tasks (CHG-*)
+```
+
+- Requirements are EARS sentences with GIVEN/WHEN/THEN scenarios and a revision:
+  `### REQ-TASK-007: Recurring tasks` + `` `status: active` · `rev: 2` ``.
+- Designs, code and tests point up at what they serve, pinned to a revision:
+  `satisfies: [REQ-TASK-007@2]`, `implements: REQ-TASK-007@2`, `# verifies: REQ-TASK-007.1@2`.
+- Bump `rev` when a promise changes; every older pin becomes a `stale-pin` error and
+  an item on the change's to-do list (`speck impact`).
+
+speck's own spec is in [`speck/`](speck/README.md); speck checks itself.
+
+## Install
+
+Requires [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/) 1.46+.
+
+```sh
+uv tool install git+https://github.com/mudiarto/speck   # speck-* commands
+git clone https://github.com/mudiarto/speck ~/src/speck
+ln -s ~/src/speck/bin/speck ~/.local/bin/speck          # the `speck` front end
+```
+
+Skills for Claude live in [`skills/`](skills/): `speck-author`, `speck-architect`,
+`speck-change`.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `speck init` | Scaffold `speck/`, `AGENTS.md`, `speck.toml` (never overwrites) |
+| `speck new req TASK "Title"` | Next free ID from a template (`req`, `adr`, `change`, `design`, `tp`, `conv`) |
+| `speck check [--strict]` | Integrity rules: duplicates, dangling and retired links, stale pins, missing scenarios, designs and tests, untraced code |
+| `speck trace ID` | Everything linked to one ID |
+| `speck context ID...` | The spec text an agent needs, as Markdown |
+| `speck matrix [--gaps]` | Requirements against designs, tests and code |
+| `speck impact CHG-... [--write]` | Files a change makes stale, ordered inside-out |
+| `speck done CHG-...` | Fails until nothing is stale and the strict check passes |
+
+Each `speck-<command>` also runs on its own, with `--json` (JSON Lines),
+`--help --json`, and exit codes 0 success, 1 failure, 2 usage error.
+
+## Develop
+
+```sh
+uv sync
+uv run pytest
+uv run speck-check          # speck checks its own spec
+bin/speck selftest
+```
