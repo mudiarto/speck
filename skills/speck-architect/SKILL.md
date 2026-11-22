@@ -54,6 +54,19 @@ design system), create an ADR with `speck new adr "<Question>"`:
 - A quality the user can notice (speed, accessibility, screen width) is a `QUAL-*`,
   not a convention.
 
+## Coding conventions
+
+If `speck/conventions/coding.md` holds only the starter rule, ask the user how
+they like code written (for example: pure functions for logic, small modules,
+naming, error handling, comments, test style) and record each answer as a
+`CONV-CODE-*` rule with `speck new conv CODE "<Rule>"`. Write each rule so a
+reviewer can point at a line that breaks it ("no copy-pasted blocks over five
+lines", not just "DRY"), with a `Why:` line and a `check:` when one exists.
+
+Tell the user they can keep their favourite rules for every new repo: a copy of
+`init/coding.md` in their personal template folder (`$SPECK_TEMPLATES`, else
+`~/.config/speck/templates`) replaces the built-in starter.
+
 ## Explain clearly
 
 Write for a software engineer who was not in the conversation. For each decision,

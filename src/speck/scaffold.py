@@ -4,7 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@1, REQ-PARSE-008@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@1, REQ-PARSE-008@1
 """
 
 from __future__ import annotations
@@ -52,8 +52,15 @@ class PlannedWrite:
     item_id: str | None = None
 
 
-def template(name: str) -> Template:
-    """Load a packaged template by its path under ``speck/templates``."""
+def template(name: str, template_dir: str | None = None) -> Template:
+    """Load a template by its path under ``speck/templates``, preferring the user's copy.
+
+    implements: REQ-CHANGE-006@1
+    """
+    if template_dir:
+        personal = Path(template_dir) / name
+        if personal.is_file():
+            return Template(personal.read_text(encoding="utf-8"))
     return Template(resources.files("speck").joinpath("templates", name).read_text(encoding="utf-8"))
 
 
@@ -108,11 +115,13 @@ def plan_new_requirement(
     """
     capability = capability.upper()
     item_id = next_requirement_id(repo, capability)
-    block = template("requirement.md").safe_substitute(id=item_id, title=title)
+    block = template("requirement.md", config.template_dir).safe_substitute(id=item_id, title=title)
     target_path = spec_file or _capability_file(repo, capability)
     if target_path is None:
         target_path = f"{config.spec_dir}/specs/{capability.lower()}.md"
-        header = template("capability.md").safe_substitute(capability=capability, title=capability.title())
+        header = template("capability.md", config.template_dir).safe_substitute(
+            capability=capability, title=capability.title()
+        )
         return [PlannedWrite(target_path, CREATE, f"{header}\n{block}", item_id)]
     return [PlannedWrite(target_path, APPEND, f"\n{block}", item_id)]
 
@@ -121,7 +130,7 @@ def plan_new_adr(repo: Repo, config: Config, title: str, today: date) -> list[Pl
     """implements: REQ-CHANGE-004@1"""
     item_id = next_numbered_id(repo, "ADR")
     path = f"{config.spec_dir}/decisions/{item_id.lower()}-{slugify(title)}.md"
-    content = template("adr.md").safe_substitute(id=item_id, title=title, date=today.isoformat())
+    content = template("adr.md", config.template_dir).safe_substitute(id=item_id, title=title, date=today.isoformat())
     return [PlannedWrite(path, CREATE, content, item_id)]
 
 
@@ -129,7 +138,14 @@ def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWr
     """implements: REQ-CHANGE-004@1"""
     item_id = next_numbered_id(repo, "TP")
     path = f"{config.spec_dir}/tests/{item_id.lower()}-{slugify(title)}.md"
-    return [PlannedWrite(path, CREATE, template("test-plan.md").safe_substitute(id=item_id, title=title), item_id)]
+    return [
+        PlannedWrite(
+            path,
+            CREATE,
+            template("test-plan.md", config.template_dir).safe_substitute(id=item_id, title=title),
+            item_id,
+        )
+    ]
 
 
 def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
@@ -137,7 +153,11 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
     slug = slugify(title)
     item_id = f"DES-{slug}"
     path = f"{config.spec_dir}/architecture/components/{slug}.md"
-    return [PlannedWrite(path, CREATE, template("design.md").safe_substitute(id=item_id, title=title), item_id)]
+    return [
+        PlannedWrite(
+            path, CREATE, template("design.md", config.template_dir).safe_substitute(id=item_id, title=title), item_id
+        )
+    ]
 
 
 def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrite]:
@@ -152,10 +172,15 @@ def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrit
         PlannedWrite(
             f"{folder}/proposal.md",
             CREATE,
-            template("change-proposal.md").safe_substitute(id=item_id, title=title),
+            template("change-proposal.md", config.template_dir).safe_substitute(id=item_id, title=title),
             item_id,
         ),
-        PlannedWrite(f"{folder}/tasks.md", CREATE, template("change-tasks.md").safe_substitute(title=title), item_id),
+        PlannedWrite(
+            f"{folder}/tasks.md",
+            CREATE,
+            template("change-tasks.md", config.template_dir).safe_substitute(title=title),
+            item_id,
+        ),
     ]
 
 
@@ -165,7 +190,7 @@ def plan_new_goal(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
     implements: REQ-CHANGE-004@1, REQ-PARSE-008@1
     """
     item_id = next_numbered_id(repo, "GOAL", width=3)
-    block = template("goal.md").safe_substitute(id=item_id, title=title)
+    block = template("goal.md", config.template_dir).safe_substitute(id=item_id, title=title)
     return [PlannedWrite(f"{config.spec_dir}/product/vision.md", APPEND, f"\n{block}", item_id)]
 
 
@@ -174,7 +199,7 @@ def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> li
     area = area.upper()
     highest = _highest_number(repo, re.compile(rf"CONV-{re.escape(area)}-(\d+)"))
     item_id = f"CONV-{area}-{highest + 1:03d}"
-    block = template("convention.md").safe_substitute(id=item_id, title=title)
+    block = template("convention.md", config.template_dir).safe_substitute(id=item_id, title=title)
     path = f"{config.spec_dir}/conventions/{area.lower()}.md"
     return [PlannedWrite(path, APPEND, f"\n{block}", item_id)]
 
@@ -182,13 +207,13 @@ def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> li
 def plan_init(root: Path, config: Config) -> list[PlannedWrite]:
     """Starter files for a new repo; existing files are planned as SKIP.
 
-    implements: REQ-CHANGE-005@1
+    implements: REQ-CHANGE-005@1, REQ-CHANGE-006@1
     """
     writes: list[PlannedWrite] = []
     for target_pattern, template_name in _INIT_FILES:
         target_path = target_pattern.format(spec=config.spec_dir)
         action = SKIP if (root / target_path).exists() else CREATE
-        content = template(f"init/{template_name}").safe_substitute() if action == CREATE else ""
+        content = template(f"init/{template_name}", config.template_dir).safe_substitute() if action == CREATE else ""
         writes.append(PlannedWrite(target_path, action, content))
     for directory in _INIT_DIRS:
         keep_path = f"{config.spec_dir}/{directory}/.gitkeep"

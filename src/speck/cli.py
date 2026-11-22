@@ -10,17 +10,18 @@ implements: DES-cli, QUAL-001@1, QUAL-002@1, CONV-CODE-003
 from __future__ import annotations
 
 import json
+import os
 import signal
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated
 
 from cyclopts import App, CycloptsError, Parameter
 
 from speck import __version__
-from speck.config import Config, load_config
+from speck.config import Config, load_config, personal_template_dir
 from speck.model import Repo
 from speck.parse import build_repo
 
@@ -70,10 +71,21 @@ class Workspace:
         return (self.root / relative_path).read_text(encoding="utf-8", errors="replace")
 
 
+def load_run_config(root_path: Path) -> Config:
+    """The repo's ``speck.toml`` plus the user's personal template folder.
+
+    implements: REQ-CHANGE-006@1
+
+    WHY here and not in config: reading the environment is I/O, and the interface
+    layer is where I/O belongs (CONV-CODE-004).
+    """
+    return replace(load_config(root_path), template_dir=personal_template_dir(os.environ))
+
+
 def load_workspace(root: str) -> Workspace:
     """Parse the repository at ``root`` once for this run."""
     root_path = Path(root).resolve()
-    config = load_config(root_path)
+    config = load_run_config(root_path)
     return Workspace(root_path, config, build_repo(root_path, config))
 
 
