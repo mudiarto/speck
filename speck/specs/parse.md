@@ -12,10 +12,12 @@ links: the data every other command works on.
 ## Requirements
 
 ### REQ-PARSE-001: Items defined by headings
-`status: active` · `rev: 1` · `priority: must`
+`status: active` · `rev: 2` · `priority: must`
 
 WHEN a Markdown file under the spec folder contains a heading of the form
 `<ID>: <title>`, speck SHALL record an item with that ID, title, file and line.
+Text that CommonMark reads as code or HTML (fenced or indented code blocks, HTML
+comments) SHALL NOT define items.
 
 #### REQ-PARSE-001.1: Requirement heading
 - GIVEN `speck/specs/tasks.md` containing `### REQ-TASK-007: Recurring tasks`
@@ -26,6 +28,11 @@ WHEN a Markdown file under the spec folder contains a heading of the form
 - GIVEN `#### REQ-TASK-007.2: Weekdays only` under `REQ-TASK-007`
 - WHEN the docs are parsed
 - THEN an item `REQ-TASK-007.2` of kind scenario with parent `REQ-TASK-007` is recorded
+
+#### REQ-PARSE-001.3: Commented-out requirement
+- GIVEN a spec file with `### REQ-TASK-008: Draft idea` between `<!--` and `-->`
+- WHEN the docs are parsed
+- THEN no item `REQ-TASK-008` is recorded
 
 ### REQ-PARSE-002: Item metadata
 `status: active` · `rev: 1` · `priority: must`
@@ -97,11 +104,12 @@ object per line to `.speck/index.jsonl`, rebuilt from scratch each time.
 - THEN the counts are reported and no file is written
 
 ### REQ-PARSE-007: Mentions in prose
-`status: active` · `rev: 1` · `priority: should`
+`status: active` · `rev: 2` · `priority: should`
 
-WHEN an ID appears in spec prose outside fenced code and outside inline code,
-speck SHALL record a `mentions` link from the enclosing item, so a mistyped
-reference is caught; IDs inside inline code SHALL be treated as examples.
+WHEN an ID appears in spec prose, speck SHALL record a `mentions` link from the
+enclosing item, so a mistyped reference is caught. IDs in code (fenced or
+indented blocks, inline code) SHALL be treated as examples, and IDs in HTML
+comments as private notes; neither is a mention.
 
 #### REQ-PARSE-007.1: Plain mention
 - GIVEN the line "This follows ADR-0002." under `REQ-A-001`
@@ -112,4 +120,9 @@ reference is caught; IDs inside inline code SHALL be treated as examples.
 - GIVEN the line "for example `REQ-TASK-007`"
 - WHEN the docs are parsed
 - THEN no link to `REQ-TASK-007` is recorded
+
+#### REQ-PARSE-007.3: Note in a comment
+- GIVEN the line `<!-- revisit REQ-TASK-009 later -->` under `REQ-A-001`
+- WHEN the docs are parsed
+- THEN no link to `REQ-TASK-009` is recorded
 

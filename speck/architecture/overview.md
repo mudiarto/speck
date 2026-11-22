@@ -89,5 +89,5 @@ flowchart TB
 
 ## Risks and technical debt
 
-- The Markdown parser is line-based, not a full CommonMark parser. Headings inside
-  fenced code blocks are skipped, but unusual Markdown may confuse it (TP-0001).
+- Markdown structure comes from markdown-it-py (ADR-0005), so speck follows its
+  releases; the dependency is bounded to one major version.

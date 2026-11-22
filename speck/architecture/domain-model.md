@@ -1,7 +1,7 @@
 ---
 id: DES-domain-model
 status: active
-satisfies: [REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1]
+satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1]
 ---
 # Domain model
 

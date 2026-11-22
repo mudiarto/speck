@@ -9,16 +9,15 @@ implements: DES-queries, REQ-TRACE-001@1, REQ-TRACE-002@1, REQ-TRACE-003@1, REQ-
 from __future__ import annotations
 
 import fnmatch
-import re
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 
 from speck.config import Config
 from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Item, Kind, Link, Repo
+from speck.parse import read_markdown
 
 ReadText = Callable[[str], str]
 
-_HEADING_LEVEL = re.compile(r"^(#{1,6})\s")
 _CONTEXT_KINDS = frozenset({Kind.DESIGN, Kind.DECISION, Kind.CONVENTION, Kind.QUALITY})
 
 
@@ -64,29 +63,23 @@ def section_text(text: str, start_line: int) -> str:
     """Cut the section that starts at ``start_line`` (1-based heading line).
 
     The section ends before the next heading of the same or a higher level, so
-    a requirement keeps its scenarios but not the next requirement.
+    a requirement keeps its scenarios but not the next requirement. Headings come
+    from the parser, so both agree on what is code (ADR-0005).
 
     >>> doc = "## A\\nx\\n### A.1\\ny\\n## B\\nz"
     >>> section_text(doc, 1)
     '## A\\nx\\n### A.1\\ny'
     """
     lines = text.splitlines()
-    start_index = max(start_line - 1, 0)
-    level_match = _HEADING_LEVEL.match(lines[start_index]) if start_index < len(lines) else None
-    if level_match is None:
+    headings = read_markdown(text).headings
+    start = next((heading for heading in headings if heading.line == start_line), None)
+    if start is None:
         return text.strip()
-    level = len(level_match.group(1))
-    end_index = len(lines)
-    in_fence = False
-    for index in range(start_index + 1, len(lines)):
-        if lines[index].lstrip().startswith(("```", "~~~")):
-            in_fence = not in_fence
-            continue
-        other = _HEADING_LEVEL.match(lines[index])
-        if not in_fence and other and len(other.group(1)) <= level:
-            end_index = index
-            break
-    return "\n".join(lines[start_index:end_index]).strip()
+    end_line = next(
+        (heading.line for heading in headings if heading.line > start_line and heading.level <= start.level),
+        len(lines) + 1,
+    )
+    return "\n".join(lines[start_line - 1 : end_line - 1]).strip()
 
 
 def _item_text(item: Item, read_text: ReadText) -> str:

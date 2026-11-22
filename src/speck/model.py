@@ -3,7 +3,7 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-model, DES-domain-model, REQ-PARSE-001@1, REQ-PARSE-003@1
+implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1
 """
 
 from __future__ import annotations

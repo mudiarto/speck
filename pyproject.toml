@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Requirements, design and decisions as Markdown, checked like code."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["cyclopts>=4,<5"]
+dependencies = [
+    "cyclopts>=4,<5",
+    "markdown-it-py>=4,<5",
+]
 
 [project.scripts]
 speck-index = "speck.commands.index:main"
