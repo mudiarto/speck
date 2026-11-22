@@ -12,8 +12,10 @@ code follows it.
 
 ## While you write code
 
-- Build inside-out: data model, then logic, then interface.
-- Every module carries an `implements: <IDs>` tag in its docstring or header comment.
+- Build in layer order: data model, then logic, then interface.
+- No code without a spec link. Every module carries an `implements: <IDs>` tag in
+  its docstring or header comment, naming the design and requirements it delivers.
+  Public functions carry one too. `speck check` warns about untraced code files.
 - Explain non-obvious code with a `# WHY:` comment that cites the spec ID.
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 

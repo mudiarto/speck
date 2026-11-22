@@ -5,7 +5,7 @@ satisfies: []
 ---
 # Domain model
 
-Where the outside-in spec meets the inside-out build.
+The entities and rules the requirements rely on. Designs and code build on this first.
 
 | Entity | Fields | Invariants | Needed by |
 | --- | --- | --- | --- |

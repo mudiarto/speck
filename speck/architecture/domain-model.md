@@ -5,7 +5,7 @@ satisfies: [REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1]
 ---
 # Domain model
 
-Where the outside-in spec meets the inside-out build. Every command is a query
+The entities and rules the requirements rely on. Designs and code build on this first. Every command is a query
 over these five types, so they change rarely and carefully.
 
 ## Entities

@@ -51,3 +51,5 @@ def test_init_keeps_existing_files(make_repo):
     assert (root / "AGENTS.md").read_text() == "mine\n"
     assert next(write for write in done if write.path == "AGENTS.md").action == SKIP
     assert (root / "speck/product/vision.md").is_file() and (root / "speck.toml").is_file()
+    # WHY: Claude Code reads CLAUDE.md, so it must import AGENTS.md (REQ-CHANGE-005).
+    assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"

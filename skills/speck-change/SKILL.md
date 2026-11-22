@@ -1,6 +1,6 @@
 ---
 name: speck-change
-description: Carry a change through a speck-specified repo — proposal, spec edits, impact list, inside-out implementation with traced code and tests, and a passing speck check. Use when the user asks for a new feature, a behaviour change or a bug fix in a repo that has a speck/ folder.
+description: Carry a change through a speck-specified repo — proposal, spec edits, impact list, implementation in layer order with code and tests linked to the spec, and a passing speck check. Use when the user asks for a new feature, a behaviour change or a bug fix in a repo that has a speck/ folder.
 ---
 
 # speck-change
@@ -27,6 +27,9 @@ every part of the code is tied to the spec.
   interface. Read the context first: `speck context <IDs>`.
 
 ## 3. Build, tied to the spec
+
+No code without a spec link. If the repo's `AGENTS.md` (or `CLAUDE.md`) does not
+say so yet, tell the user and offer to add it before you start.
 
 - Every module carries `implements: <IDs>` in its docstring or header comment;
   public functions carry one too.

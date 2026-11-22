@@ -24,7 +24,7 @@ a removed item.
 - WHEN the user runs `speck-impact CHG-2026-12-10-late`
 - THEN the test file is listed as impacted
 
-### REQ-CHANGE-002: Impact ordered inside-out
+### REQ-CHANGE-002: Impact ordered by layer
 `status: active` · `rev: 1` · `priority: should`
 
 WHEN speck lists impacted files, it SHALL order them designs first, then code in
@@ -66,7 +66,7 @@ template with the next unused ID, and SHALL NOT overwrite an existing file.
 `status: active` · `rev: 1` · `priority: must`
 
 WHEN the user runs `speck-init`, speck SHALL create the spec folders, starter
-files, `AGENTS.md` and `speck.toml`, skipping any file that already exists.
+files, `AGENTS.md`, a `CLAUDE.md` that imports it, and `speck.toml`, skipping any file that already exists.
 
 #### REQ-CHANGE-005.1: Existing files are kept
 - GIVEN a repo that already has `AGENTS.md`

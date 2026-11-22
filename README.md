@@ -52,7 +52,7 @@ Skills for Claude live in [`skills/`](skills/): `speck-author`, `speck-architect
 | `speck trace ID` | Everything linked to one ID |
 | `speck context ID...` | The spec text an agent needs, as Markdown |
 | `speck matrix [--gaps]` | Requirements against designs, tests and code |
-| `speck impact CHG-... [--write]` | Files a change makes stale, ordered inside-out |
+| `speck impact CHG-... [--write]` | Files a change makes stale, ordered data → logic → interface → tests |
 | `speck done CHG-...` | Fails until nothing is stale and the strict check passes |
 
 Each `speck-<command>` also runs on its own, with `--json` (JSON Lines),

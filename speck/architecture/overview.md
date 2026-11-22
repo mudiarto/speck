@@ -50,7 +50,7 @@ flowchart LR
 
 ## Solution strategy
 
-One shared library built inside-out, with thin command-line programs on top and a
+One shared library built in layers (data, logic, interface), with thin command-line programs on top and a
 `just` file that chains them (ADR-0002). The library turns the repo into a
 `Repo` of items and links once per run; every command is a query over that model.
 

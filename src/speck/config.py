@@ -22,7 +22,7 @@ class Config:
     spec_dir: str = "speck"
     code_globs: tuple[str, ...] = ("src/**/*.py",)
     test_globs: tuple[str, ...] = ("tests/**/*.py",)
-    # WHY layers: impact lists are ordered inside-out (REQ-CHANGE-002), and only
+    # WHY layers: impact lists follow layer order (REQ-CHANGE-002), and only
     # the repo knows which of its paths are data, logic or interface.
     layers: dict[str, tuple[str, ...]] = field(default_factory=dict)
 

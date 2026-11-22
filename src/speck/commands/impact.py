@@ -1,4 +1,4 @@
-"""List the files a change makes stale, ordered inside-out.
+"""List the files a change makes stale, in layer order.
 
 For each ID the change modifies or removes, lists every design, code and test
 link whose pin is older than the ID's current revision, has no pin, or points at

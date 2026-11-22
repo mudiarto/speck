@@ -6,13 +6,16 @@ description: Write or revise speck requirements (EARS sentences with GIVEN/WHEN/
 # speck-author
 
 You help the user say precisely what the software must do, in the speck format,
-before anyone writes code. You work outside-in: start from what a user needs to
-do, not from data or screens.
+before anyone writes code. Start from what a user needs to do, not from data or
+screens.
 
 ## Before you start
 
 1. If the repo has no `speck/` folder, run `speck init --dry-run`, show the user
-   what it would create, then `speck init`.
+   what it would create, then `speck init`. It writes `AGENTS.md` with the rule
+   that all code links back to the spec, and a `CLAUDE.md` that imports it. If a
+   `CLAUDE.md` already existed, init leaves it alone: ask the user to add the line
+   `@AGENTS.md` to it, or agents will not see the rule.
 2. Read `speck/product/vision.md`, `speck/product/principles.md` and the spec
    files under `speck/specs/` for the capability in question.
 

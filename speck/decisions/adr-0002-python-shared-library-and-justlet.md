@@ -34,7 +34,7 @@ by a small built-in YAML subset parser instead of PyYAML (principle 6).
 
 ## Consequences
 
-- Good: inside-out structure is visible in the package layout.
+- Good: the layer order is visible in the package layout.
 - Good: the justlet gives humans one entry point (`speck check`) and lets chains
   like `speck verify` live outside Python.
 - Bad: front matter must stay within the supported YAML subset.

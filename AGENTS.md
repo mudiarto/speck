@@ -11,7 +11,7 @@ follows it.
 
 ## While you write code
 
-- Build inside-out: `model`/`config` → `parse` → `rules`/`queries`/`scaffold` → `cli`/`commands` (CONV-CODE-001).
+- Build in layer order: `model`/`config` → `parse` → `rules`/`queries`/`scaffold` → `cli`/`commands` (CONV-CODE-001).
 - Every module carries `implements: <IDs>`; public functions too; non-obvious code
   gets a `# WHY:` comment citing the spec ID (CONV-CODE-002).
 - Print only through `cli.Output` (CONV-CODE-003). Logic stays pure (CONV-CODE-004).

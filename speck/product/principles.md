@@ -9,7 +9,7 @@ Non-negotiables for every change to speck. Agents must follow them.
    (such as `.speck/index.jsonl`) can be deleted and rebuilt.
 2. **Readable first.** A format rule that makes the docs harder for a human to read
    needs an ADR.
-3. **Inside-out.** Data model, then logic, then interface. Lower layers never import
+3. **Layer order.** Build the data model, then logic, then interface. Lower layers never import
    higher ones (CONV-CODE-001).
 4. **Predictable CLI.** Results on stdout, diagnostics on stderr, `--json` everywhere,
    exit codes 0 success / 1 failure / 2 usage error (CONV-CODE-003).

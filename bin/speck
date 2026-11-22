@@ -70,7 +70,7 @@ matrix *args:
 new *args:
     speck-new "$@"
 
-# Files a change makes stale, inside-out; --write appends them to its tasks.md
+# Files a change makes stale, in layer order; --write appends them to its tasks.md
 [group("change")]
 [positional-arguments]
 impact *args:

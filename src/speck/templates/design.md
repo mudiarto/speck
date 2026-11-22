@@ -13,7 +13,7 @@ code: []
 
 ## Data model
 
-<Entities and fields. Start here: inside-out.>
+<Entities and fields this component owns.>
 
 ## Interface
 

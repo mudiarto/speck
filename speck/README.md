@@ -16,5 +16,5 @@ These documents are speck's own specification. speck checks them with itself.
 
 1. Write or change the spec first. Bump `rev` when a requirement's promise changes.
 2. Record real choices as ADRs; an open question is an ADR with `status: open`.
-3. Build inside-out: data model, then logic, then interface.
+3. Build in layer order: data model, then logic, then interface.
 4. Tag tests with `# verifies: <ID>@<rev>` and run `speck check`.

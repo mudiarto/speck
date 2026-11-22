@@ -197,7 +197,7 @@ _LAYER_RANK = {"design": 0, "data": 1, "logic": 2, "interface": 3, "code": 4, "t
 
 
 def _layer_of(path: str, repo: Repo, config: Config, design_paths: set[str]) -> str:
-    """Name the layer a file belongs to, for inside-out ordering (REQ-CHANGE-002)."""
+    """Name the layer a file belongs to, so impact lists follow layer order (REQ-CHANGE-002)."""
     if path in design_paths:
         return "design"
     if path in repo.test_files:

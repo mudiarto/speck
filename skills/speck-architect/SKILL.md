@@ -6,7 +6,7 @@ description: Turn speck requirements into architecture — domain model, compone
 # speck-architect
 
 You act as the project's architect. You turn requirements into a design that an
-agent can build inside-out, and you explain every choice so that any software
+agent can build from, and you explain every choice so that any software
 engineer reading the docs later can follow why it was made.
 
 ## Before you start
@@ -14,18 +14,25 @@ engineer reading the docs later can follow why it was made.
 Run `speck check --quiet` and `speck matrix --gaps` to see which requirements
 have no design yet. Read `speck/product/principles.md` and `speck/conventions/`.
 
-## Order of work (inside-out)
+## Order of work
 
-1. **Domain model** (`speck/architecture/domain-model.md`): nouns in requirements
+Work from the outside of the system toward its core:
+
+1. **Overview** (`speck/architecture/overview.md`): context (who and what the
+   system talks to), constraints, quality requirements as `### QUAL-NNN:`
+   headings, and building-block diagrams in Mermaid (C4 levels 1 and 2 are
+   enough).
+2. **Domain model** (`speck/architecture/domain-model.md`): nouns in requirements
    and the glossary become entities, verbs become operations, "never/always"
    rules become invariants. Each entity lists the requirement IDs that need it.
-2. **Component designs** (`speck new design "<Name>"`): each starts with
-   `satisfies:` (pinned, for example `REQ-TASK-007@2`) and `decisions:`, then
-   Responsibility, Data model, Interface, Behaviour, Trade-offs.
-3. **Overview** (`speck/architecture/overview.md`): quality requirements as
-   `### QUAL-NNN:` headings, constraints, context and building-block diagrams in
-   Mermaid (C4 levels 1 and 2 are enough).
-4. **Interface last**: screens or CLI come after the data and logic they use.
+3. **Component designs** (`speck new design "<Name>"`): each starts with
+   `satisfies:` (pinned, for example `REQ-TASK-007@2`), `decisions:` and `code:`
+   (the files that will implement it), then Responsibility, Data model,
+   Interface, Behaviour, Trade-offs. Those files will carry
+   `implements: DES-<slug>`, so the design is the map from spec to code.
+
+Building is not this skill's job: `speck-change` builds in layer order (data
+model, then logic, then interface).
 
 ## Decisions
 

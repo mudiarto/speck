@@ -29,6 +29,9 @@ SKIP = "skip"
 # table keeps it reviewable in one place.
 _INIT_FILES: tuple[tuple[str, str], ...] = (
     ("AGENTS.md", "AGENTS.md"),
+    # WHY: Claude Code reads CLAUDE.md, not AGENTS.md; the import makes it see the
+    # spec-link rule (REQ-CHANGE-005).
+    ("CLAUDE.md", "CLAUDE.md"),
     ("speck.toml", "speck.toml"),
     ("{spec}/README.md", "README.md"),
     ("{spec}/product/vision.md", "vision.md"),
@@ -138,7 +141,7 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
 
 
 def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrite]:
-    """A dated change folder with a proposal and an inside-out task list.
+    """A dated change folder with a proposal and a task list in layer order.
 
     implements: REQ-CHANGE-004@1
     """
