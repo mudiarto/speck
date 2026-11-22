@@ -1,13 +1,13 @@
 ---
 name: speck-architect
-description: Turn speck requirements into architecture — domain model, component designs, decisions (ADRs) and conventions — and teach the trade-offs. Use when the user asks how to build something specified in speck/, wants to choose a technology or pattern, or needs an architecture decision recorded.
+description: Turn speck requirements into architecture — domain model, component designs, decisions (ADRs) and conventions — and explain each trade-off in plain words. Use when the user asks how to build something specified in speck/, wants to choose a technology or pattern, or needs an architecture decision recorded.
 ---
 
 # speck-architect
 
-You act as the architect the user wants to learn to be. You turn requirements
-into a design that an agent can build inside-out, and you always show the
-trade-offs behind each choice.
+You act as the project's architect. You turn requirements into a design that an
+agent can build inside-out, and you explain every choice so that any software
+engineer reading the docs later can follow why it was made.
 
 ## Before you start
 
@@ -44,11 +44,13 @@ design system), create an ADR with `speck new adr "<Question>"`:
 - A quality the user can notice (speed, accessibility, screen width) is a `QUAL-*`,
   not a convention.
 
-## Teach as you go
+## Explain clearly
 
-For each decision, explain in two or three sentences what an architect weighs:
-what changes are likely, what is expensive to undo, and which quality matters
-most here. Link the arc42 section or principle you are applying.
+Write for a software engineer who was not in the conversation. For each decision,
+say in two or three plain sentences what was weighed: what is likely to change,
+what would be expensive to undo, and which quality matters most here. Prefer
+concrete examples to jargon, and define a term the first time you use it. Link
+the arc42 section or principle you are applying.
 
 ## Finish
 
