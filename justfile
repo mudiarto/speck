@@ -144,6 +144,9 @@ fmt:
 selftest:
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     export HOME="$tmp/home" UV_TOOL_DIR="$tmp/tools" UV_TOOL_BIN_DIR="$tmp/bin"
+    # WHY: CI runners set XDG_CONFIG_HOME, which would send personal templates outside the temp home (REQ-CHANGE-006)
+    export XDG_CONFIG_HOME="$tmp/config"
+    unset SPECK_TEMPLATES
     mkdir -p "$HOME"
     j() { just --justfile "{{ justfile() }}" "$@"; }
     preview="$(j install --agent all --dry-run)"
@@ -154,7 +157,7 @@ selftest:
     [[ -f $HOME/.claude/skills/speck-guide/SKILL.md && -f $HOME/.agents/skills/speck-design/SKILL.md ]]
     [[ -f $HOME/.claude/agents/speck-coder.md && -f $HOME/.claude/agents/speck-reviewer.md ]]
     j personal-template >/dev/null
-    [[ -f $HOME/.config/speck/templates/init/coding.md ]]
+    [[ -f $XDG_CONFIG_HOME/speck/templates/init/coding.md ]]
     [[ $(j personal-template) == exists:* ]]
     j --yes uninstall >/dev/null
     [[ ! -e $tmp/bin/speck && ! -e $HOME/.claude/skills/speck-guide && ! -e $HOME/.claude/agents/speck-coder.md ]]
