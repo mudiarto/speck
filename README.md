@@ -39,7 +39,11 @@ git clone https://github.com/mudiarto/speck ~/src/speck
 ln -s ~/src/speck/bin/speck ~/.local/bin/speck          # the `speck` front end
 ```
 
-Skills for Claude live in [`skills/`](skills/):
+## Skills
+
+The skills live in [`skills/`](skills/), one folder per skill with a `SKILL.md`.
+They use the open [Agent Skills](https://agentskills.io/) format and call the
+`speck` commands above, so install those first.
 
 | Skill | Role | When |
 | --- | --- | --- |
@@ -49,6 +53,48 @@ Skills for Claude live in [`skills/`](skills/):
 | `speck-design` | Reviews a change and writes the coder's brief (data model, contracts, tasks) | Before code, per change |
 | `speck-change` | Builds and closes a change, every part tied to the spec | Implementation |
 | `speck-explainer` | Explains any ID or file: what, why, links, health | Any time |
+
+Start with `speck-guide`; it hands off to the others.
+
+### Claude Code
+
+Claude Code loads personal skills from `~/.claude/skills/<name>/SKILL.md` and
+project skills from `.claude/skills/<name>/SKILL.md`, and follows symlinked
+skill folders ([docs](https://code.claude.com/docs/en/skills)). Symlinks keep
+the skills current: `git pull` in your clone updates them.
+
+```sh
+# For you, in every project
+mkdir -p ~/.claude/skills
+for skill in ~/src/speck/skills/*/; do ln -sfn "$skill" ~/.claude/skills/; done
+```
+
+```sh
+# For one repo only (commit the copies so collaborators and cloud sessions get them)
+mkdir -p .claude/skills && cp -R ~/src/speck/skills/* .claude/skills/
+```
+
+Start a new Claude Code session so it picks them up. Use a skill by asking for
+it ("use speck-guide to start a spec for my app") or by typing `/speck-guide`.
+
+### Codex
+
+Codex loads skills from `~/.agents/skills` (you) and `.agents/skills` (a repo),
+and follows symlinks ([docs](https://learn.chatgpt.com/docs/build-skills)):
+
+```sh
+mkdir -p ~/.agents/skills
+for skill in ~/src/speck/skills/*/; do ln -sfn "$skill" ~/.agents/skills/; done
+```
+
+### Other agents
+
+Any agent that supports the Agent Skills format can use the same folders: link
+or copy each `skills/<name>/` folder into that agent's skills directory. An agent
+without skill support can still follow the repo's `AGENTS.md` (written by
+`speck init`), which holds the rules every agent must keep: spec first, every
+module tagged with `implements:`, every test with `verifies:`, and `speck check`
+before finishing.
 
 ## Commands
 
