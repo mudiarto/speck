@@ -3,7 +3,7 @@
 Data layer. It records what is written and never judges it; judging is the job
 of the rules module (DES-rules).
 
-implements: DES-parser, REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@1
+implements: DES-parser, REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, ADR-0005
 """
 
 from __future__ import annotations
@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from markdown_it import MarkdownIt
 
 from speck.config import Config
 from speck.model import (
@@ -36,10 +38,7 @@ FrontMatterValue = str | list[str]
 # Kinds that are defined by a whole file (front matter) rather than a heading.
 FILE_KINDS = frozenset({Kind.DECISION, Kind.DESIGN, Kind.CHANGE, Kind.TEST_PLAN})
 
-_HEADING = re.compile(r"^(?P<hashes>#{1,6})\s+(?P<text>.*?)\s*$")
-_DEFINING_HEADING = re.compile(r"^(?P<hashes>#{2,6})\s+(?P<id>[A-Za-z0-9.@-]+):\s*(?P<title>.*?)\s*$")
-_FENCE = re.compile(r"^\s*(```|~~~)")
-_INLINE_CODE = re.compile(r"`[^`\n]*`")
+_DEFINING_HEADING = re.compile(r"^(?P<id>[A-Za-z0-9.@-]+):\s*(?P<title>.*?)\s*$")
 _STATUS_PAIR = re.compile(r"`(?P<key>[a-z][a-z-]*):\s*(?P<value>[^`]*)`")
 _FIELD_BULLET = re.compile(r"^\s*[-*]\s+(?P<key>[a-z][a-z-]*):\s*(?P<value>.*?)\s*$")
 _CLARIFICATION = re.compile(r"\[NEEDS CLARIFICATION:\s*(?P<text>[^\]]*)\]")
@@ -145,6 +144,75 @@ def _link_targets(values: list[str]) -> list[tuple[str, int | None]]:
 
 
 # =============================================================================
+# Markdown structure: markdown-it-py finds it, speck reads its conventions (ADR-0005)
+# =============================================================================
+
+# WHY the commonmark preset: it is the reading every Markdown viewer agrees on;
+# extensions such as tables would not change which text is code (ADR-0005).
+_MARKDOWN = MarkdownIt("commonmark")
+
+# Inline tokens whose text is an example or a private note, never prose (REQ-PARSE-007).
+_NON_PROSE_INLINE = frozenset({"code_inline", "html_inline"})
+
+
+@dataclass(frozen=True)
+class Heading:
+    line: int  # 1-based line in the whole file
+    level: int
+    text: str  # raw inline source, so a title keeps its backticks
+
+
+@dataclass(frozen=True)
+class MarkdownStructure:
+    """What a file says, by 1-based line in the whole file.
+
+    ``prose`` holds only text a reader sees as prose: lines in code blocks, HTML
+    blocks or front matter are absent, and inline code and HTML are blanked.
+    """
+
+    headings: tuple[Heading, ...]
+    prose: dict[int, str]
+
+
+def read_markdown(text: str) -> MarkdownStructure:
+    """Find headings and prose with a CommonMark parser.
+
+    implements: REQ-PARSE-001@2, REQ-PARSE-007@2, ADR-0005
+
+    >>> structure = read_markdown("---\\nid: X\\n---\\n## A\\nSee `B` <!-- C --> D\\n\\n    E\\n")
+    >>> [(heading.line, heading.level, heading.text) for heading in structure.headings]
+    [(4, 2, 'A')]
+    >>> structure.prose
+    {4: 'A', 5: 'See     D'}
+    """
+    front_matter = parse_front_matter(text)
+    offset = front_matter.body_start_line - 1
+    body = "\n".join(text.splitlines()[offset:])
+    tokens = _MARKDOWN.parse(body)
+    headings: list[Heading] = []
+    prose_parts: dict[int, list[str]] = {}
+    for index, token in enumerate(tokens):
+        # WHY only inline tokens: code blocks, fences and HTML blocks never have
+        # them, so skipping everything else is what drops code and comments.
+        if token.type != "inline" or token.map is None:
+            continue
+        line = token.map[0] + offset + 1
+        if index > 0 and tokens[index - 1].type == "heading_open":
+            headings.append(Heading(line, int(tokens[index - 1].tag[1:]), token.content.strip()))
+        for child in token.children or []:
+            if child.type in ("softbreak", "hardbreak"):
+                line += 1
+            elif child.type == "text":
+                prose_parts.setdefault(line, []).append(child.content)
+            elif child.type in _NON_PROSE_INLINE:
+                # WHY a space: keeps the words on either side from joining into an ID.
+                prose_parts.setdefault(line, []).append(" ")
+                line += child.content.count("\n")
+    prose = {line: "".join(parts) for line, parts in sorted(prose_parts.items())}
+    return MarkdownStructure(tuple(headings), prose)
+
+
+# =============================================================================
 # Markdown files
 # =============================================================================
 
@@ -176,13 +244,15 @@ def _make_item(
     )
 
 
-def _metadata_after_heading(lines: list[str], heading_index: int) -> tuple[dict[str, str], dict[str, int], set[int]]:
+def _metadata_after_heading(
+    lines: list[str], heading_index: int, prose: dict[int, str]
+) -> tuple[dict[str, str], dict[str, int], set[int]]:
     """Read the status line or field bullets that follow a defining heading.
 
     implements: REQ-PARSE-002@1
 
-    Returns (fields, line of each key, indexes of the lines consumed), so the
-    caller does not count metadata as prose mentions.
+    Returns (fields, line of each key, 0-based indexes of the lines consumed), so
+    the caller does not count metadata as prose mentions.
     """
     fields: dict[str, str] = {}
     key_lines: dict[str, int] = {}
@@ -190,7 +260,8 @@ def _metadata_after_heading(lines: list[str], heading_index: int) -> tuple[dict[
     index = heading_index + 1
     while index < len(lines) and not lines[index].strip():
         index += 1
-    if index >= len(lines):
+    # WHY prose only: a status line inside a code block or comment is an example (REQ-PARSE-007).
+    if index >= len(lines) or index + 1 not in prose:
         return fields, key_lines, consumed
     # WHY must start with a backtick: scenario bullets such as
     # "- GIVEN front matter `id: DES-x`" contain backticked pairs too.
@@ -201,7 +272,7 @@ def _metadata_after_heading(lines: list[str], heading_index: int) -> tuple[dict[
             key_lines[pair.group("key")] = index + 1
         consumed.add(index)
         return fields, key_lines, consumed
-    while index < len(lines):
+    while index < len(lines) and index + 1 in prose:
         bullet = _FIELD_BULLET.match(lines[index])
         if not bullet:
             break
@@ -212,36 +283,23 @@ def _metadata_after_heading(lines: list[str], heading_index: int) -> tuple[dict[
     return fields, key_lines, consumed
 
 
-def _first_title(lines: list[str]) -> str:
-    for line in lines:
-        heading = _HEADING.match(line)
-        if heading and len(heading.group("hashes")) == 1:
-            return heading.group("text")
-    return ""
+def _first_title(structure: MarkdownStructure) -> str:
+    return next((heading.text for heading in structure.headings if heading.level == 1), "")
 
 
-def _section_titles(lines: list[str]) -> tuple[str, ...]:
-    """Titles of the level-2 headings outside fenced code.
+def _section_titles(structure: MarkdownStructure) -> tuple[str, ...]:
+    """Titles of the level-2 headings, which name a decision's sections (REQ-CHECK-007).
 
-    >>> _section_titles(["# T", "## Decision", "```", "## Not this", "```", "## Confirmation"])
+    >>> _section_titles(read_markdown("# T\\n## Decision\\n```\\n## Not this\\n```\\n## Confirmation\\n"))
     ('Decision', 'Confirmation')
     """
-    titles: list[str] = []
-    in_fence = False
-    for line in lines:
-        if _FENCE.match(line):
-            in_fence = not in_fence
-            continue
-        heading = _HEADING.match(line)
-        if not in_fence and heading and len(heading.group("hashes")) == 2:
-            titles.append(heading.group("text"))
-    return tuple(titles)
+    return tuple(heading.text for heading in structure.headings if heading.level == 2)
 
 
 def parse_markdown(path: str, text: str) -> ParsedFile:
     """Parse one spec Markdown file into items, links and markers.
 
-    implements: REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-007@1
+    implements: REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-007@2
 
     >>> parsed = parse_markdown("s.md", "## REQ-A-001: Thing\\n`rev: 2`\\n\\n#### REQ-A-001.1: Case\\nSee ADR-0001.\\n")
     >>> [(item.id, item.rev, item.parent_id) for item in parsed.items]
@@ -251,15 +309,15 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
     """
     parsed = ParsedFile()
     front_matter = parse_front_matter(text)
+    structure = read_markdown(text)
     lines = text.splitlines()
-    body_offset = front_matter.body_start_line - 1
     file_item_id: str | None = None
 
     declared_id = front_matter.fields.get("id")
     if isinstance(declared_id, str) and kind_of(declared_id) in FILE_KINDS:
         scalar_fields = {key: value for key, value in front_matter.fields.items() if isinstance(value, str)}
-        title = _first_title(lines[body_offset:]) or scalar_fields.get("title", "")
-        sections = _section_titles(lines[body_offset:])
+        title = _first_title(structure) or scalar_fields.get("title", "")
+        sections = _section_titles(structure)
         file_item = _make_item(
             declared_id, title, scalar_fields, Source(path, front_matter.key_lines.get("id", 1)), sections
         )
@@ -272,40 +330,37 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
                 Link(key, target_id, Source(path, front_matter.key_lines.get(key, 1)), file_item_id, pinned_rev)
             )
 
-    in_fence = False
-    skip_lines: set[int] = set()
+    headings_by_line = {heading.line: heading for heading in structure.headings}
+    skip_lines: set[int] = set()  # 1-based lines already read as metadata
     current_item_id = file_item_id
-    for index in range(body_offset, len(lines)):
-        line = lines[index]
-        if _FENCE.match(line):
-            in_fence = not in_fence
+    for line_number, prose in structure.prose.items():
+        if line_number in skip_lines:
             continue
-        if in_fence or index in skip_lines:
-            continue
-        defining = _DEFINING_HEADING.match(line)
+        heading = headings_by_line.get(line_number)
+        defining = _DEFINING_HEADING.match(heading.text) if heading and heading.level >= 2 else None
         if defining and kind_of(defining.group("id")) is not None:
-            fields, key_lines, consumed = _metadata_after_heading(lines, index)
-            skip_lines |= consumed
-            item = _make_item(defining.group("id"), defining.group("title"), fields, Source(path, index + 1))
+            fields, key_lines, consumed = _metadata_after_heading(lines, line_number - 1, structure.prose)
+            skip_lines |= {index + 1 for index in consumed}
+            item = _make_item(defining.group("id"), defining.group("title"), fields, Source(path, line_number))
             if item is not None:
                 parsed.items.append(item)
                 current_item_id = item.id
                 for key in LINK_KEYS:
                     for target_id, pinned_rev in _link_targets(_as_list(fields.get(key))):
-                        link_source = Source(path, key_lines.get(key, index + 1))
+                        link_source = Source(path, key_lines.get(key, line_number))
                         parsed.links.append(Link(key, target_id, link_source, item.id, pinned_rev))
             continue
-        heading = _HEADING.match(line)
-        if heading and len(heading.group("hashes")) <= 2 and current_item_id != file_item_id:
+        if heading and heading.level <= 2 and current_item_id != file_item_id:
             # WHY: a new top-level section ends the current item, so prose that
             # follows is not attributed to the previous requirement.
             current_item_id = file_item_id
-        prose = _INLINE_CODE.sub(" ", line)
         for marker in _CLARIFICATION.finditer(prose):
-            parsed.markers.append(Marker("needs-clarification", marker.group("text").strip(), Source(path, index + 1)))
+            parsed.markers.append(
+                Marker("needs-clarification", marker.group("text").strip(), Source(path, line_number))
+            )
         for target_id, pinned_rev in find_ids(prose):
             if target_id != current_item_id:
-                parsed.links.append(Link(MENTIONS, target_id, Source(path, index + 1), current_item_id, pinned_rev))
+                parsed.links.append(Link(MENTIONS, target_id, Source(path, line_number), current_item_id, pinned_rev))
     return parsed
 
 
@@ -354,7 +409,7 @@ def _read(path: Path) -> str:
 def build_repo(root: Path, config: Config) -> Repo:
     """Parse the spec folder, code and tests under ``root`` into one Repo.
 
-    implements: REQ-PARSE-001@1, REQ-PARSE-004@1
+    implements: REQ-PARSE-001@2, REQ-PARSE-004@1
     """
     repo = Repo()
     spec_root = root / config.spec_dir

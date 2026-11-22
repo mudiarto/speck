@@ -1,8 +1,8 @@
 ---
 id: DES-parser
 status: active
-satisfies: [REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@1, QUAL-004@1]
-decisions: [ADR-0001, ADR-0002]
+satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, QUAL-004@1]
+decisions: [ADR-0001, ADR-0002, ADR-0005]
 code: [src/speck/parse.py]
 ---
 # Parser
@@ -18,7 +18,10 @@ Never judges: problems are found by DES-rules.
   `key: value`, `key: [a, b]`, block lists, `#` comments.
 - `parse_markdown(path, text) -> ParsedFile`: items from front matter and headings,
   links from front matter, status lines, `- key: value` bullets, mentions in prose,
-  and `[NEEDS CLARIFICATION: ...]` markers. Fenced code blocks are skipped.
+  and `[NEEDS CLARIFICATION: ...]` markers. Code and HTML are skipped.
+- `read_markdown(text) -> MarkdownStructure`: headings (line, level, text) and
+  the prose of each line with code and HTML removed. `parse_markdown` and
+  `queries.section_text` both use it, so they agree on where a section ends.
 - `parse_source(path, text, relation_kind) -> list[Link]`: `implements:` and
   `verifies:` tags in code and tests.
 - `build_repo(root, config) -> Repo`.
@@ -35,5 +38,8 @@ Never judges: problems are found by DES-rules.
 
 ## Trade-offs and limits
 
-Line-based, not a CommonMark parser: simpler and dependency-free, at the cost of
-odd Markdown (headings inside HTML blocks, for example) being misread (TP-0001).
+markdown-it-py (CommonMark preset) finds the structure: headings, code blocks,
+HTML and inline code. speck reads its own conventions only from the lines it
+reports as prose, so anything a Markdown viewer shows as code or hides as a
+comment is ignored (ADR-0005, TP-0001). Front matter keeps its own small reader
+because the format is a YAML subset, not Markdown.

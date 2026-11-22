@@ -12,7 +12,7 @@ from speck.parse import parse_markdown
 
 
 def test_requirement_heading_defines_item(make_repo):
-    # verifies: REQ-PARSE-001.1@1
+    # verifies: REQ-PARSE-001.1@2
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC}))
     item = repo.item("REQ-TASK-007")
     assert item is not None and item.kind is Kind.REQUIREMENT and item.title == "Recurring tasks"
@@ -20,10 +20,16 @@ def test_requirement_heading_defines_item(make_repo):
 
 
 def test_scenario_belongs_to_requirement(make_repo):
-    # verifies: REQ-PARSE-001.2@1
+    # verifies: REQ-PARSE-001.2@2
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC}))
     scenario = repo.item("REQ-TASK-007.2")
     assert scenario is not None and scenario.kind is Kind.SCENARIO and scenario.parent_id == "REQ-TASK-007"
+
+
+def test_commented_out_requirement_is_ignored():
+    # verifies: REQ-PARSE-001.3@2
+    parsed = parse_markdown("s.md", "# Tasks\n\n<!--\n### REQ-TASK-008: Draft idea\n-->\n")
+    assert parsed.items == [] and parsed.links == []
 
 
 def test_status_line_sets_status_and_rev():
@@ -75,7 +81,7 @@ def test_missing_config_uses_defaults(tmp_path):
 
 
 def test_plain_mention_is_recorded():
-    # verifies: REQ-PARSE-007.1@1
+    # verifies: REQ-PARSE-007.1@2
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n\nThis follows ADR-0002.\n")
     assert [(link.relation, link.source_id, link.target_id) for link in parsed.links] == [
         ("mentions", "REQ-A-001", "ADR-0002"),
@@ -83,9 +89,15 @@ def test_plain_mention_is_recorded():
 
 
 def test_inline_code_ids_are_examples():
-    # verifies: REQ-PARSE-007.2@1
+    # verifies: REQ-PARSE-007.2@2
     parsed = parse_markdown("s.md", "# Notes\n\nfor example `REQ-TASK-007`\n")
     assert parsed.links == []
+
+
+def test_ids_in_html_comments_are_notes():
+    # verifies: REQ-PARSE-007.3@2
+    parsed = parse_markdown("s.md", "### REQ-A-001: X\n\nText <!-- revisit REQ-TASK-009 later --> here.\n")
+    assert [link.target_id for link in parsed.links] == []
 
 
 def test_headings_in_fenced_code_are_ignored():
@@ -104,3 +116,16 @@ def test_scenario_bullets_are_not_metadata():
     # verifies: TP-0001.3
     parsed = parse_markdown("s.md", "#### REQ-A-001.1: Case\n- GIVEN a task: x\n- given: y\n")
     assert parsed.items[0].fields == {}
+
+
+def test_longer_fence_holds_shorter_one():
+    # verifies: TP-0001.4
+    text = "# Doc\n\n````markdown\n```\n````\n\n### REQ-X-002: After the fence\n"
+    parsed = parse_markdown("s.md", text)
+    assert [(item.id, item.source.line) for item in parsed.items] == [("REQ-X-002", 7)]
+
+
+def test_indented_code_is_not_prose():
+    # verifies: TP-0001.5
+    parsed = parse_markdown("s.md", "# Doc\n\nSome text.\n\n    see REQ-X-003\n")
+    assert parsed.links == []
