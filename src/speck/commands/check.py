@@ -1,0 +1,64 @@
+"""Check that the spec, designs, decisions, tests and code agree.
+
+EXAMPLES
+    speck-check                 report findings; fail on errors
+    speck-check --strict        fail on warnings too
+    speck-check --json          one finding per line, as JSON
+
+IO CONTRACT
+    stdout  one finding per line: LEVEL RULE FILE:LINE MESSAGE
+    stderr  a one-line summary (human mode only).
+
+EXIT CODES
+    0  no errors (and no warnings with --strict)
+    1  the check failed
+    2  usage error
+"""
+# implements: REQ-CHECK-011@1, DES-cli
+
+from __future__ import annotations
+
+from typing import Annotated
+
+from cyclopts import Parameter
+
+from speck.cli import EXIT_FAILURE, EXIT_OK, JsonFlag, Output, RootOption, load_workspace, main_for, make_app
+from speck.model import Level
+from speck.rules import check, check_failed
+
+app = make_app("speck-check", __doc__)
+
+
+@app.default
+def check_command(
+    *,
+    root: RootOption = ".",
+    strict: Annotated[bool, Parameter(negative="", help="Treat warnings as failures.")] = False,
+    quiet: Annotated[bool, Parameter(name=["--quiet", "-q"], negative="", help="Hide info findings.")] = False,
+    json_output: JsonFlag = False,
+) -> int:
+    output = Output("speck-check", json_output)
+    workspace = load_workspace(root)
+    findings = check(workspace.repo)
+    for finding in findings:
+        if quiet and finding.level is Level.INFO:
+            continue
+        output.result(
+            f"{finding.level.value:<7} {finding.rule:<20} {finding.source}  {finding.message}",
+            level=finding.level.value,
+            rule=finding.rule,
+            source=str(finding.source),
+            item_id=finding.item_id,
+            message=finding.message,
+        )
+    counts = {level: sum(1 for finding in findings if finding.level is level) for level in Level}
+    failed = check_failed(findings, strict)
+    output.note(
+        f"{'FAILED' if failed else 'ok'}: {counts[Level.ERROR]} errors, {counts[Level.WARNING]} warnings, "
+        f"{counts[Level.INFO]} info across {len(workspace.repo.items)} items"
+    )
+    return EXIT_FAILURE if failed else EXIT_OK
+
+
+def main() -> None:
+    main_for(app)

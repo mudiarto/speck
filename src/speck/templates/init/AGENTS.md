@@ -1,0 +1,24 @@
+# Agent guide
+
+This repo is specified with speck. The spec in `speck/` is the source of truth;
+code follows it.
+
+## Before you write code
+
+1. Read `speck/README.md`, `speck/product/principles.md` and `speck/conventions/`.
+2. For the IDs you are working on, run `speck context <ID>...` and read the output.
+3. If anything is unclear, add `[NEEDS CLARIFICATION: question]` to the spec and ask;
+   do not guess.
+
+## While you write code
+
+- Build in layer order: data model, then logic, then interface.
+- No code without a spec link. Every module carries an `implements: <IDs>` tag in
+  its docstring or header comment, naming the design and requirements it delivers.
+  Public functions carry one too. `speck check` warns about untraced code files.
+- Explain non-obvious code with a `# WHY:` comment that cites the spec ID.
+- Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
+
+## Before you finish
+
+Run `speck check`. Errors must be fixed. Report warnings you could not fix.

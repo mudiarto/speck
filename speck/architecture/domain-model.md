@@ -1,0 +1,52 @@
+---
+id: DES-domain-model
+status: active
+satisfies: [REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1]
+---
+# Domain model
+
+The entities and rules the requirements rely on. Designs and code build on this first. Every command is a query
+over these five types, so they change rarely and carefully.
+
+## Entities
+
+| Entity | Fields | Invariants | Needed by |
+| --- | --- | --- | --- |
+| `Item` | `id`, `kind`, `title`, `status`, `rev`, `parent_id`, `source` (file, line), `fields` | `id` matches its kind's pattern; `rev >= 1` | REQ-PARSE-001, REQ-PARSE-002, REQ-PARSE-003 |
+| `Link` | `source_id` (or none for code/tests), `source` (file, line), `relation`, `target_id`, `pinned_rev` | `target_id` is a well-formed ID; `pinned_rev` is none or >= 1 | REQ-PARSE-003, REQ-PARSE-004 |
+| `Marker` | `kind` (needs-clarification), `text`, `source` | | REQ-CHECK-009 |
+| `Repo` | `items`, `links`, `markers`, `code_files`, `test_files`, `definitions` (every place each ID was defined) | built once per run, read-only afterwards | all commands |
+| `Finding` | `rule`, `level` (error, warning, info), `message`, `source`, `item_id` | | REQ-CHECK-* |
+
+## Kinds and ID patterns
+
+| Kind | Pattern | Defined by | Statuses |
+| --- | --- | --- | --- |
+| requirement | `REQ-<CAP>-<NNN>` | heading | active, draft, removed, superseded |
+| scenario | `REQ-<CAP>-<NNN>.<n>` | heading under its requirement | inherits |
+| quality | `QUAL-<NNN>` | heading | active, draft, removed, superseded |
+| convention | `CONV-<AREA>-<NNN>` | heading | active, draft, removed, superseded |
+| decision | `ADR-<NNNN>` | front matter `id` | open, proposed, accepted, rejected, superseded |
+| design | `DES-<slug>` | front matter `id` | active, draft, removed, superseded |
+| change | `CHG-<YYYY-MM-DD>-<slug>` | front matter `id` | draft, approved, in-progress, done, dropped |
+| test-plan | `TP-<NNNN>` | front matter `id` | active, draft, removed |
+| test-case | `TP-<NNNN>.<n>` | heading in its test plan | inherits |
+
+## Relations
+
+| Relation | Written in | Meaning |
+| --- | --- | --- |
+| `satisfies` | design front matter | the design delivers this requirement or quality |
+| `decisions` | design front matter | the design follows this decision |
+| `affects` | ADR front matter | the decision constrains this item |
+| `superseded-by` | front matter or status line | this item is replaced by the target |
+| `adds`, `modifies`, `removes` | change front matter | what the change does to the spec |
+| `covers` | test case bullet | the test case checks this scenario |
+| `from` | convention status line | the decision that created this rule |
+| `implements` | code tag | this code delivers this item |
+| `verifies` | test tag | this test proves this scenario or test case |
+
+## Revisions
+
+A scenario or test case has no revision of its own: it uses its parent's. So
+`REQ-TASK-007.2@3` is stale as soon as `REQ-TASK-007` reaches `rev: 4`.

@@ -1,0 +1,55 @@
+---
+name: speck-change
+description: Carry a change through a speck-specified repo — proposal, spec edits, impact list, implementation in layer order with code and tests linked to the spec, and a passing speck check. Use when the user asks for a new feature, a behaviour change or a bug fix in a repo that has a speck/ folder.
+---
+
+# speck-change
+
+You turn a request into a change folder, update the spec, then build it so that
+every part of the code is tied to the spec.
+
+## 1. Propose
+
+1. `speck new change "<Title>"` creates `speck/changes/<date>-<slug>/` with
+   `proposal.md` and `tasks.md`.
+2. Fill the proposal: Why, What changes (user terms), Out of scope, Risks. List the
+   IDs in `adds`, `modifies`, `removes`.
+3. Edit the spec (use the `speck-author` rules): new requirements, or bump `rev`
+   on modified ones. Open an ADR for any real choice (`speck-architect`).
+4. Show the user the spec diff and the proposal. The spec diff is what they review.
+   Wait for their approval before writing code.
+
+## 2. Plan the work
+
+- `speck impact <CHG-ID> --write` appends every stale design, code and test link
+  to `tasks.md`, ordered design, data, logic, interface, tests.
+- Add tasks for new work in the same order: data model first, then logic, then
+  interface. Read the context first: `speck context <IDs>`.
+
+## 3. Build, tied to the spec
+
+No code without a spec link. If the repo's `AGENTS.md` (or `CLAUDE.md`) does not
+say so yet, tell the user and offer to add it before you start.
+
+- Every module carries `implements: <IDs>` in its docstring or header comment;
+  public functions carry one too.
+- Any non-obvious line gets a `# WHY:` comment citing the requirement, decision
+  or convention that explains it.
+- Every test names what it proves: `# verifies: REQ-TASK-007.2@3`.
+- After re-checking a file against a revised requirement, move its pin to the new
+  revision, even if nothing else changed: that records "checked".
+- Follow `speck/conventions/` and `AGENTS.md`.
+
+## 4. Bug fixes
+
+1. `speck new tp "<Bug title>"` and write the failing case first. Set `covers:` to
+   the scenario it violates, or `covers: none` if no requirement describes it.
+2. A `spec-gap` (`covers: none`) is a question for the user: add a requirement,
+   or keep it as a pure test.
+3. Fix the code; tag the test with `# verifies: TP-NNNN.n`.
+
+## 5. Close
+
+Run `speck done <CHG-ID>`. It fails while anything is stale and then runs
+`speck check --strict`. When it passes and the tests are green, set the change's
+`status: done` and tick its tasks.

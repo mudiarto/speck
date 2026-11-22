@@ -1,0 +1,233 @@
+"""Scaffolding: plan new items and files from templates, then apply the plan.
+
+Logic layer. Planning is pure and returns PlannedWrite records; only
+``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
+one call (DES-scaffold, QUAL-003).
+
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@1
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from importlib import resources
+from pathlib import Path
+from string import Template
+
+from speck.config import Config
+from speck.model import Kind, Repo
+from speck.queries import ImpactEntry
+
+CREATE = "create"
+APPEND = "append"
+SKIP = "skip"
+
+# Where speck-init puts each starter file, relative to the repo root.
+# WHY a table: the layout is part of the spec (README of the spec folder), and a
+# table keeps it reviewable in one place.
+_INIT_FILES: tuple[tuple[str, str], ...] = (
+    ("AGENTS.md", "AGENTS.md"),
+    # WHY: Claude Code reads CLAUDE.md, not AGENTS.md; the import makes it see the
+    # spec-link rule (REQ-CHANGE-005).
+    ("CLAUDE.md", "CLAUDE.md"),
+    ("speck.toml", "speck.toml"),
+    ("{spec}/README.md", "README.md"),
+    ("{spec}/product/vision.md", "vision.md"),
+    ("{spec}/product/principles.md", "principles.md"),
+    ("{spec}/product/glossary.md", "glossary.md"),
+    ("{spec}/architecture/overview.md", "overview.md"),
+    ("{spec}/architecture/domain-model.md", "domain-model.md"),
+    ("{spec}/conventions/coding.md", "coding.md"),
+)
+_INIT_DIRS = ("specs", "architecture/components", "decisions", "tests", "changes")
+
+
+@dataclass(frozen=True)
+class PlannedWrite:
+    path: str  # relative to the repo root
+    action: str  # CREATE, APPEND or SKIP
+    content: str
+    item_id: str | None = None
+
+
+def template(name: str) -> Template:
+    """Load a packaged template by its path under ``speck/templates``."""
+    return Template(resources.files("speck").joinpath("templates", name).read_text(encoding="utf-8"))
+
+
+def slugify(title: str) -> str:
+    """Kebab-case slug for file and change names.
+
+    >>> slugify("Sync strategy: CRDT vs. SQLite!")
+    'sync-strategy-crdt-vs-sqlite'
+    """
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+
+
+def _highest_number(repo: Repo, pattern: re.Pattern[str]) -> int:
+    numbers = [int(match.group(1)) for item_id in repo.definitions for match in [pattern.fullmatch(item_id)] if match]
+    return max(numbers, default=0)
+
+
+def next_requirement_id(repo: Repo, capability: str) -> str:
+    """Next free ``REQ-<CAP>-<NNN>``, never reusing a number.
+
+    implements: REQ-CHANGE-004@1
+
+    WHY ``definitions`` and not only active items: removed requirements keep
+    their IDs forever, so their numbers are taken too.
+    """
+    highest = _highest_number(repo, re.compile(rf"REQ-{re.escape(capability)}-(\d+)"))
+    return f"REQ-{capability}-{highest + 1:03d}"
+
+
+def next_numbered_id(repo: Repo, prefix: str, width: int = 4) -> str:
+    """Next free ``<prefix>-<NNNN>`` for ADR, TP, QUAL and similar sequences.
+
+    implements: REQ-CHANGE-004@1
+    """
+    highest = _highest_number(repo, re.compile(rf"{re.escape(prefix)}-(\d+)"))
+    return f"{prefix}-{highest + 1:0{width}d}"
+
+
+def _capability_file(repo: Repo, capability: str) -> str | None:
+    for item in repo.items_of(Kind.REQUIREMENT):
+        if item.id.startswith(f"REQ-{capability}-"):
+            return item.source.path
+    return None
+
+
+def plan_new_requirement(
+    repo: Repo, config: Config, capability: str, title: str, spec_file: str | None
+) -> list[PlannedWrite]:
+    """Append a requirement block to its capability's spec file, creating the file if needed.
+
+    implements: REQ-CHANGE-004@1
+    """
+    capability = capability.upper()
+    item_id = next_requirement_id(repo, capability)
+    block = template("requirement.md").safe_substitute(id=item_id, title=title)
+    target_path = spec_file or _capability_file(repo, capability)
+    if target_path is None:
+        target_path = f"{config.spec_dir}/specs/{capability.lower()}.md"
+        header = template("capability.md").safe_substitute(capability=capability, title=capability.title())
+        return [PlannedWrite(target_path, CREATE, f"{header}\n{block}", item_id)]
+    return [PlannedWrite(target_path, APPEND, f"\n{block}", item_id)]
+
+
+def plan_new_adr(repo: Repo, config: Config, title: str, today: date) -> list[PlannedWrite]:
+    """implements: REQ-CHANGE-004@1"""
+    item_id = next_numbered_id(repo, "ADR")
+    path = f"{config.spec_dir}/decisions/{item_id.lower()}-{slugify(title)}.md"
+    content = template("adr.md").safe_substitute(id=item_id, title=title, date=today.isoformat())
+    return [PlannedWrite(path, CREATE, content, item_id)]
+
+
+def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
+    """implements: REQ-CHANGE-004@1"""
+    item_id = next_numbered_id(repo, "TP")
+    path = f"{config.spec_dir}/tests/{item_id.lower()}-{slugify(title)}.md"
+    return [PlannedWrite(path, CREATE, template("test-plan.md").safe_substitute(id=item_id, title=title), item_id)]
+
+
+def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
+    """implements: REQ-CHANGE-004@1"""
+    slug = slugify(title)
+    item_id = f"DES-{slug}"
+    path = f"{config.spec_dir}/architecture/components/{slug}.md"
+    return [PlannedWrite(path, CREATE, template("design.md").safe_substitute(id=item_id, title=title), item_id)]
+
+
+def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrite]:
+    """A dated change folder with a proposal and a task list in layer order.
+
+    implements: REQ-CHANGE-004@1
+    """
+    slug = slugify(title)
+    item_id = f"CHG-{today.isoformat()}-{slug}"
+    folder = f"{config.spec_dir}/changes/{today.isoformat()}-{slug}"
+    return [
+        PlannedWrite(
+            f"{folder}/proposal.md",
+            CREATE,
+            template("change-proposal.md").safe_substitute(id=item_id, title=title),
+            item_id,
+        ),
+        PlannedWrite(f"{folder}/tasks.md", CREATE, template("change-tasks.md").safe_substitute(title=title), item_id),
+    ]
+
+
+def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> list[PlannedWrite]:
+    """implements: REQ-CHANGE-004@1"""
+    area = area.upper()
+    highest = _highest_number(repo, re.compile(rf"CONV-{re.escape(area)}-(\d+)"))
+    item_id = f"CONV-{area}-{highest + 1:03d}"
+    block = template("convention.md").safe_substitute(id=item_id, title=title)
+    path = f"{config.spec_dir}/conventions/{area.lower()}.md"
+    return [PlannedWrite(path, APPEND, f"\n{block}", item_id)]
+
+
+def plan_init(root: Path, config: Config) -> list[PlannedWrite]:
+    """Starter files for a new repo; existing files are planned as SKIP.
+
+    implements: REQ-CHANGE-005@1
+    """
+    writes: list[PlannedWrite] = []
+    for target_pattern, template_name in _INIT_FILES:
+        target_path = target_pattern.format(spec=config.spec_dir)
+        action = SKIP if (root / target_path).exists() else CREATE
+        content = template(f"init/{template_name}").safe_substitute() if action == CREATE else ""
+        writes.append(PlannedWrite(target_path, action, content))
+    for directory in _INIT_DIRS:
+        keep_path = f"{config.spec_dir}/{directory}/.gitkeep"
+        # WHY .gitkeep: git does not track empty folders, and the layout should
+        # be visible in a fresh repo.
+        has_files = (root / config.spec_dir / directory).is_dir() and any(
+            (root / config.spec_dir / directory).iterdir()
+        )
+        writes.append(PlannedWrite(keep_path, SKIP if has_files else CREATE, ""))
+    return writes
+
+
+def plan_impact_tasks(tasks_path: str, entries: list[ImpactEntry], today: date) -> list[PlannedWrite]:
+    """Append the impact list to a change's tasks.md as unchecked tasks.
+
+    implements: REQ-CHANGE-003@1
+    """
+    lines = [
+        f"\n## Impact ({today.isoformat()})\n",
+        "Re-check each file, update it, then move its pin to the current revision.\n",
+    ]
+    for entry in entries:
+        pin = f"@{entry.pinned_rev}" if entry.pinned_rev is not None else ""
+        current = f" -> @{entry.current_rev}" if entry.current_rev is not None and entry.reason != "removed" else ""
+        lines.append(
+            f"- [ ] [{entry.layer}] `{entry.path}:{entry.line}` {entry.relation} {entry.target_id}{pin}{current} ({entry.reason})"
+        )
+    return [PlannedWrite(tasks_path, APPEND, "\n".join(lines) + "\n")]
+
+
+def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
+    """Carry out a plan. Never overwrites: a CREATE whose file now exists becomes SKIP.
+
+    implements: QUAL-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1
+
+    Returns what actually happened, in plan order.
+    """
+    done: list[PlannedWrite] = []
+    for write in writes:
+        target = root / write.path
+        if write.action == CREATE:
+            if target.exists():
+                done.append(PlannedWrite(write.path, SKIP, "", write.item_id))
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(write.content, encoding="utf-8")
+        elif write.action == APPEND:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("a", encoding="utf-8") as handle:
+                handle.write(write.content)
+        done.append(write)
+    return done

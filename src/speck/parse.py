@@ -1,0 +1,374 @@
+"""Parser: turns spec Markdown, code and tests into a Repo of items and links.
+
+Data layer. It records what is written and never judges it; judging is the job
+of the rules module (DES-rules).
+
+implements: DES-parser, REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@1
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from speck.config import Config
+from speck.model import (
+    DEFAULT_STATUS,
+    IMPLEMENTS,
+    LINK_KEYS,
+    MENTIONS,
+    VERIFIES,
+    Item,
+    Kind,
+    Link,
+    Marker,
+    Repo,
+    Source,
+    find_ids,
+    kind_of,
+    parent_id_of,
+    split_pin,
+)
+
+FrontMatterValue = str | list[str]
+
+# Kinds that are defined by a whole file (front matter) rather than a heading.
+FILE_KINDS = frozenset({Kind.DECISION, Kind.DESIGN, Kind.CHANGE, Kind.TEST_PLAN})
+
+_HEADING = re.compile(r"^(?P<hashes>#{1,6})\s+(?P<text>.*?)\s*$")
+_DEFINING_HEADING = re.compile(r"^(?P<hashes>#{2,6})\s+(?P<id>[A-Za-z0-9.@-]+):\s*(?P<title>.*?)\s*$")
+_FENCE = re.compile(r"^\s*(```|~~~)")
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
+_STATUS_PAIR = re.compile(r"`(?P<key>[a-z][a-z-]*):\s*(?P<value>[^`]*)`")
+_FIELD_BULLET = re.compile(r"^\s*[-*]\s+(?P<key>[a-z][a-z-]*):\s*(?P<value>.*?)\s*$")
+_CLARIFICATION = re.compile(r"\[NEEDS CLARIFICATION:\s*(?P<text>[^\]]*)\]")
+_TAG = re.compile(rf"\b(?P<relation>{IMPLEMENTS}|{VERIFIES}):(?P<rest>.*)$")
+_YAML_KEY = re.compile(r"^(?P<key>[A-Za-z_][A-Za-z0-9_-]*):\s*(?P<value>.*)$")
+_YAML_ITEM = re.compile(r"^\s+-\s+(?P<value>.*)$")
+
+
+# =============================================================================
+# Front matter: a deliberately small YAML subset (ADR-0002)
+# =============================================================================
+
+
+def _strip_comment(value: str) -> str:
+    """Drop a trailing ``# comment`` (only when preceded by whitespace).
+
+    >>> _strip_comment("open   # open | accepted")
+    'open'
+    >>> _strip_comment("issue#14")
+    'issue#14'
+    """
+    return re.split(r"\s+#", value, maxsplit=1)[0].strip()
+
+
+def _scalar(value: str) -> str:
+    value = _strip_comment(value)
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
+def _inline_list(value: str) -> list[str]:
+    """Parse ``[a, b]`` into ``['a', 'b']``.
+
+    >>> _inline_list("[REQ-A-001@1, DES-x]")
+    ['REQ-A-001@1', 'DES-x']
+    >>> _inline_list("[]")
+    []
+    """
+    inner = _strip_comment(value).strip()[1:-1]
+    return [_scalar(part) for part in inner.split(",") if part.strip()]
+
+
+@dataclass(frozen=True)
+class FrontMatter:
+    fields: dict[str, FrontMatterValue]
+    key_lines: dict[str, int]  # 1-based line of each key, for precise findings
+    body_start_line: int  # 1-based line number of the first body line
+
+
+def parse_front_matter(text: str) -> FrontMatter:
+    """Read ``---`` delimited front matter at the top of ``text``.
+
+    implements: REQ-PARSE-003@1
+
+    >>> fm = parse_front_matter("---\\nid: ADR-0001\\naffects: [REQ-A-001]\\n---\\n# T\\n")
+    >>> fm.fields["id"], fm.fields["affects"], fm.body_start_line
+    ('ADR-0001', ['REQ-A-001'], 5)
+    >>> parse_front_matter("# No front matter\\n").fields
+    {}
+    """
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return FrontMatter({}, {}, 1)
+    fields: dict[str, FrontMatterValue] = {}
+    key_lines: dict[str, int] = {}
+    current_key: str | None = None
+    for index in range(1, len(lines)):
+        line = lines[index]
+        if line.strip() == "---":
+            return FrontMatter(fields, key_lines, index + 2)
+        item_match = _YAML_ITEM.match(line)
+        if item_match and current_key is not None:
+            existing = fields.get(current_key)
+            values = existing if isinstance(existing, list) else []
+            values.append(_scalar(item_match.group("value")))
+            fields[current_key] = values
+            continue
+        key_match = _YAML_KEY.match(line)
+        if key_match:
+            current_key = key_match.group("key")
+            raw_value = key_match.group("value")
+            key_lines[current_key] = index + 1
+            if raw_value.strip().startswith("["):
+                fields[current_key] = _inline_list(raw_value)
+            else:
+                fields[current_key] = _scalar(raw_value)
+    # WHY: an unterminated block is not front matter; treat the file as plain body.
+    return FrontMatter({}, {}, 1)
+
+
+def _as_list(value: FrontMatterValue | None) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [part.strip() for part in value.split(",") if part.strip()]
+
+
+def _link_targets(values: list[str]) -> list[tuple[str, int | None]]:
+    """Turn link values into (ID, pin) pairs; ``none`` and blanks mean no link."""
+    return [split_pin(value) for value in values if value and value.lower() != "none"]
+
+
+# =============================================================================
+# Markdown files
+# =============================================================================
+
+
+@dataclass
+class ParsedFile:
+    items: list[Item] = field(default_factory=list)
+    links: list[Link] = field(default_factory=list)
+    markers: list[Marker] = field(default_factory=list)
+
+
+def _make_item(
+    item_id: str, title: str, fields: dict[str, str], source: Source, sections: tuple[str, ...] = ()
+) -> Item | None:
+    kind = kind_of(item_id)
+    if kind is None:
+        return None
+    revision_text = fields.get("rev", "1")
+    return Item(
+        id=item_id,
+        kind=kind,
+        title=title,
+        status=fields.get("status") or DEFAULT_STATUS.get(kind, "active"),
+        source=source,
+        rev=int(revision_text) if revision_text.isdigit() else 1,
+        parent_id=parent_id_of(item_id),
+        fields=fields,
+        sections=sections,
+    )
+
+
+def _metadata_after_heading(lines: list[str], heading_index: int) -> tuple[dict[str, str], dict[str, int], set[int]]:
+    """Read the status line or field bullets that follow a defining heading.
+
+    implements: REQ-PARSE-002@1
+
+    Returns (fields, line of each key, indexes of the lines consumed), so the
+    caller does not count metadata as prose mentions.
+    """
+    fields: dict[str, str] = {}
+    key_lines: dict[str, int] = {}
+    consumed: set[int] = set()
+    index = heading_index + 1
+    while index < len(lines) and not lines[index].strip():
+        index += 1
+    if index >= len(lines):
+        return fields, key_lines, consumed
+    # WHY must start with a backtick: scenario bullets such as
+    # "- GIVEN front matter `id: DES-x`" contain backticked pairs too.
+    pairs = list(_STATUS_PAIR.finditer(lines[index])) if lines[index].lstrip().startswith("`") else []
+    if pairs:
+        for pair in pairs:
+            fields[pair.group("key")] = pair.group("value").strip()
+            key_lines[pair.group("key")] = index + 1
+        consumed.add(index)
+        return fields, key_lines, consumed
+    while index < len(lines):
+        bullet = _FIELD_BULLET.match(lines[index])
+        if not bullet:
+            break
+        fields[bullet.group("key")] = _strip_comment(bullet.group("value"))
+        key_lines[bullet.group("key")] = index + 1
+        consumed.add(index)
+        index += 1
+    return fields, key_lines, consumed
+
+
+def _first_title(lines: list[str]) -> str:
+    for line in lines:
+        heading = _HEADING.match(line)
+        if heading and len(heading.group("hashes")) == 1:
+            return heading.group("text")
+    return ""
+
+
+def _section_titles(lines: list[str]) -> tuple[str, ...]:
+    """Titles of the level-2 headings outside fenced code.
+
+    >>> _section_titles(["# T", "## Decision", "```", "## Not this", "```", "## Confirmation"])
+    ('Decision', 'Confirmation')
+    """
+    titles: list[str] = []
+    in_fence = False
+    for line in lines:
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        heading = _HEADING.match(line)
+        if not in_fence and heading and len(heading.group("hashes")) == 2:
+            titles.append(heading.group("text"))
+    return tuple(titles)
+
+
+def parse_markdown(path: str, text: str) -> ParsedFile:
+    """Parse one spec Markdown file into items, links and markers.
+
+    implements: REQ-PARSE-001@1, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-007@1
+
+    >>> parsed = parse_markdown("s.md", "## REQ-A-001: Thing\\n`rev: 2`\\n\\n#### REQ-A-001.1: Case\\nSee ADR-0001.\\n")
+    >>> [(item.id, item.rev, item.parent_id) for item in parsed.items]
+    [('REQ-A-001', 2, None), ('REQ-A-001.1', 1, 'REQ-A-001')]
+    >>> [(link.relation, link.target_id, link.source_id) for link in parsed.links]
+    [('mentions', 'ADR-0001', 'REQ-A-001.1')]
+    """
+    parsed = ParsedFile()
+    front_matter = parse_front_matter(text)
+    lines = text.splitlines()
+    body_offset = front_matter.body_start_line - 1
+    file_item_id: str | None = None
+
+    declared_id = front_matter.fields.get("id")
+    if isinstance(declared_id, str) and kind_of(declared_id) in FILE_KINDS:
+        scalar_fields = {key: value for key, value in front_matter.fields.items() if isinstance(value, str)}
+        title = _first_title(lines[body_offset:]) or scalar_fields.get("title", "")
+        sections = _section_titles(lines[body_offset:])
+        file_item = _make_item(
+            declared_id, title, scalar_fields, Source(path, front_matter.key_lines.get("id", 1)), sections
+        )
+        if file_item is not None:
+            parsed.items.append(file_item)
+            file_item_id = file_item.id
+    for key in LINK_KEYS:
+        for target_id, pinned_rev in _link_targets(_as_list(front_matter.fields.get(key))):
+            parsed.links.append(
+                Link(key, target_id, Source(path, front_matter.key_lines.get(key, 1)), file_item_id, pinned_rev)
+            )
+
+    in_fence = False
+    skip_lines: set[int] = set()
+    current_item_id = file_item_id
+    for index in range(body_offset, len(lines)):
+        line = lines[index]
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence or index in skip_lines:
+            continue
+        defining = _DEFINING_HEADING.match(line)
+        if defining and kind_of(defining.group("id")) is not None:
+            fields, key_lines, consumed = _metadata_after_heading(lines, index)
+            skip_lines |= consumed
+            item = _make_item(defining.group("id"), defining.group("title"), fields, Source(path, index + 1))
+            if item is not None:
+                parsed.items.append(item)
+                current_item_id = item.id
+                for key in LINK_KEYS:
+                    for target_id, pinned_rev in _link_targets(_as_list(fields.get(key))):
+                        link_source = Source(path, key_lines.get(key, index + 1))
+                        parsed.links.append(Link(key, target_id, link_source, item.id, pinned_rev))
+            continue
+        heading = _HEADING.match(line)
+        if heading and len(heading.group("hashes")) <= 2 and current_item_id != file_item_id:
+            # WHY: a new top-level section ends the current item, so prose that
+            # follows is not attributed to the previous requirement.
+            current_item_id = file_item_id
+        prose = _INLINE_CODE.sub(" ", line)
+        for marker in _CLARIFICATION.finditer(prose):
+            parsed.markers.append(Marker("needs-clarification", marker.group("text").strip(), Source(path, index + 1)))
+        for target_id, pinned_rev in find_ids(prose):
+            if target_id != current_item_id:
+                parsed.links.append(Link(MENTIONS, target_id, Source(path, index + 1), current_item_id, pinned_rev))
+    return parsed
+
+
+# =============================================================================
+# Code and tests
+# =============================================================================
+
+
+def parse_source(path: str, text: str) -> list[Link]:
+    """Find ``implements:`` and ``verifies:`` tags in a code or test file.
+
+    implements: REQ-PARSE-004@1
+
+    >>> tag_line = "# veri" + "fies: REQ-A-001.2@3, TP-0001.1"  # split so this file is not tagged
+    >>> [(l.relation, l.target_id, l.pinned_rev) for l in parse_source("t.py", tag_line)]
+    [('verifies', 'REQ-A-001.2', 3), ('verifies', 'TP-0001.1', None)]
+    """
+    links: list[Link] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        tag = _TAG.search(line)
+        if not tag:
+            continue
+        for target_id, pinned_rev in find_ids(tag.group("rest")):
+            links.append(Link(tag.group("relation"), target_id, Source(path, line_number), None, pinned_rev))
+    return links
+
+
+# =============================================================================
+# Whole repository
+# =============================================================================
+
+
+def _glob_files(root: Path, patterns: tuple[str, ...]) -> list[str]:
+    found: set[str] = set()
+    for pattern in patterns:
+        for file_path in root.glob(pattern):
+            if file_path.is_file() and ".speck" not in file_path.parts:
+                found.add(file_path.relative_to(root).as_posix())
+    return sorted(found)
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
+def build_repo(root: Path, config: Config) -> Repo:
+    """Parse the spec folder, code and tests under ``root`` into one Repo.
+
+    implements: REQ-PARSE-001@1, REQ-PARSE-004@1
+    """
+    repo = Repo()
+    spec_root = root / config.spec_dir
+    spec_files = sorted(spec_root.rglob("*.md")) if spec_root.is_dir() else []
+    for spec_file in spec_files:
+        relative_path = spec_file.relative_to(root).as_posix()
+        parsed = parse_markdown(relative_path, _read(spec_file))
+        for item in parsed.items:
+            repo.add_item(item)
+        repo.links.extend(parsed.links)
+        repo.markers.extend(parsed.markers)
+    repo.test_files = _glob_files(root, config.test_globs)
+    test_file_set = set(repo.test_files)
+    repo.code_files = [path for path in _glob_files(root, config.code_globs) if path not in test_file_set]
+    for source_path in repo.code_files + repo.test_files:
+        repo.links.extend(parse_source(source_path, _read(root / source_path)))
+    return repo

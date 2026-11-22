@@ -1,0 +1,10 @@
+[speck]
+spec_dir = "speck"
+code = ["src/**/*.py"]
+tests = ["tests/**/*.py"]
+
+# Optional: map paths to layers so `speck impact` lists work in layer order.
+[speck.layers]
+data = []
+logic = []
+interface = []

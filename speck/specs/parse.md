@@ -1,0 +1,115 @@
+---
+capability: PARSE
+title: Parse and index
+---
+# Parse and index
+
+## Purpose
+
+Read the Markdown docs, code and tests of a repo and turn them into items and
+links: the data every other command works on.
+
+## Requirements
+
+### REQ-PARSE-001: Items defined by headings
+`status: active` · `rev: 1` · `priority: must`
+
+WHEN a Markdown file under the spec folder contains a heading of the form
+`<ID>: <title>`, speck SHALL record an item with that ID, title, file and line.
+
+#### REQ-PARSE-001.1: Requirement heading
+- GIVEN `speck/specs/tasks.md` containing `### REQ-TASK-007: Recurring tasks`
+- WHEN the docs are parsed
+- THEN an item `REQ-TASK-007` of kind requirement with title "Recurring tasks" is recorded
+
+#### REQ-PARSE-001.2: Scenario belongs to its requirement
+- GIVEN `#### REQ-TASK-007.2: Weekdays only` under `REQ-TASK-007`
+- WHEN the docs are parsed
+- THEN an item `REQ-TASK-007.2` of kind scenario with parent `REQ-TASK-007` is recorded
+
+### REQ-PARSE-002: Item metadata
+`status: active` · `rev: 1` · `priority: must`
+
+WHEN the first non-empty line after an item heading holds backticked `key: value`
+pairs, or the lines after it are `- key: value` bullets, speck SHALL record them as
+the item's fields, reading `status` and `rev` as the item's status and revision.
+
+#### REQ-PARSE-002.1: Status line
+- GIVEN a heading followed by `` `status: active` · `rev: 3` ``
+- WHEN the docs are parsed
+- THEN the item has status `active` and revision 3
+
+#### REQ-PARSE-002.2: Defaults
+- GIVEN a requirement heading with no status line
+- WHEN the docs are parsed
+- THEN the item has status `active` and revision 1
+
+### REQ-PARSE-003: Items defined by front matter
+`status: active` · `rev: 1` · `priority: must`
+
+WHEN a Markdown file starts with YAML front matter that has an `id` key, speck
+SHALL record a file-level item with that ID, its status, the first `#` heading as
+its title, and one link per ID listed in its link keys.
+
+#### REQ-PARSE-003.1: Design with links
+- GIVEN a design file with front matter `id: DES-store` and `satisfies: [REQ-TASK-007@2]`
+- WHEN the docs are parsed
+- THEN item `DES-store` exists with a `satisfies` link to `REQ-TASK-007` pinned at revision 2
+
+### REQ-PARSE-004: Tags in code and tests
+`status: active` · `rev: 1` · `priority: must`
+
+WHEN a file matched by the configured code or test globs contains a tag
+`implements: <IDs>` or `verifies: <IDs>`, speck SHALL record one link per ID with
+the file, line and optional pinned revision.
+
+#### REQ-PARSE-004.1: Test tag with pin
+- GIVEN `tests/test_store.py` containing `# verifies: REQ-TASK-007.2@3`
+- WHEN the repo is parsed
+- THEN a `verifies` link from `tests/test_store.py` to `REQ-TASK-007.2` pinned at 3 is recorded
+
+#### REQ-PARSE-004.2: Several IDs in one tag
+- GIVEN a docstring line `implements: REQ-A-001@1, DES-store`
+- WHEN the repo is parsed
+- THEN two `implements` links are recorded
+
+### REQ-PARSE-005: Configuration
+`status: active` · `rev: 1` · `priority: should`
+
+WHERE a `speck.toml` file exists at the repo root, speck SHALL read the spec folder
+and the code and test globs from it; otherwise it SHALL use `speck`, `src/**/*.py`
+and `tests/**/*.py`.
+
+#### REQ-PARSE-005.1: Missing config
+- GIVEN a repo without `speck.toml`
+- WHEN the configuration is loaded
+- THEN the spec folder is `speck` and the code globs are `src/**/*.py`
+
+### REQ-PARSE-006: Index export
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN the user runs `speck-index`, speck SHALL write every item and link as one JSON
+object per line to `.speck/index.jsonl`, rebuilt from scratch each time.
+
+#### REQ-PARSE-006.1: Dry run writes nothing
+- GIVEN a parsed repo
+- WHEN the user runs `speck-index --dry-run`
+- THEN the counts are reported and no file is written
+
+### REQ-PARSE-007: Mentions in prose
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN an ID appears in spec prose outside fenced code and outside inline code,
+speck SHALL record a `mentions` link from the enclosing item, so a mistyped
+reference is caught; IDs inside inline code SHALL be treated as examples.
+
+#### REQ-PARSE-007.1: Plain mention
+- GIVEN the line "This follows ADR-0002." under `REQ-A-001`
+- WHEN the docs are parsed
+- THEN a `mentions` link from `REQ-A-001` to `ADR-0002` is recorded
+
+#### REQ-PARSE-007.2: Example in inline code
+- GIVEN the line "for example `REQ-TASK-007`"
+- WHEN the docs are parsed
+- THEN no link to `REQ-TASK-007` is recorded
+

@@ -1,0 +1,55 @@
+"""Tests for new items, init and impact tasks.
+
+implements: DES-scaffold
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from conftest import TASK_SPEC, load
+from speck.config import Config
+from speck.queries import ImpactEntry
+from speck.scaffold import SKIP, apply_writes, plan_impact_tasks, plan_init, plan_new_adr, plan_new_requirement
+
+TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
+
+
+def test_next_requirement_number(make_repo):
+    # verifies: REQ-CHANGE-004.1@1
+    root = make_repo({"speck/specs/tasks.md": TWO_REQUIREMENTS})
+    apply_writes(root, plan_new_requirement(load(root), Config(), "TASK", "Recurring tasks", None))
+    assert "### REQ-TASK-003: Recurring tasks" in (root / "speck/specs/tasks.md").read_text()
+
+
+def test_next_decision_number(make_repo):
+    # verifies: REQ-CHANGE-004.2@1
+    root = make_repo(
+        {
+            "speck/decisions/adr-0001-a.md": "---\nid: ADR-0001\n---\n# A\n",
+            "speck/decisions/adr-0002-b.md": "---\nid: ADR-0002\n---\n# B\n",
+        }
+    )
+    done = apply_writes(root, plan_new_adr(load(root), Config(), "Sync strategy", date(2026, 12, 1)))
+    assert done[0].path == "speck/decisions/adr-0003-sync-strategy.md"
+    assert "status: open" in (root / done[0].path).read_text()
+
+
+def test_impact_tasks_are_appended(make_repo):
+    # verifies: REQ-CHANGE-003.1@1
+    root = make_repo({"speck/changes/x/tasks.md": "# Tasks\n"})
+    entry = ImpactEntry("tests/test_a.py", 3, "verifies", "REQ-TASK-007.2", 3, 4, "stale-pin", "test")
+    apply_writes(root, plan_impact_tasks("speck/changes/x/tasks.md", [entry], date(2026, 12, 10)))
+    text = (root / "speck/changes/x/tasks.md").read_text()
+    assert "## Impact (2026-12-10)" in text and "- [ ] [test] `tests/test_a.py:3`" in text
+
+
+def test_init_keeps_existing_files(make_repo):
+    # verifies: REQ-CHANGE-005.1@1
+    root = make_repo({"AGENTS.md": "mine\n"})
+    done = apply_writes(root, plan_init(root, Config()))
+    assert (root / "AGENTS.md").read_text() == "mine\n"
+    assert next(write for write in done if write.path == "AGENTS.md").action == SKIP
+    assert (root / "speck/product/vision.md").is_file() and (root / "speck.toml").is_file()
+    # WHY: Claude Code reads CLAUDE.md, so it must import AGENTS.md (REQ-CHANGE-005).
+    assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"
