@@ -24,8 +24,12 @@ If any of these is missing, find it in the change folder before you start.
    - Every module you create or change names what it delivers:
      `implements: <IDs with @rev>` in its docstring or header comment. Public
      functions carry one too.
-   - Any line whose reason is not obvious gets a `# WHY:` comment citing the
-     requirement, decision or convention.
+   - Any line whose reason is not obvious gets a `# WHY:` comment: first the
+     reason in plain words a newcomer understands, then the spec ID in
+     parentheses, for example
+     `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
+     An ID alone is not enough: the reader should not have to open the spec to
+     follow the code.
 4. Write or update the tests for each scenario the task delivers. Each test names
    what it proves: `# verifies: REQ-TASK-007.2@2`.
 5. When you re-check an existing file against a revised requirement, move its pin

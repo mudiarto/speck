@@ -13,7 +13,7 @@ follows it.
 
 - Build in layer order: `model`/`config` → `parse` → `rules`/`queries`/`scaffold` → `cli`/`commands` (CONV-CODE-001).
 - Every module carries `implements: <IDs>`; public functions too; non-obvious code
-  gets a `# WHY:` comment citing the spec ID (CONV-CODE-002).
+  gets a `# WHY:` comment: the reason in plain words, then the spec ID (CONV-CODE-002).
 - Print only through `cli.Output` (CONV-CODE-003). Logic stays pure (CONV-CODE-004).
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 

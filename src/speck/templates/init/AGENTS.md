@@ -16,7 +16,9 @@ code follows it.
 - No code without a spec link. Every module carries an `implements: <IDs>` tag in
   its docstring or header comment, naming the design and requirements it delivers.
   Public functions carry one too. `speck check` warns about untraced code files.
-- Explain non-obvious code with a `# WHY:` comment that cites the spec ID.
+- Explain non-obvious code with a `# WHY:` comment: the reason in plain words,
+  then the spec ID, for example
+  `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 
 ## Before you finish

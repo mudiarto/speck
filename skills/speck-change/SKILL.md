@@ -37,8 +37,9 @@ The rules for code:
 
 - Every module carries `implements: <IDs>` in its docstring or header comment;
   public functions carry one too.
-- Any non-obvious line gets a `# WHY:` comment citing the requirement, decision
-  or convention that explains it.
+- Any non-obvious line gets a `# WHY:` comment: the reason in plain words, then
+  the requirement, decision or convention ID, for example
+  `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 - Every test names what it proves: `# verifies: REQ-TASK-007.2@3`.
 - After re-checking a file against a revised requirement, move its pin to the new
   revision, even if nothing else changed: that records "checked".

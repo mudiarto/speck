@@ -24,7 +24,7 @@ scenarios, design and decisions before reading code.
    decisions (ADRs) and `speck/conventions/` are followed.
 3. **Traceability:** every changed module has `implements:` with current
    revisions; every scenario has a test with `verifies:`; non-obvious code has a
-   `# WHY:` comment citing a spec ID. `speck check --strict` is clean.
+   `# WHY:` comment that gives the reason in plain words and cites a spec ID. `speck check --strict` is clean.
 4. **Tests:** each test really proves its scenario (not only that code runs),
    with the scenario's concrete values.
 5. **Basics:** errors handled, no secrets, no obvious security or data-loss risk,
