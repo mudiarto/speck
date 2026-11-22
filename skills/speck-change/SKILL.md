@@ -33,6 +33,8 @@ every part of the code is tied to the spec.
 No code without a spec link. If the repo's `AGENTS.md` (or `CLAUDE.md`) does not
 say so yet, tell the user and offer to add it before you start.
 
+The rules for code:
+
 - Every module carries `implements: <IDs>` in its docstring or header comment;
   public functions carry one too.
 - Any non-obvious line gets a `# WHY:` comment citing the requirement, decision
@@ -41,6 +43,30 @@ say so yet, tell the user and offer to add it before you start.
 - After re-checking a file against a revised requirement, move its pin to the new
   revision, even if nothing else changed: that records "checked".
 - Follow `speck/conventions/` and `AGENTS.md`.
+
+### With the speck agents (Claude Code)
+
+If the subagents `speck-coder`, `speck-tester` and `speck-reviewer` are
+available, you orchestrate and they work. For each unticked task in `tasks.md`,
+in order:
+
+1. **Code:** give `speck-coder` the task line, its IDs with revisions, the design
+   section to follow and the change folder.
+2. **Test:** give `speck-tester` what changed. If it cannot get green, stop and
+   show the user its report.
+3. **Review:** give `speck-reviewer` the diff and the IDs. Send `blocking` and
+   `should` findings back to `speck-coder`, then test again. After two rounds
+   with findings still open, stop and ask the user.
+4. Tick the task in `tasks.md` and tell the user in one line.
+
+A question about the spec from any agent goes to the user, never to a guess.
+Run the tasks one at a time: each builds on the one before.
+
+### Without them
+
+Do the same loop yourself: implement the task by the rules above, run the tests
+and `speck check`, review your diff against `speck context <IDs>`, then tick
+the task.
 
 ## 4. Bug fixes
 

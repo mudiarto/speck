@@ -52,7 +52,7 @@ clone, so a `git pull` updates the commands, the front end and the skills togeth
    ```sh
    git clone https://github.com/mudiarto/speck ~/src/speck
    cd ~/src/speck
-   just install          # speck-* commands, the `speck` front end, skills for Claude Code
+   just install          # speck-* commands, `speck` front end, skills and subagents for Claude Code
    ```
 
    `just install --agent all` also links the skills for Codex, `--agent none`
@@ -67,7 +67,7 @@ clone, so a `git pull` updates the commands, the front end and the skills togeth
    ```
 
 Later: `just update` pulls and reinstalls; `just uninstall` removes the commands
-and only the skill links that point into this clone. Run `just` in the clone to
+and only the skill and agent links that point into this clone. Run `just` in the clone to
 see every command.
 
 To start a spec in an app repo, run `speck init --dry-run` there, then
@@ -112,6 +112,27 @@ mkdir -p .claude/skills && cp -R ~/src/speck/skills/* .claude/skills/
 
 Start a new Claude Code session so it picks them up. Use a skill by asking for
 it ("use speck-guide to start a spec for my app") or by typing `/speck-guide`.
+
+### Subagents (Claude Code)
+
+Three [subagents](https://code.claude.com/docs/en/sub-agents) in
+[`agents/`](agents/) do the building, each in its own context:
+
+| Agent | Does | Tools |
+| --- | --- | --- |
+| `speck-coder` | Implements one task from `tasks.md`, tagged to the spec | read, edit, shell |
+| `speck-tester` | Runs the full suite and `speck check`; fixes root causes, never weakens a test | read, edit, shell |
+| `speck-reviewer` | Checks the diff against spec and design; reports, never edits | read, shell |
+
+You do not call them one by one. Ask the main session to build a change ("build
+CHG-2026-12-10-late-completion" or `/speck-change CHG-...`); the speck-change
+skill sends each task to the coder, then the tester, then the reviewer, and
+stops to ask you only for spec questions, tests it cannot fix, or review findings
+still open after two rounds. Without the agents (Codex, other agents), the same
+skill runs the loop itself.
+
+`just install` links them into `~/.claude/agents/`. By hand, link or copy
+`agents/*.md` there, or into a repo's `.claude/agents/`.
 
 ### Codex
 
