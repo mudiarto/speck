@@ -21,10 +21,12 @@ every part of the code is tied to the spec.
 
 ## 2. Plan the work
 
+- Use `speck-design` to review the spec diff, update the component designs and
+  write `tasks.md` as the brief. For a small change you may do it inline, in the
+  same order: data model, then logic, then interface.
 - `speck impact <CHG-ID> --write` appends every stale design, code and test link
   to `tasks.md`, ordered design, data, logic, interface, tests.
-- Add tasks for new work in the same order: data model first, then logic, then
-  interface. Read the context first: `speck context <IDs>`.
+- Read the context before coding: `speck context <IDs>`.
 
 ## 3. Build, tied to the spec
 

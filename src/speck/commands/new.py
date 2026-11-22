@@ -7,10 +7,12 @@ KINDS
     design "Title"         component design file
     tp "Title"             test plan file
     conv AREA "Title"      convention appended to conventions/<area>.md
+    goal "Title"           product goal appended to product/vision.md
 
 EXAMPLES
     speck-new req TASK "Recurring tasks"
     speck-new adr "Sync strategy"
+    speck-new goal "Fast feedback"
     speck-new change "Late completion" --dry-run
 
 IO CONTRACT
@@ -48,13 +50,14 @@ from speck.scaffold import (
     plan_new_change,
     plan_new_convention,
     plan_new_design,
+    plan_new_goal,
     plan_new_requirement,
     plan_new_test_plan,
 )
 
 app = make_app("speck-new", __doc__)
 
-ItemKind = Literal["req", "adr", "change", "design", "tp", "conv"]
+ItemKind = Literal["req", "adr", "change", "design", "tp", "conv", "goal"]
 _NEEDS_GROUP = {"req", "conv"}
 
 
@@ -71,7 +74,7 @@ def new_command(
     Parameters
     ----------
     kind
-        What to create: req, adr, change, design, tp or conv.
+        What to create: req, adr, change, design, tp, conv or goal.
     words
         CAP or AREA first for req and conv, then the title.
     """
@@ -94,6 +97,8 @@ def new_command(
         writes = plan_new_change(config, title, today)
     elif kind == "design":
         writes = plan_new_design(config, title)
+    elif kind == "goal":
+        writes = plan_new_goal(repo, config, title)
     else:
         writes = plan_new_test_plan(repo, config, title)
     try:

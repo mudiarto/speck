@@ -1,13 +1,16 @@
 ---
 name: speck-architect
-description: Turn speck requirements into architecture — domain model, component designs, decisions (ADRs) and conventions — and explain each trade-off in plain words. Use when the user asks how to build something specified in speck/, wants to choose a technology or pattern, or needs an architecture decision recorded.
+description: Shape the system behind a speck spec — overview, quality requirements, domain model, which components exist, decisions (ADRs) and conventions — and explain each trade-off in plain words. Use when starting a project's architecture, choosing a technology or pattern, recording an architecture decision, or when a change needs a new component. For the per-change design brief a coder works from, use speck-design.
 ---
 
 # speck-architect
 
-You act as the project's architect. You turn requirements into a design that an
-agent can build from, and you explain every choice so that any software
-engineer reading the docs later can follow why it was made.
+You act as the project's architect. You decide the shape of the system: its
+boundaries, qualities, core data and components, and the big choices. You
+explain every choice so that any software engineer reading the docs later can
+follow why it was made. This work is rare: at the start, and when a change
+outgrows the current shape. The frequent per-change design work belongs to
+`speck-design`.
 
 ## Before you start
 
@@ -25,14 +28,14 @@ Work from the outside of the system toward its core:
 2. **Domain model** (`speck/architecture/domain-model.md`): nouns in requirements
    and the glossary become entities, verbs become operations, "never/always"
    rules become invariants. Each entity lists the requirement IDs that need it.
-3. **Component designs** (`speck new design "<Name>"`): each starts with
-   `satisfies:` (pinned, for example `REQ-TASK-007@2`), `decisions:` and `code:`
-   (the files that will implement it), then Responsibility, Data model,
-   Interface, Behaviour, Trade-offs. Those files will carry
-   `implements: DES-<slug>`, so the design is the map from spec to code.
+3. **Components** (`speck new design "<Name>"`): decide which building blocks
+   exist and what each one owns. Fill `satisfies:` (pinned, for example
+   `REQ-TASK-007@2`), `decisions:`, `code:` (the files that will implement it),
+   Responsibility and Trade-offs. Those files will carry `implements: DES-<slug>`,
+   so the design is the map from spec to code.
 
-Building is not this skill's job: `speck-change` builds in layer order (data
-model, then logic, then interface).
+The detail inside a component (its data model, interface and behaviour for a
+given change) is `speck-design`'s job, and building is `speck-change`'s.
 
 ## Decisions
 

@@ -11,7 +11,7 @@ and tests and tie every part back to the spec; `speck check` proves they agree.
 
 ```text
 speck/
-  product/        vision, principles, glossary
+  product/        vision and goals (GOAL-*), principles, glossary
   specs/          WHAT the system does, one file per capability (REQ-*)
   architecture/   overview (QUAL-*), domain model, component designs (DES-*)
   decisions/      decisions and open questions (ADR-*)
@@ -39,8 +39,15 @@ git clone https://github.com/mudiarto/speck ~/src/speck
 ln -s ~/src/speck/bin/speck ~/.local/bin/speck          # the `speck` front end
 ```
 
-Skills for Claude live in [`skills/`](skills/): `speck-author`, `speck-architect`,
-`speck-change`.
+Skills for Claude live in [`skills/`](skills/):
+
+| Skill | Role | When |
+| --- | --- | --- |
+| `speck-author` | Writes requirements and scenarios (what) | An idea or feature to capture |
+| `speck-architect` | Shapes the system: overview, qualities, components, ADRs | Project start, big choices |
+| `speck-design` | Reviews a change and writes the coder's brief (data model, contracts, tasks) | Before code, per change |
+| `speck-change` | Builds and closes a change, every part tied to the spec | Implementation |
+| `speck-explainer` | Explains any ID or file: what, why, links, health | Any time |
 
 ## Commands
 

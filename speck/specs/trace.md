@@ -1,6 +1,7 @@
 ---
 capability: TRACE
 title: Trace and context
+serves: [GOAL-003]
 ---
 # Trace and context
 
@@ -28,16 +29,22 @@ location, its children, the links it makes, and every link that points at it.
 - THEN an error goes to stderr and the exit code is 1
 
 ### REQ-TRACE-002: Agent context
-`status: active` · `rev: 1` · `priority: must`
+`status: active` · `rev: 2` · `priority: must`
 
 WHEN the user runs `speck-context <ID>...`, speck SHALL print, as Markdown, the
 source section that defines each ID and the full text of each linked design,
-decision and convention, each once.
+decision, convention, quality and goal, each once. A goal counts as linked when
+the item, or the capability file that holds it, `serves` it.
 
 #### REQ-TRACE-002.1: Requirement section only
 - GIVEN `REQ-TASK-007` in a spec file with other requirements
 - WHEN the user runs `speck-context REQ-TASK-007`
 - THEN the output holds `REQ-TASK-007` and its scenarios, and not the other requirements
+
+#### REQ-TRACE-002.2: Goal through the capability
+- GIVEN `REQ-TASK-007` in a spec file whose front matter says `serves: [GOAL-001]`
+- WHEN the user runs `speck-context REQ-TASK-007`
+- THEN the output includes the section of `GOAL-001`
 
 ### REQ-TRACE-003: Coverage matrix
 `status: active` · `rev: 1` · `priority: should`

@@ -1,7 +1,7 @@
 ---
 id: DES-parser
 status: active
-satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, QUAL-004@1]
+satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
 decisions: [ADR-0001, ADR-0002, ADR-0005]
 code: [src/speck/parse.py]
 ---

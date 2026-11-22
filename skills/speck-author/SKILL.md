@@ -18,6 +18,11 @@ screens.
    `@AGENTS.md` to it, or agents will not see the rule.
 2. Read `speck/product/vision.md`, `speck/product/principles.md` and the spec
    files under `speck/specs/` for the capability in question.
+3. The vision is prose the user writes. If it has goals with IDs
+   (`### GOAL-NNN: ...`), link to them: a whole capability with `serves:` in its
+   front matter, or one requirement with `` `serves: GOAL-NNN` `` in its status
+   line. If it has none, do not invent them; suggest one only when the user
+   states a goal worth tracing (`speck new goal "<Title>"`).
 
 ## Interview, then write
 

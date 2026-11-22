@@ -1,6 +1,7 @@
 ---
 capability: CHANGE
 title: Changes and scaffolding
+serves: [GOAL-004]
 ---
 # Changes and scaffolding
 
@@ -61,6 +62,11 @@ template with the next unused ID, and SHALL NOT overwrite an existing file.
 - GIVEN decisions `ADR-0001` and `ADR-0002`
 - WHEN the user runs `speck-new adr "Sync strategy"`
 - THEN `speck/decisions/adr-0003-sync-strategy.md` is created with `status: open`
+
+#### REQ-CHANGE-004.3: Next goal number
+- GIVEN `speck/product/vision.md` with `GOAL-001`
+- WHEN the user runs `speck-new goal "Fast feedback"`
+- THEN `### GOAL-002: Fast feedback` is appended to `speck/product/vision.md`
 
 ### REQ-CHANGE-005: Scaffold a repo
 `status: active` · `rev: 1` · `priority: must`

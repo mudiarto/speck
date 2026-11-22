@@ -10,6 +10,17 @@ from speck.config import Config, load_config
 from speck.model import Kind
 from speck.parse import parse_markdown
 
+VISION = """
+# Vision
+
+## Goals
+
+### GOAL-001: Never forget a chore
+`status: active`
+
+Recurring chores come back by themselves.
+"""
+
 
 def test_requirement_heading_defines_item(make_repo):
     # verifies: REQ-PARSE-001.1@2
@@ -129,3 +140,18 @@ def test_indented_code_is_not_prose():
     # verifies: TP-0001.5
     parsed = parse_markdown("s.md", "# Doc\n\nSome text.\n\n    see REQ-X-003\n")
     assert parsed.links == []
+
+
+def test_goal_heading_defines_goal(make_repo):
+    # verifies: REQ-PARSE-008.1@1
+    repo = load(make_repo({"speck/product/vision.md": VISION}))
+    goal = repo.item("GOAL-001")
+    assert goal is not None and goal.kind is Kind.GOAL and goal.title == "Never forget a chore"
+
+
+def test_capability_front_matter_serves_goal(make_repo):
+    # verifies: REQ-PARSE-008.2@1
+    spec = TASK_SPEC.replace("capability: TASK\n", "capability: TASK\nserves: [GOAL-001]\n")
+    repo = load(make_repo({"speck/specs/tasks.md": spec, "speck/product/vision.md": VISION}))
+    link = next(link for link in repo.links if link.relation == "serves")
+    assert (link.source.path, link.target_id, link.source_id) == ("speck/specs/tasks.md", "GOAL-001", None)

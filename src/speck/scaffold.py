@@ -4,7 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, QUAL-003@1, REQ-PARSE-008@1
 """
 
 from __future__ import annotations
@@ -157,6 +157,16 @@ def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrit
         ),
         PlannedWrite(f"{folder}/tasks.md", CREATE, template("change-tasks.md").safe_substitute(title=title), item_id),
     ]
+
+
+def plan_new_goal(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
+    """Append the next ``GOAL-NNN`` to the vision, where goals live.
+
+    implements: REQ-CHANGE-004@1, REQ-PARSE-008@1
+    """
+    item_id = next_numbered_id(repo, "GOAL", width=3)
+    block = template("goal.md").safe_substitute(id=item_id, title=title)
+    return [PlannedWrite(f"{config.spec_dir}/product/vision.md", APPEND, f"\n{block}", item_id)]
 
 
 def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> list[PlannedWrite]:

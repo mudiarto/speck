@@ -34,10 +34,19 @@ def test_trace_lists_design_and_test(make_repo):
 
 
 def test_context_holds_only_the_requirement_section(make_repo):
-    # verifies: REQ-TRACE-002.1@1
+    # verifies: REQ-TRACE-002.1@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC})
     markdown = context(load(root), ["REQ-TASK-007"], lambda path: (root / path).read_text())
     assert "REQ-TASK-007.2" in markdown and "REQ-TASK-001" not in markdown
+
+
+def test_context_includes_goal_of_capability(make_repo):
+    # verifies: REQ-TRACE-002.2@2
+    spec = TASK_SPEC.replace("capability: TASK\n", "capability: TASK\nserves: [GOAL-001]\n")
+    vision = "# Vision\n\n## Goals\n\n### GOAL-001: Never forget a chore\n`status: active`\n\nChores recur.\n"
+    root = make_repo({"speck/specs/tasks.md": spec, "speck/product/vision.md": vision})
+    markdown = context(load(root), ["REQ-TASK-007"], lambda path: (root / path).read_text())
+    assert "related GOAL-001" in markdown and "Chores recur." in markdown
 
 
 def test_matrix_row_counts(make_repo):

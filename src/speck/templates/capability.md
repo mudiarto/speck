@@ -1,6 +1,7 @@
 ---
 capability: $capability
 title: $title
+serves: []   # optional: GOAL IDs this capability exists for
 ---
 # $title
 

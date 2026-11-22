@@ -3,7 +3,7 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1
+implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1, REQ-PARSE-008@1
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ class Kind(str, Enum):
     CHANGE = "change"
     TEST_PLAN = "test-plan"
     TEST_CASE = "test-case"
+    GOAL = "goal"
 
 
 # WHY one ordered table: the same patterns serve kind detection, ID search in
@@ -36,6 +37,7 @@ _KIND_PATTERNS: tuple[tuple[Kind, str], ...] = (
     (Kind.SCENARIO, r"REQ-[A-Z][A-Z0-9]*-\d{3,}\.\d+"),
     (Kind.REQUIREMENT, r"REQ-[A-Z][A-Z0-9]*-\d{3,}"),
     (Kind.QUALITY, r"QUAL-\d{3,}"),
+    (Kind.GOAL, r"GOAL-\d{3,}"),
     (Kind.CONVENTION, r"CONV-[A-Z][A-Z0-9]*-\d{3,}"),
     (Kind.DECISION, r"ADR-\d{4,}"),
     (Kind.DESIGN, r"DES-[a-z0-9]+(?:-[a-z0-9]+)*"),
@@ -56,7 +58,18 @@ RETIRED_STATUSES = frozenset({"removed", "superseded", "rejected", "dropped"})
 
 # Relations that point from one spec item to another, as written in front matter
 # or status lines. Code and test tags use IMPLEMENTS and VERIFIES.
-LINK_KEYS = ("satisfies", "decisions", "affects", "adds", "modifies", "removes", "covers", "from", "superseded-by")
+LINK_KEYS = (
+    "satisfies",
+    "decisions",
+    "affects",
+    "adds",
+    "modifies",
+    "removes",
+    "covers",
+    "from",
+    "superseded-by",
+    "serves",
+)
 IMPLEMENTS = "implements"
 VERIFIES = "verifies"
 MENTIONS = "mentions"
