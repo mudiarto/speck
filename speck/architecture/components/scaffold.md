@@ -21,10 +21,11 @@ records (path, action, content). Only `apply_writes` touches the disk, so
   `status: draft` to `status: active` in each named heading item's status line;
   returns the IDs it refused (unknown, not a draft, or file-level). Any refusal
   means no writes (REQ-LOOP-004).
-- `plan_mark_stuck(read_text, task, note) -> list[PlannedWrite]`: appends a
-  `[NEEDS CLARIFICATION: ...]` marker to one task line (REQ-LOOP-010).
+- `plan_mark_stuck(read_text, change, task) -> list[PlannedWrite]`: adds the task's
+  text to the `stuck:` list in the change's front matter (REQ-LOOP-010).
 - `apply_writes(root, writes)`: `create` refuses to overwrite; `append` adds to the
-  end; `update` replaces a file whose plan changed exactly one named line (QUAL-003).
+  end; `update` replaces a file whose plan changed only metadata: a status line or
+  front matter (QUAL-003).
 
 ## Data model
 

@@ -27,7 +27,8 @@ build the spec unattended and stop only for decisions that are theirs
 - New skill `speck-loop` (one iteration); `speck-change` and `speck-design`
   follow the approval policy instead of always waiting.
 
-- QUAL-003 (rev 2): `speck accept` and the stuck marker rewrite one named line
+- QUAL-003 (rev 2): `speck accept` and the loop may change metadata (a status line
+  or front matter), never other text
   in place, which "append only" did not allow.
 
 ## Out of scope

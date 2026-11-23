@@ -188,7 +188,7 @@ before finishing.
 | `speck impact CHG-... [--write]` | Files a change makes stale, ordered data → logic → interface → tests |
 | `speck done CHG-...` | Fails until nothing is stale and the strict check passes |
 | `speck status` | Active requirements per state (blocked, stale, not designed, not built, not verified, verified), questions, open changes, complete or not |
-| `speck questions` | Your inbox: drafts, open ADRs, `NEEDS CLARIFICATION` markers and spec gaps, each with what it blocks |
+| `speck questions` | Your inbox: drafts, open ADRs, `NEEDS CLARIFICATION` markers, stuck tasks and spec gaps, each with what it blocks |
 | `speck accept ID...` | Turn drafts into active items |
 | `speck next` | The next work item: `task`, `close-change`, `start-change`, `blocked` or `done` |
 | `speck loop [--dry-run]` | Run the agent once per work item until done or blocked |
@@ -219,7 +219,9 @@ The rules the agent follows:
 - A question blocks only the items it names (an ADR's `affects`, or the section
   that holds a marker). The loop keeps going on everything else.
 - Verify runs after every pass. A failure goes into the next prompt. A task that
-  fails `max_attempts` times gets a `NEEDS CLARIFICATION` marker and waits for you.
+  fails `max_attempts` times is listed under `stuck:` in its change's front matter
+  and waits for you. speck changes only metadata (front matter, status lines),
+  never the text you or the agent wrote. To retry it, delete its `stuck:` entry.
 - One commit per pass, and a journal in `.speck/loop.jsonl`. It never pushes.
 
 Settings in `speck.toml` (these are the defaults):

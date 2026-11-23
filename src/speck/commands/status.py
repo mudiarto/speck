@@ -26,7 +26,8 @@ app = make_app("speck-status", __doc__)
 @app.default
 def status_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> int:
     output = Output("speck-status", json_output)
-    result = summary(load_workspace(root).repo)
+    workspace = load_workspace(root)
+    result = summary(workspace.repo, workspace.read_text)
     lines = [f"{state:<13} {count}" for state, count in result.states.items()]
     lines += [
         f"{'questions':<13} {result.question_count}",

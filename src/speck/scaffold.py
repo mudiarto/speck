@@ -18,15 +18,15 @@ from pathlib import Path
 from string import Template
 
 from speck.config import Config
-from speck.model import Kind, Repo
-from speck.progress import Task
+from speck.model import Item, Kind, Repo
+from speck.progress import STUCK_KEY, Task
 from speck.queries import ImpactEntry
 
 CREATE = "create"
 APPEND = "append"
 SKIP = "skip"
 # WHY a separate action: it is the one write that replaces existing text, and
-# QUAL-003 allows it only for a single line the user named.
+# QUAL-003 allows it only for metadata (a status line or front matter).
 UPDATE = "update"
 
 ReadText = Callable[[str], str]
@@ -308,19 +308,30 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
     return writes, []
 
 
-def plan_mark_stuck(read_text: ReadText, task: Task, note: str) -> list[PlannedWrite]:
-    """Append a NEEDS CLARIFICATION marker to one task line, so the task waits for the user.
+def plan_mark_stuck(read_text: ReadText, change: Item, task: Task) -> list[PlannedWrite]:
+    """List a task under ``stuck:`` in its change's front matter, so it waits for the user.
 
     implements: REQ-LOOP-010@1, QUAL-003@2
+
+    WHY the front matter and not the task line: speck may change metadata but
+    never the text people and agents wrote (QUAL-003).
     """
-    lines = read_text(task.source.path).splitlines(keepends=True)
-    index = task.source.line - 1
-    if index >= len(lines):
+    lines = read_text(change.source.path).splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
         return []
-    line = lines[index]
-    ending = "\n" if line.endswith("\n") else ""
-    lines[index] = f"{line.rstrip()} [NEEDS CLARIFICATION: {note}]{ending}"
-    return [PlannedWrite(task.source.path, UPDATE, "".join(lines), task.change_id)]
+    closing = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
+    if closing is None:
+        return []
+    entry = f'  - "{task.text}"\n'
+    key_index = next((index for index in range(1, closing) if lines[index].startswith(f"{STUCK_KEY}:")), None)
+    if key_index is None:
+        lines.insert(closing, f"{STUCK_KEY}:\n{entry}")
+    else:
+        insert_at = key_index + 1
+        while insert_at < closing and lines[insert_at].lstrip().startswith("- "):
+            insert_at += 1
+        lines.insert(insert_at, entry)
+    return [PlannedWrite(change.source.path, UPDATE, "".join(lines), change.id)]
 
 
 def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
@@ -328,8 +339,8 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
 
     implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1
 
-    An UPDATE replaces a file whose plan changed exactly one named line
-    (``plan_accept``, ``plan_mark_stuck``).
+    An UPDATE replaces a file whose plan changed only metadata: a status line
+    or front matter (``plan_accept``, ``plan_mark_stuck``).
 
     Returns what actually happened, in plan order.
     """

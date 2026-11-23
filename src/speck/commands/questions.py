@@ -1,4 +1,4 @@
-"""List what only the user can settle: drafts, open decisions, clarifications, spec gaps.
+"""List what only the user can settle: drafts, open decisions, clarifications, stuck tasks, spec gaps.
 
 Each line names what the question blocks, so the user can answer the most
 blocking ones first.
@@ -28,7 +28,8 @@ app = make_app("speck-questions", __doc__)
 @app.default
 def questions_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> int:
     output = Output("speck-questions", json_output)
-    found = questions(load_workspace(root).repo)
+    workspace = load_workspace(root)
+    found = questions(workspace.repo, workspace.read_text)
     for question in found:
         blocks = f"  [blocks: {', '.join(question.blocks)}]" if question.blocks else ""
         output.result(

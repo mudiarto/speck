@@ -113,7 +113,7 @@ def test_questions_list_drafts_and_open_decisions(make_repo):
             }
         )
     )
-    found = {question.item_id: question for question in questions(load(root))}
+    found = {question.item_id: question for question in questions(load(root), lambda path: (root / path).read_text())}
     assert found["REQ-TASK-008"].kind == "draft"
     assert found["ADR-0002"].blocks == ("REQ-TASK-007",)
 
@@ -167,6 +167,6 @@ def test_tasks_inside_code_fences_are_examples(make_repo):
 def test_summary_counts_states(make_repo):
     # verifies: REQ-LOOP-006.1@1
     root = make_repo(built_repo(**{"src/store.py": f"# {IMPLEMENTS}: REQ-TASK-001@1\n"}))
-    result = summary(load(root))
+    result = summary(load(root), lambda path: (root / path).read_text())
     assert result.states[VERIFIED] == 1 and result.states[NOT_BUILT] == 1
     assert result.question_count == 0 and not result.complete

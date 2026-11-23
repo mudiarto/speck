@@ -43,7 +43,7 @@ class LoopPorts:
     next_work: Callable[[], WorkItem]
     run_agent: Callable[[str], int]
     run_verify: Callable[[], VerifyFailure | None]
-    mark_stuck: Callable[[Task, str], None]
+    mark_stuck: Callable[[Task], None]
     journal: Callable[[dict[str, object]], None]
     report: Callable[[str], None] = lambda _message: None
 
@@ -116,8 +116,7 @@ def run_loop(ports: LoopPorts, settings: LoopConfig) -> LoopOutcome:
                 marked_keys.add(attempt_key)
                 # WHY: a stuck task becomes a question and the loop moves on to
                 # other work instead of burning attempts (REQ-LOOP-010).
-                note = f"the build loop could not finish this task after {settings.max_attempts} attempts"
-                ports.mark_stuck(work.task, note)
+                ports.mark_stuck(work.task)
                 ports.report(f"stuck, marked for the user: {work.describe()}")
                 continue
             return LoopOutcome(OUTCOME_STUCK, agent_runs, work, failure)

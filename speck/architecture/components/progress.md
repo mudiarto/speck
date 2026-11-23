@@ -41,7 +41,8 @@ date, so ID order is age order.
   `not-verified` if any scenario is not verified by a test (a test case that
   `covers` it counts, as in `speck check`); else `verified`.
 - **Blocking a task** (REQ-LOOP-005): a task is blocked when its line holds a
-  marker, or it names an ID (or a scenario of one) that is blocked or draft.
+  marker, its change lists it under `stuck:`, or it names an ID (or a scenario of
+  one) that is blocked or draft.
 - **Next work** picks, in order: first unblocked open task of the oldest open
   change; an open change with no unchecked task (`close-change`); the workable
   requirements of the first capability file, in file order (`start-change`);

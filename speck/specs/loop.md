@@ -57,8 +57,8 @@ whose status is `open` or `proposed`, and each item whose section holds a
 
 WHEN the user runs `speck-questions`, speck SHALL list every draft requirement,
 quality, goal and convention, every decision with status `open` or `proposed`,
-every `NEEDS CLARIFICATION` marker and every test case with `covers: none`, each
-with its location and the IDs it blocks.
+every `NEEDS CLARIFICATION` marker, every stuck task of an open change and every
+test case with `covers: none`, each with its location and the IDs it blocks.
 
 #### REQ-LOOP-003.1: Drafts and open decisions
 - GIVEN a draft `REQ-TASK-008` and an open `ADR-0002` that affects `REQ-TASK-007`
@@ -91,7 +91,8 @@ applies: the first unchecked, unblocked task in the oldest open change; an open
 change with no unchecked task left, to close; the not-yet-verified, unblocked
 requirements of the first capability that has any, to start a change for;
 `blocked` while any question remains; otherwise `done`. A task is blocked when it
-names a blocked or draft item, or its line holds a `NEEDS CLARIFICATION` marker.
+names a blocked or draft item, its line holds a `NEEDS CLARIFICATION` marker, or
+its change lists it under `stuck:`.
 
 #### REQ-LOOP-005.1: First unblocked task
 - GIVEN an open change whose `tasks.md` has unchecked tasks naming `REQ-TASK-007` (blocked) and then `REQ-TASK-001`
@@ -178,13 +179,13 @@ its output in the next agent prompt, and ask the agent to fix it first.
 `status: active` · `rev: 1` · `priority: must`
 
 IF the same work item is still next after `max_attempts` agent runs, THEN speck
-SHALL add a `NEEDS CLARIFICATION` marker to that task's line in `tasks.md` and go
-on with other work, or stop with exit 1 when the item is not a task.
+SHALL list that task's text under `stuck:` in its change's front matter and go on
+with other work, or stop with exit 1 when the item is not a task.
 
 #### REQ-LOOP-010.1: Task marked as stuck
 - GIVEN an open change with one task and an agent that changes nothing
 - WHEN the user runs `speck-loop` with `max_attempts` 2
-- THEN the agent runs twice, the task line holds a `NEEDS CLARIFICATION` marker, and the loop stops as `blocked`
+- THEN the agent runs twice, the proposal's front matter lists the task under `stuck:`, `tasks.md` is unchanged, and the loop stops as `blocked`
 
 ### REQ-LOOP-011: Loop journal
 `status: active` · `rev: 1` · `priority: should`

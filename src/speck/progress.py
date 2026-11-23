@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, parent_id_of
+from speck.parse import parse_front_matter
 from speck.rules import check
 
 ReadText = Callable[[str], str]
@@ -39,6 +40,9 @@ _OPEN_DECISION_STATUSES = frozenset({"open", "proposed"})
 _CLOSED_CHANGE_STATUSES = frozenset({"done", "dropped"})
 _DRAFTABLE_KINDS = (Kind.REQUIREMENT, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
 _MARKER_TEXT = "[NEEDS CLARIFICATION"
+# WHY front matter: speck may change metadata but never the body text the user
+# and agents wrote (QUAL-003), so a stuck task is listed in its change's header.
+STUCK_KEY = "stuck"
 _TASK_LINE = re.compile(r"^\s*[-*] \[(?P<mark>[ xX])\] (?P<text>.*)$")
 _FENCE = re.compile(r"^\s*(```|~~~)")
 
@@ -100,8 +104,8 @@ def blocked_ids(repo: Repo) -> set[str]:
     return blocked
 
 
-def questions(repo: Repo) -> list[Question]:
-    """The user's inbox: drafts, open decisions, markers and spec gaps.
+def questions(repo: Repo, read_text: ReadText) -> list[Question]:
+    """The user's inbox: drafts, open decisions, markers, stuck tasks and spec gaps.
 
     implements: REQ-LOOP-003@1
     """
@@ -122,6 +126,9 @@ def questions(repo: Repo) -> list[Question]:
     for marker in repo.markers:
         blocks = (_owner_id(marker.item_id),) if marker.item_id else ()
         found.append(Question("clarification", marker.text, marker.source, marker.item_id, blocks))
+    for change in open_changes(repo):
+        for task_text in stuck_tasks(change, read_text):
+            found.append(Question("stuck", f"{change.id} task is stuck: {task_text}", change.source, change.id))
     for test_case in repo.items_of(Kind.TEST_CASE):
         if test_case.fields.get("covers", "").lower() == "none":
             found.append(
@@ -186,7 +193,7 @@ class Task:
     item_ids: tuple[str, ...] = ()
 
     @property
-    def is_stuck(self) -> bool:
+    def has_marker(self) -> bool:
         return _MARKER_TEXT in self.text
 
 
@@ -227,6 +234,20 @@ def open_changes(repo: Repo) -> list[Item]:
     return [change for change in repo.items_of(Kind.CHANGE) if change.status not in _CLOSED_CHANGE_STATUSES]
 
 
+def stuck_tasks(change: Item, read_text: ReadText) -> list[str]:
+    """Task texts the build loop gave up on, from the change's ``stuck:`` front matter.
+
+    implements: REQ-LOOP-010@1
+    """
+    try:
+        value = parse_front_matter(read_text(change.source.path)).fields.get(STUCK_KEY)
+    except OSError:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value] if value else []
+
+
 def _change_tasks(change: Item, read_text: ReadText) -> list[Task]:
     path = tasks_path(change)
     try:
@@ -236,12 +257,14 @@ def _change_tasks(change: Item, read_text: ReadText) -> list[Task]:
     return read_tasks(change.id, path, text)
 
 
-def task_is_blocked(task: Task, held_ids: set[str]) -> bool:
-    """A task waits when it is marked stuck or names an item held by a question.
+def task_is_blocked(task: Task, held_ids: set[str], stuck: list[str]) -> bool:
+    """A task waits when it is stuck, holds a marker, or names an item held by a question.
 
     implements: REQ-LOOP-005@1
     """
-    return task.is_stuck or any(_owner_id(item_id) in held_ids for item_id in task.item_ids)
+    if task.has_marker or task.text in stuck:
+        return True
+    return any(_owner_id(item_id) in held_ids for item_id in task.item_ids)
 
 
 # =============================================================================
@@ -287,8 +310,9 @@ def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
     changes = open_changes(repo)
     tasks_by_change = {change.id: _change_tasks(change, read_text) for change in changes}
     for change in changes:
+        stuck = stuck_tasks(change, read_text)
         for task in tasks_by_change[change.id]:
-            if not task.done and not task_is_blocked(task, held_ids):
+            if not task.done and not task_is_blocked(task, held_ids, stuck):
                 return WorkItem(TASK, change.id, task, task.item_ids)
     for change in changes:
         if all(task.done for task in tasks_by_change[change.id]):
@@ -311,7 +335,7 @@ def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
         first_file = min(item.source for item in workable).path
         in_file = sorted((item for item in workable if item.source.path == first_file), key=lambda item: item.source)
         return WorkItem(START_CHANGE, item_ids=tuple(item.id for item in in_file))
-    open_questions = questions(repo)
+    open_questions = questions(repo, read_text)
     if open_questions or changes:
         return WorkItem(WAITING, question_count=len(open_questions))
     return WorkItem(DONE)
@@ -336,7 +360,9 @@ class Summary:
         return built and self.question_count == 0 and self.open_change_count == 0
 
 
-def summary(repo: Repo) -> Summary:
+def summary(repo: Repo, read_text: ReadText) -> Summary:
     """implements: REQ-LOOP-006@1"""
     counts = Counter(requirement_states(repo).values())
-    return Summary({state: counts.get(state, 0) for state in STATES}, len(questions(repo)), len(open_changes(repo)))
+    return Summary(
+        {state: counts.get(state, 0) for state in STATES}, len(questions(repo, read_text)), len(open_changes(repo))
+    )

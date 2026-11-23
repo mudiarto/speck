@@ -87,7 +87,7 @@ def test_verify_failure_goes_into_the_next_prompt():
         next_work=lambda: works.pop(0),
         run_agent=lambda prompt: prompts.append(prompt) or 0,
         run_verify=lambda: verify_results.pop(0),
-        mark_stuck=lambda task, note: None,
+        mark_stuck=lambda task: None,
         journal=lambda record: None,
     )
     outcome = run_loop(ports, LoopConfig())
@@ -100,7 +100,7 @@ def test_iteration_limit_stops_the_loop():
         next_work=lambda: WorkItem(TASK, "CHG-x"),
         run_agent=lambda prompt: 0,
         run_verify=lambda: None,
-        mark_stuck=lambda task, note: None,
+        mark_stuck=lambda task: None,
         journal=lambda record: None,
     )
     outcome = run_loop(ports, LoopConfig(max_iterations=2, max_attempts=10))
@@ -113,7 +113,9 @@ def test_stuck_task_becomes_a_question(make_repo, capsys):
     exit_code, out, _err = run(capsys, "--root", str(root))
     tasks = (root / "speck/changes/2026-12-01-work/tasks.md").read_text()
     assert exit_code == EXIT_FAILURE and out.startswith("blocked after 2 agent run(s)")
-    assert "- [ ] one (REQ-TASK-001) [NEEDS CLARIFICATION:" in tasks
+    proposal = (root / "speck/changes/2026-12-01-work/proposal.md").read_text()
+    assert tasks == "- [ ] one (REQ-TASK-001)\n"  # WHY: speck never edits the task text (QUAL-003)
+    assert 'stuck:\n  - "one (REQ-TASK-001)"\n---' in proposal
     assert next_work(load(root), lambda path: (root / path).read_text()).kind == "blocked"
 
 

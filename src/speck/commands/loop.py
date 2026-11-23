@@ -3,8 +3,8 @@
 Each pass asks speck-next for the work item, runs the agent from `[loop] agent`
 in speck.toml with a prompt naming the item and the approval policy, then runs
 the `[loop] verify` commands. A failed verify goes into the next prompt. A task
-that fails `max_attempts` times gets a NEEDS CLARIFICATION marker. Run it again
-to resume; answer questions first with speck-questions and speck-accept.
+that fails `max_attempts` times is listed under `stuck:` in its change's front
+matter. Run it again to resume; answer questions first with speck-questions and speck-accept.
 
 EXAMPLES
     speck-loop                       run until done or blocked
@@ -83,8 +83,10 @@ def _ports(workspace: Workspace, output: Output) -> LoopPorts:
                 return VerifyFailure(command, completed.returncode, tail(completed.stdout + completed.stderr))
         return None
 
-    def mark_stuck(task: Task, note: str) -> None:
-        apply_writes(root, plan_mark_stuck(workspace.read_text, task, note))
+    def mark_stuck(task: Task) -> None:
+        change = load_workspace(str(root)).repo.item(task.change_id)
+        if change is not None:
+            apply_writes(root, plan_mark_stuck(workspace.read_text, change, task))
 
     def journal(record: dict[str, object]) -> None:
         journal_path = root / INDEX_DIR / JOURNAL_FILE
@@ -133,7 +135,8 @@ def loop_command(
         verify_failed=outcome.verify_failure.command if outcome.verify_failure else None,
     )
     if outcome.status == OUTCOME_BLOCKED:
-        for question in questions(load_workspace(root).repo):
+        final = load_workspace(root)
+        for question in questions(final.repo, final.read_text):
             output.result(f"  {question.kind:<13} {question.source}  {question.text}", question=question.text)
     return EXIT_OK if outcome.status == OUTCOME_DONE else EXIT_FAILURE
 
