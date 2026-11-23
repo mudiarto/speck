@@ -69,6 +69,13 @@ install-skills $agent="claude" $dry_run="false":
             echo "linked $target/$name"
         done
     done
+    # WHY a note, not a failure: only speck-review needs EGM (ADR-0008), and the
+    # other skills must install and work without it. Skipped on --dry-run because
+    # running `claude` creates ~/.claude, and a dry run changes nothing.
+    if [[ $dry_run != true && ( $agent == claude || $agent == all ) ]]; then
+        "{{ here }}/skills/speck-review/scripts/check-egm.sh" >/dev/null 2>&1 \
+            || echo "note: speck-review needs the EGM plugin: claude plugin marketplace add google/elephant-goldfish-model && claude plugin install egm@egm" >&2
+    fi
 
 # Link the speck subagents into ~/.claude/agents (Claude Code only)
 [arg("dry_run", long="dry-run", short="n", value="true", help="print what would happen, change nothing")]
@@ -155,6 +162,7 @@ selftest:
     j install --agent all >/dev/null 2>&1
     [[ -x $tmp/bin/speck-check && -L $tmp/bin/speck ]]
     [[ -f $HOME/.claude/skills/speck-guide/SKILL.md && -f $HOME/.agents/skills/speck-design/SKILL.md ]]
+    [[ -x $HOME/.claude/skills/speck-review/scripts/check-egm.sh ]]
     [[ -f $HOME/.claude/agents/speck-coder.md && -f $HOME/.claude/agents/speck-reviewer.md ]]
     j personal-template >/dev/null
     [[ -f $XDG_CONFIG_HOME/speck/templates/init/coding.md ]]

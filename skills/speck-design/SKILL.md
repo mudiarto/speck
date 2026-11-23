@@ -66,5 +66,6 @@ code and test links join the list.
 ## Finish
 
 Run `speck check`. Then tell the user what to review: the spec diff, the design
-diff, and the open questions. The coder starts with `speck-change` once they
+diff, and the open questions. Offer `speck-review design` for a fresh-context
+review of the brief before code. The coder starts with `speck-change` once they
 agree.

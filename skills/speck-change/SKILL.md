@@ -17,6 +17,7 @@ every part of the code is tied to the spec.
 3. Edit the spec (use the `speck-author` rules): new requirements, or bump `rev`
    on modified ones. Open an ADR for any real choice (`speck-architect`).
 4. Show the user the spec diff and the proposal. The spec diff is what they review.
+   Offer `speck-review spec` for a fresh-context review first.
    In a conversation, wait for their approval before writing code. In an
    unattended build loop (`speck-loop`), follow the approval policy instead: new
    or changed promises stay `draft` or become open ADRs, and you build only
@@ -104,6 +105,7 @@ draft wait in the build loop.
 
 ## 5. Close
 
-Run `speck done <CHG-ID>`. It fails while anything is stale and then runs
+Offer `speck-review code` first: it checks the diff against the design with
+fresh reviewers. Run `speck done <CHG-ID>`. It fails while anything is stale and then runs
 `speck check --strict`. When it passes and the tests are green, set the change's
 `status: done` and tick its tasks.

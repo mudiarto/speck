@@ -204,3 +204,27 @@ verify result.
 - GIVEN a loop that runs the agent twice
 - WHEN it finishes
 - THEN `.speck/loop.jsonl` holds two lines, each naming its work item
+
+### REQ-LOOP-012: Build only reviewed changes
+`status: draft` · `rev: 1` · `priority: should`
+
+WHERE `[loop] review` names review gates, speck SHALL offer a `review` work item
+for an open change, instead of its first task (gate `design`) or instead of
+closing it (gate `code`), until the change folder holds that gate's report
+(`review-<gate>.md`) with `verdict: passed`. The default is no gates, so
+existing repos keep today's behaviour.
+
+#### REQ-LOOP-012.1: Design not reviewed
+- GIVEN `[loop] review = ["design"]` and an open change with unchecked tasks and no `review-design.md`
+- WHEN the user runs `speck-next`
+- THEN the work item is `review` for that change at gate `design`
+
+#### REQ-LOOP-012.2: Design reviewed
+- GIVEN `[loop] review = ["design"]` and an open change whose `review-design.md` has `verdict: passed`
+- WHEN the user runs `speck-next`
+- THEN the work item is the change's first unblocked task
+
+#### REQ-LOOP-012.3: Code not reviewed
+- GIVEN `[loop] review = ["code"]` and an open change with every task ticked and no `review-code.md`
+- WHEN the user runs `speck-next`
+- THEN the work item is `review` for that change at gate `code`, not `close-change`
