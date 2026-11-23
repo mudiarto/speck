@@ -126,7 +126,7 @@ claude plugin install egm@egm
 ```
 
 `just install` prints a note when EGM is missing. Why EGM, and how to swap it
-for another reviewer later: [ADR-0008](speck/decisions/adr-0008-fresh-context-reviews-use-the-egm-plugin.md).
+for another reviewer later: [ADR-0011](speck/decisions/adr-0011-fresh-context-reviews-use-the-egm-plugin.md).
 
 ### Claude Code
 

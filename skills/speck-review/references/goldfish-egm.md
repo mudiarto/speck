@@ -3,7 +3,7 @@
 This file is the only place where speck-review knows about the
 Elephant-Goldfish Model (EGM) plugin. To use another reviewer backend, replace
 this file and step 0 of `SKILL.md`; the gates and their checklists stay
-(ADR-0008).
+(ADR-0011).
 
 Sources: [EGM repository](https://github.com/google/elephant-goldfish-model),
 [Claude Code integration](https://github.com/google/elephant-goldfish-model/blob/main/docs/claude.md).

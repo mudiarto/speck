@@ -58,7 +58,7 @@ before any other work:
 
 Only this skill depends on EGM. Everything EGM-specific is in
 [goldfish-egm.md](references/goldfish-egm.md), so a different reviewer backend
-can replace it later without touching the gates (ADR-0008).
+can replace it later without touching the gates (ADR-0011).
 
 ## 1. Gather the target
 

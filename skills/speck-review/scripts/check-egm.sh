@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Check that the Elephant-Goldfish Model (EGM) plugin is installed and enabled
 # in Claude Code. speck-review needs it for its fresh-context reviewers
-# (ADR-0008); no other speck skill does.
+# (ADR-0011); no other speck skill does.
 #
 # EXIT CODES
 #   0  egm@egm is installed and enabled

@@ -69,7 +69,7 @@ install-skills $agent="claude" $dry_run="false":
             echo "linked $target/$name"
         done
     done
-    # WHY a note, not a failure: only speck-review needs EGM (ADR-0008), and the
+    # WHY a note, not a failure: only speck-review needs EGM (ADR-0011), and the
     # other skills must install and work without it. Skipped on --dry-run because
     # running `claude` creates ~/.claude, and a dry run changes nothing.
     if [[ $dry_run != true && ( $agent == claude || $agent == all ) ]]; then

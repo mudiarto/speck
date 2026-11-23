@@ -4,7 +4,7 @@ status: done          # draft | approved | in-progress | done | dropped
 adds: []
 modifies: []
 removes: []
-decisions: [ADR-0008]
+decisions: [ADR-0011]
 ---
 # speck-review skill
 
@@ -21,7 +21,7 @@ and does the code meet the design.
 - New skill **speck-review** with three gates, `spec`, `design` and `code`, each
   with its own checklist. It runs speck's deterministic checks first, then a
   fresh-context ("goldfish") review with the reviewer subagents of the
-  Elephant-Goldfish Model (EGM) plugin (ADR-0008).
+  Elephant-Goldfish Model (EGM) plugin (ADR-0011).
 - Findings come back as questions for the user with options and a
   recommendation, written to `review-<gate>.md` in the change folder. The skill
   never edits the spec, design or code itself.

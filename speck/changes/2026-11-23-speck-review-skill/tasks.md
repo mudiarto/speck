@@ -3,7 +3,7 @@
 This change adds a skill and documents; no Python code changes.
 
 ## Decisions
-- [x] ADR-0008: fresh-context reviews use the EGM plugin, required by speck-review only
+- [x] ADR-0011: fresh-context reviews use the EGM plugin, required by speck-review only
 
 ## Skill
 - [x] `skills/speck-review/SKILL.md`: step 0 EGM check, bundle, deterministic checks, goldfish review, findings as questions
