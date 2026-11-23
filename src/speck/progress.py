@@ -38,7 +38,9 @@ DONE = "done"
 
 _OPEN_DECISION_STATUSES = frozenset({"open", "proposed"})
 _CLOSED_CHANGE_STATUSES = frozenset({"done", "dropped"})
-_DRAFTABLE_KINDS = (Kind.REQUIREMENT, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+# WHY scenarios too: an agent proposes a missing case for an active requirement
+# as a draft scenario (ADR-0007).
+_DRAFTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
 _MARKER_TEXT = "[NEEDS CLARIFICATION"
 # WHY front matter: speck may change metadata but never the body text the user
 # and agents wrote (QUAL-003), so a stuck task is listed in its change's header.
@@ -264,7 +266,9 @@ def task_is_blocked(task: Task, held_ids: set[str], stuck: list[str]) -> bool:
     """
     if task.has_marker or task.text in stuck:
         return True
-    return any(_owner_id(item_id) in held_ids for item_id in task.item_ids)
+    # WHY both: a draft scenario holds only tasks that name it, while a blocked
+    # requirement holds tasks that name any of its scenarios.
+    return any(item_id in held_ids or _owner_id(item_id) in held_ids for item_id in task.item_ids)
 
 
 # =============================================================================

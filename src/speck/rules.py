@@ -3,7 +3,7 @@
 Logic layer. One function per rule, registered in RULES, so adding a rule is one
 function plus one line (DES-rules).
 
-implements: DES-rules, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@1, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@1, REQ-CHECK-010@1
+implements: DES-rules, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ def undesigned_requirements(repo: Repo) -> Iterator[Finding]:
 
 
 def unverified_scenarios(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-006@1"""
+    """implements: REQ-CHECK-006@2"""
     test_files = set(repo.test_files)
     verified_ids = {
         link.target_id for link in repo.links if link.relation == VERIFIES and link.source.path in test_files
@@ -120,6 +120,10 @@ def unverified_scenarios(repo: Repo) -> Iterator[Finding]:
         if link.relation == "covers" and link.source_id in verified_ids:
             verified_ids.add(link.target_id)
     for scenario in repo.items_of(Kind.SCENARIO):
+        # WHY skip drafts: a draft scenario is a proposal the user has not
+        # accepted yet, so nothing is owed for it (REQ-CHECK-006).
+        if scenario.status == "draft":
+            continue
         if _is_active(repo.item(scenario.parent_id or "")) and scenario.id not in verified_ids:
             yield Finding(
                 "not-verified",
@@ -172,7 +176,7 @@ def stale_pins(repo: Repo) -> Iterator[Finding]:
 
 
 def open_items(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-009@1"""
+    """implements: REQ-CHECK-009@2"""
     for marker in repo.markers:
         yield Finding(marker.kind, Level.INFO, marker.text, marker.source)
     for decision in repo.items_of(Kind.DECISION):
@@ -180,6 +184,8 @@ def open_items(repo: Repo) -> Iterator[Finding]:
             yield Finding(
                 "open-decision", Level.INFO, f"{decision.id} is open: {decision.title}", decision.source, decision.id
             )
+    # WHY only "none": `covers: test-only` is a deliberate test of an
+    # implementation detail, not a gap in the spec (REQ-CHECK-009).
     for test_case in repo.items_of(Kind.TEST_CASE):
         if test_case.fields.get("covers", "").lower() == "none":
             yield Finding(

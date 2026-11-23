@@ -56,7 +56,7 @@ whose status is `open` or `proposed`, and each item whose section holds a
 `status: active` · `rev: 1` · `priority: must`
 
 WHEN the user runs `speck-questions`, speck SHALL list every draft requirement,
-quality, goal and convention, every decision with status `open` or `proposed`,
+scenario, quality, goal and convention, every decision with status `open` or `proposed`,
 every `NEEDS CLARIFICATION` marker, every stuck task of an open change and every
 test case with `covers: none`, each with its location and the IDs it blocks.
 
@@ -69,14 +69,20 @@ test case with `covers: none`, each with its location and the IDs it blocks.
 `status: active` · `rev: 1` · `priority: must`
 
 WHEN the user runs `speck-accept <ID>...`, speck SHALL change each named draft's
-status line from `status: draft` to `status: active` and change nothing else;
-IF any named ID is not a draft defined by a heading, THEN speck SHALL change no
-file and exit 1.
+status line from `status: draft` to `status: active`, and for an accepted scenario
+of an active requirement raise that requirement's `rev` by one, and change nothing
+else; IF any named ID is not a draft defined by a heading, THEN speck SHALL change
+no file and exit 1.
 
 #### REQ-LOOP-004.1: Draft becomes active
 - GIVEN `REQ-TASK-008` with `status: draft`
 - WHEN the user runs `speck-accept REQ-TASK-008`
 - THEN its status line reads `status: active` and the rest of the file is unchanged
+
+#### REQ-LOOP-004.3: Draft scenario refines its requirement
+- GIVEN `REQ-TASK-007` at `rev: 4` with a draft scenario `REQ-TASK-007.3`
+- WHEN the user runs `speck-accept REQ-TASK-007.3`
+- THEN `REQ-TASK-007.3` is active and `REQ-TASK-007` is at `rev: 5`
 
 #### REQ-LOOP-004.2: Not a draft
 - GIVEN a draft `REQ-TASK-008` and an active `REQ-TASK-001`

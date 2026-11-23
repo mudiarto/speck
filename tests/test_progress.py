@@ -158,6 +158,14 @@ def test_task_naming_a_draft_waits(make_repo):
     assert work_for(root).kind == WAITING
 
 
+def test_draft_scenario_holds_only_tasks_that_name_it(make_repo):
+    spec = TASK_SPEC + "\n#### REQ-TASK-007.3: Holidays\n`status: draft`\n- GIVEN a holiday\n"
+    tasks = "- [ ] holidays (REQ-TASK-007.3)\n- [ ] weekdays (REQ-TASK-007.2)\n"
+    root = make_repo(built_repo(**{"speck/specs/tasks.md": spec}, **change(tasks)))
+    work = work_for(root)
+    assert work.kind == TASK and work.item_ids == ("REQ-TASK-007.2",)
+
+
 def test_tasks_inside_code_fences_are_examples(make_repo):
     tasks = "```markdown\n- [ ] example (REQ-TASK-001)\n```\n- [x] real\n"
     root = make_repo(built_repo(**change(tasks)))

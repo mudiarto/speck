@@ -83,6 +83,16 @@ def test_accept_turns_draft_active(make_repo, capsys):
     assert load(root).item("REQ-TASK-008").status == "active"
 
 
+def test_accepting_draft_scenario_raises_requirement_rev(make_repo, capsys):
+    # verifies: REQ-LOOP-004.3@1
+    spec = TASK_SPEC + "\n#### REQ-TASK-007.3: Holidays\n`status: draft`\n- GIVEN a holiday\n"
+    root = make_repo({"speck/specs/tasks.md": spec})
+    assert run_app(accept.app, ["REQ-TASK-007.3", "--root", str(root)]) == EXIT_OK
+    repo = load(root)
+    assert repo.item("REQ-TASK-007.3").status == "active" and repo.item("REQ-TASK-007").rev == 5
+    assert repo.item("REQ-TASK-001").rev == 1
+
+
 def test_accept_refuses_non_drafts_and_changes_nothing(make_repo, capsys):
     # verifies: REQ-LOOP-004.2@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})

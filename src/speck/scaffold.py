@@ -257,7 +257,8 @@ def plan_impact_tasks(tasks_path: str, entries: list[ImpactEntry], today: date) 
 
 _DRAFT_STATUS = "`status: draft`"
 _ACTIVE_STATUS = "`status: active`"
-_ACCEPTABLE_KINDS = (Kind.REQUIREMENT, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+_ACCEPTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+_REV_PAIR = re.compile(r"`rev:\s*(\d+)`")
 
 
 def _status_line_index(lines: list[str], heading_line: int) -> int | None:
@@ -269,8 +270,35 @@ def _status_line_index(lines: list[str], heading_line: int) -> int | None:
     return None
 
 
+def _first_line_index(lines: list[str], heading_line: int) -> int | None:
+    """0-based index of the first non-empty line after a heading, if it is a status line."""
+    for index in range(heading_line, len(lines)):
+        if lines[index].strip():
+            return index if lines[index].lstrip().startswith("`") else None
+    return None
+
+
+def _raise_rev(lines: list[str], heading_line: int) -> bool:
+    """Add one to the ``rev`` in the status line under a heading; False if there is no status line."""
+    index = _first_line_index(lines, heading_line)
+    if index is None:
+        return False
+    line = lines[index]
+    match = _REV_PAIR.search(line)
+    if match:
+        lines[index] = f"{line[: match.start()]}`rev: {int(match.group(1)) + 1}`{line[match.end() :]}"
+    else:
+        # WHY 2: a status line without rev means rev 1 (REQ-PARSE-002.2).
+        ending = "\n" if line.endswith("\n") else ""
+        lines[index] = f"{line.rstrip()} · `rev: 2`{ending}"
+    return True
+
+
 def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[list[PlannedWrite], list[str]]:
     """Turn named drafts into active items by rewriting one status line each.
+
+    An accepted scenario of an active requirement refines that promise, so the
+    requirement's ``rev`` goes up by one and older pins become stale (ADR-0003).
 
     implements: REQ-LOOP-004@1, QUAL-003@2
 
@@ -286,7 +314,9 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
             refusals.append(f"{item_id}: no such item")
             continue
         if item.kind not in _ACCEPTABLE_KINDS:
-            refusals.append(f"{item_id}: only requirements, qualities, goals and conventions can be accepted")
+            refusals.append(
+                f"{item_id}: only requirements, scenarios, qualities, goals and conventions can be accepted"
+            )
             continue
         if item.status != "draft":
             refusals.append(f"{item_id}: status is {item.status}, not draft")
@@ -299,10 +329,27 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
             continue
         lines[index] = lines[index].replace(_DRAFT_STATUS, _ACTIVE_STATUS, 1)
         accepted_in.setdefault(path, []).append(item_id)
+    refined_ids = sorted(
+        {
+            item.parent_id
+            for item_id in item_ids
+            if (item := repo.item(item_id)) is not None and item.kind is Kind.SCENARIO and item.parent_id
+        }
+    )
+    for requirement_id in refined_ids:
+        requirement = repo.item(requirement_id)
+        if requirement is None or requirement.status != "active":
+            continue  # WHY: a draft requirement has made no promise yet, so there is nothing to revise
+        path = requirement.source.path
+        lines = edited.setdefault(path, read_text(path).splitlines(keepends=True))
+        if not _raise_rev(lines, requirement.source.line):
+            refusals.append(f"{requirement_id}: no status line to raise its rev")
+            continue
+        accepted_in.setdefault(path, [])
     if refusals:
         return [], refusals
     writes = [
-        PlannedWrite(path, UPDATE, "".join(edited[path]), ", ".join(item_ids_in_file))
+        PlannedWrite(path, UPDATE, "".join(edited[path]), ", ".join(item_ids_in_file) or None)
         for path, item_ids_in_file in accepted_in.items()
     ]
     return writes, []

@@ -61,7 +61,10 @@ def accept_command(
     for write in done:
         action = f"would {write.action}" if dry_run else write.action
         output.result(
-            f"{action} {write.path} {write.item_id}", action=write.action, path=write.path, item_ids=write.item_id
+            f"{action} {write.path} {write.item_id or ''}".rstrip(),
+            action=write.action,
+            path=write.path,
+            item_ids=write.item_id,
         )
     return EXIT_OK
 

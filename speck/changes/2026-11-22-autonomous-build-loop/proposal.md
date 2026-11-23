@@ -2,7 +2,7 @@
 id: CHG-2026-11-22-autonomous-build-loop
 status: done
 adds: [REQ-LOOP-001, REQ-LOOP-002, REQ-LOOP-003, REQ-LOOP-004, REQ-LOOP-005, REQ-LOOP-006, REQ-LOOP-007, REQ-LOOP-008, REQ-LOOP-009, REQ-LOOP-010, REQ-LOOP-011, GOAL-005]
-modifies: [QUAL-003]
+modifies: [QUAL-003, REQ-PARSE-002, REQ-CHECK-006, REQ-CHECK-009]
 removes: []
 decisions: [ADR-0006, ADR-0007]
 ---
@@ -27,9 +27,13 @@ build the spec unattended and stop only for decisions that are theirs
 - New skill `speck-loop` (one iteration); `speck-change` and `speck-design`
   follow the approval policy instead of always waiting.
 
-- QUAL-003 (rev 2): `speck accept` and the loop may change metadata (a status line
-  or front matter), never other text
-  in place, which "append only" did not allow.
+- QUAL-003 (rev 2): besides appending, a command may make a deterministic edit its
+  help names (a status, revision or checkbox, or front matter), never free text.
+
+- Proposals while building: a scenario can be a `draft` on an active
+  requirement; accepting it raises the requirement's `rev`. `covers: test-only`
+  marks a test of an implementation detail, which is not a question.
+- REQ-PARSE-002.3 turns TP-0001.3's spec gap into a promise.
 
 ## Out of scope
 

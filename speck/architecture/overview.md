@@ -20,9 +20,9 @@ Every command SHALL exit 0 on success, 1 on a runtime failure or failed check, a
 `status: active` · `rev: 2`
 
 Every command that writes files SHALL support `--dry-run` and SHALL NOT overwrite
-an existing file, except to append to a file it owns or to change metadata (front
-matter or a status line). It SHALL NOT change any other text that people or
-agents wrote.
+an existing file, except for a deterministic edit that the command's help names,
+such as appending to a file it owns, changing a status, revision or checkbox, or
+adding to front matter. It SHALL NOT rewrite free text that people or agents wrote.
 
 ### QUAL-004: Cheap enough to run on every commit
 `status: active` · `rev: 1`

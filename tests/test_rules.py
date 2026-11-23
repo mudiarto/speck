@@ -50,10 +50,18 @@ def test_undesigned_requirement_is_a_warning(make_repo):
 
 
 def test_untested_scenario_is_a_warning(make_repo):
-    # verifies: REQ-CHECK-006.1@1
+    # verifies: REQ-CHECK-006.1@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "tests/test_t.py": f"# {VERIFIES}: REQ-TASK-007.1@4\n"})
     unverified = {finding.item_id for finding in rules_of(check(load(root)), "not-verified")}
     assert "REQ-TASK-007.2" in unverified and "REQ-TASK-007.1" not in unverified
+
+
+def test_draft_scenario_is_not_owed_a_test(make_repo):
+    # verifies: REQ-CHECK-006.2@2
+    spec = TASK_SPEC + "\n#### REQ-TASK-007.3: Holidays\n`status: draft`\n- GIVEN a holiday\n"
+    root = make_repo({"speck/specs/tasks.md": spec})
+    unverified = {finding.item_id for finding in rules_of(check(load(root)), "not-verified")}
+    assert "REQ-TASK-007.3" not in unverified and "REQ-TASK-007.2" in unverified
 
 
 def test_accepted_decision_needs_confirmation(make_repo):
@@ -78,11 +86,22 @@ def test_scenario_pin_uses_requirement_revision(make_repo):
 
 
 def test_clarification_marker_is_info(make_repo):
-    # verifies: REQ-CHECK-009.1@1
+    # verifies: REQ-CHECK-009.1@2
     spec = TASK_SPEC + "\n[NEEDS CLARIFICATION: does lateness shift the series?]\n"
     findings = check(load(make_repo({"speck/specs/tasks.md": spec})))
     markers = rules_of(findings, "needs-clarification")
     assert len(markers) == 1 and markers[0].level is Level.INFO
+
+
+def test_test_only_case_is_not_a_spec_gap(make_repo):
+    # verifies: REQ-CHECK-009.2@2
+    plan = (
+        "---\nid: TP-0001\nstatus: active\n---\n# Plan\n\n"
+        "## TP-0001.1: Gap\n- covers: none\n- GIVEN x\n\n"
+        "## TP-0001.2: Detail\n- covers: test-only\n- GIVEN y\n"
+    )
+    gaps = rules_of(check(load(make_repo({"speck/tests/tp-0001-plan.md": plan}))), "spec-gap")
+    assert [finding.item_id for finding in gaps] == ["TP-0001.1"]
 
 
 def test_untraced_module_is_a_warning(make_repo):

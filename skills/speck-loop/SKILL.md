@@ -48,11 +48,13 @@ The prompt names it (`approve`, from `speck.toml`). Under `promises`, the defaul
 Under `all-spec-changes`, also leave every spec edit as a proposal: designs and
 tasks stay in the change folder, and the user approves them before code.
 
-## 4. When you hit a question
+## 4. When you hit a question or a gap
 
-Do not guess and do not stop the loop. Record the question where it belongs (a
-marker in the section it concerns, or an open ADR with `affects`), so it blocks
-only that work. If your current task cannot go on without the answer, leave it
+Do not guess and do not stop the loop. Record it as a proposal, following
+"Proposing a gap" in `speck-change`: a draft scenario, a draft requirement, an
+open ADR with `affects`, or a marker in the section it concerns. Each blocks only
+the work that names it. A test of an implementation detail needs no proposal:
+give its test case `covers: test-only`. If your current task cannot go on without the answer, leave it
 unticked: `speck next` will skip it while the question is open. Then finish
 anything else in your item that does not depend on it.
 

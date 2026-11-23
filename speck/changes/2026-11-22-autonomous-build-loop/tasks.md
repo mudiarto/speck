@@ -22,3 +22,30 @@ Work top to bottom: data, then logic, then interface. Tag every module with
 
 ## Tests
 - [x] One test per scenario of REQ-LOOP-001 to REQ-LOOP-011
+
+## Proposals while building (2026-11-23)
+- [x] Draft scenarios are not `not-verified` (REQ-CHECK-006) and are questions (REQ-LOOP-003)
+- [x] `covers: test-only` is not a spec gap (REQ-CHECK-009)
+- [x] `speck accept` of a draft scenario raises its requirement's rev (REQ-LOOP-004)
+- [x] Tasks naming a draft scenario wait; its requirement's other tasks go on (REQ-LOOP-005)
+- [x] Skills: speck-loop and speck-change say how to propose a gap found while building
+
+## Impact (2026-11-23)
+
+Re-check each file, update it, then move its pin to the current revision.
+
+- [x] [design] `speck/architecture/components/parser.md:4` satisfies REQ-PARSE-002@1 -> @2 (stale-pin)
+- [x] [design] `speck/architecture/components/rules.md:4` satisfies REQ-CHECK-006@1 -> @2 (stale-pin)
+- [x] [design] `speck/architecture/components/rules.md:4` satisfies REQ-CHECK-009@1 -> @2 (stale-pin)
+- [x] [design] `speck/architecture/domain-model.md:4` satisfies REQ-PARSE-002@1 -> @2 (stale-pin)
+- [x] [data] `src/speck/parse.py:6` implements REQ-PARSE-002@1 -> @2 (stale-pin)
+- [x] [data] `src/speck/parse.py:252` implements REQ-PARSE-002@1 -> @2 (stale-pin)
+- [x] [data] `src/speck/parse.py:302` implements REQ-PARSE-002@1 -> @2 (stale-pin)
+- [x] [logic] `src/speck/rules.py:6` implements REQ-CHECK-006@1 -> @2 (stale-pin)
+- [x] [logic] `src/speck/rules.py:6` implements REQ-CHECK-009@1 -> @2 (stale-pin)
+- [x] [logic] `src/speck/rules.py:113` implements REQ-CHECK-006@1 -> @2 (stale-pin)
+- [x] [logic] `src/speck/rules.py:175` implements REQ-CHECK-009@1 -> @2 (stale-pin)
+- [x] [test] `tests/test_parse.py:47` verifies REQ-PARSE-002.1@1 -> @2 (stale-pin)
+- [x] [test] `tests/test_parse.py:53` verifies REQ-PARSE-002.2@1 -> @2 (stale-pin)
+- [x] [test] `tests/test_rules.py:53` verifies REQ-CHECK-006.1@1 -> @2 (stale-pin)
+- [x] [test] `tests/test_rules.py:81` verifies REQ-CHECK-009.1@1 -> @2 (stale-pin)

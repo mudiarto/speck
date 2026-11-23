@@ -44,15 +44,21 @@ def test_commented_out_requirement_is_ignored():
 
 
 def test_status_line_sets_status_and_rev():
-    # verifies: REQ-PARSE-002.1@1
+    # verifies: REQ-PARSE-002.1@2
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n`status: active` · `rev: 3`\n")
     assert (parsed.items[0].status, parsed.items[0].rev) == ("active", 3)
 
 
 def test_defaults_without_status_line():
-    # verifies: REQ-PARSE-002.2@1
+    # verifies: REQ-PARSE-002.2@2
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n\nThe system SHALL do X.\n")
     assert (parsed.items[0].status, parsed.items[0].rev) == ("active", 1)
+
+
+def test_draft_scenario_has_draft_status():
+    # verifies: REQ-PARSE-002.4@2
+    parsed = parse_markdown("s.md", "### REQ-A-001: X\n\n#### REQ-A-001.1: Case\n`status: draft`\n- GIVEN a\n")
+    assert [(item.id, item.status) for item in parsed.items] == [("REQ-A-001", "active"), ("REQ-A-001.1", "draft")]
 
 
 def test_front_matter_defines_design_with_pinned_link(make_repo):

@@ -67,15 +67,20 @@ THEN speck SHALL report a warning.
 - THEN a warning `not-designed` is reported and the exit code stays 0
 
 ### REQ-CHECK-006: Scenarios are verified
-`status: active` · `rev: 1` · `priority: should`
+`status: active` · `rev: 2` · `priority: should`
 
-IF an active requirement's scenario is not named by any `verifies` tag in a test
-file, THEN speck SHALL report a warning.
+IF an active requirement's scenario that is not a draft is not named by any
+`verifies` tag in a test file, THEN speck SHALL report a warning.
 
 #### REQ-CHECK-006.1: Untested scenario
 - GIVEN scenario `REQ-TASK-007.2` and no test tagged with it
 - WHEN the user runs `speck-check`
 - THEN a warning `not-verified` is reported
+
+#### REQ-CHECK-006.2: Draft scenario
+- GIVEN scenario `REQ-TASK-007.3` with `status: draft` and no test tagged with it
+- WHEN the user runs `speck-check`
+- THEN no `not-verified` warning names it
 
 ### REQ-CHECK-007: Complete decisions
 `status: active` · `rev: 1` · `priority: must`
@@ -106,15 +111,22 @@ speck SHALL report an error naming the link and both revisions.
 - THEN an error `stale-pin` is reported
 
 ### REQ-CHECK-009: Open items
-`status: active` · `rev: 1` · `priority: should`
+`status: active` · `rev: 2` · `priority: should`
 
 WHEN the docs contain `[NEEDS CLARIFICATION: ...]` markers, ADRs with status
-`open`, or test cases with `covers: none`, speck SHALL list each as info.
+`open`, or test cases with `covers: none`, speck SHALL list each as info. A test
+case with `covers: test-only` checks an implementation detail on purpose and
+SHALL NOT be listed.
 
 #### REQ-CHECK-009.1: Clarification marker
 - GIVEN a spec line `[NEEDS CLARIFICATION: does lateness shift the series?]`
 - WHEN the user runs `speck-check`
 - THEN an info `needs-clarification` is listed and the exit code stays 0
+
+#### REQ-CHECK-009.2: Test-only case
+- GIVEN test cases `TP-0001.1` with `covers: none` and `TP-0001.2` with `covers: test-only`
+- WHEN the user runs `speck-check`
+- THEN a `spec-gap` info names `TP-0001.1` and none names `TP-0001.2`
 
 ### REQ-CHECK-010: Untraced code
 `status: active` · `rev: 1` · `priority: should`
