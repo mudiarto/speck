@@ -1,6 +1,6 @@
 ---
 name: speck-loop
-description: Do one work item of a speck build loop unattended — pick it with speck next (or take it from the prompt), do it with the right speck skill, verify, commit, and record any question for the user instead of waiting. Use when a prompt says "Use the speck-loop skill", when speck-loop runs you, or when the user asks you to build the spec autonomously or "keep going until it needs me".
+description: Run a speck build loop — one unattended pass (pick a work item with speck next, do it, verify, commit, record questions instead of waiting) or, in drive mode, orchestrate passes in the user's session with subagents and ask them the questions when it blocks. Use when a prompt says "Use the speck-loop skill", when speck-loop runs you, or when the user asks to build the spec, drive the loop, or "keep going until it needs me".
 ---
 
 # speck-loop
@@ -74,3 +74,29 @@ user", record a question instead (step 4) and leave the task unticked.
 4. Stop. Say in two or three lines what you did and which questions you recorded.
 
 Never push, merge, publish or delete branches: the user does that after review.
+
+## Drive mode (the user is in the session)
+
+When the user asks you to drive the loop in their session (often followed from a
+phone through Claude Code Remote Control), you orchestrate and subagents do the
+passes. The rules above still apply to every pass.
+
+1. Run `speck next`. On `blocked` or `done`, go to step 5 or 6.
+2. Get the pass prompt with `speck loop --dry-run` (it prints the exact prompt
+   `speck loop` would send) and give it to a fresh subagent. Keep only its short
+   report, so your own context stays small.
+3. Run the `[loop] verify` commands yourself. On a failure, add "Verify failed:
+   `<command>`" and the end of its output to the next pass's prompt.
+4. Count passes per work item. After `[loop] max_attempts`, add the task's text
+   to `stuck:` in its change's front matter and go on.
+5. **Blocked:** run `speck questions`. Put them to the user one at a time, most
+   blocking first, each with the options and your recommendation. Record each
+   answer where it belongs: `speck accept <ID>` for a draft; the Decision,
+   Consequences and Confirmation sections plus `status: accepted` for an ADR; the
+   answer written into the spec in place of a `NEEDS CLARIFICATION` marker; a
+   deleted `stuck:` entry to retry a task. Then go back to step 1.
+6. **Done:** run verify once more and `speck status`, and tell the user the result.
+
+Report progress in one line per pass. Stop when the user says so; everything is
+in files and git, so `speck loop` or a new drive session picks up where you left off.
+

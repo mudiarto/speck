@@ -28,6 +28,10 @@ live?
 - B. One long agent session kept going by a Claude Code `Stop` hook that returns
   `decision: "block"` while `speck-next` reports work.
 - C. Claude Code's `/loop`, which re-runs a prompt on an interval.
+- D. An attended "drive" session: the user's own Claude Code session runs the
+  same steps as A, giving each work item to a fresh subagent, and asks the user
+  the questions when the loop blocks. Remote Control lets the user follow it
+  from a phone.
 
 ## Decision
 
@@ -36,6 +40,11 @@ step small and independent, so a wrong idea does not carry into later work, and
 the runner (not the agent) decides when verify has passed. B's context grows and
 gets compacted over a long run. C suits polling, not "work until done". A `Stop`
 hook can still be added later as an extra guard inside one iteration.
+
+Update 2026-11-23: D is added for attended runs (the `speck-loop` skill's drive
+mode). It keeps A's fresh context per item through subagents, and the user can
+answer questions as soon as the loop blocks. A stays for unattended runs. Both
+use the same `speck next`, `speck questions` and verify commands.
 
 ## Consequences
 

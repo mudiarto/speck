@@ -212,6 +212,12 @@ speck accept REQ-TASK-008   # agree to a draft; answer an ADR by writing its Dec
 speck loop                  # resume
 ```
 
+To run it attended instead, open a normal `claude` session and ask it to "drive
+the speck loop". It runs the same steps, gives each work item to a fresh
+subagent, and asks you the questions when it blocks. Turn on
+[Remote Control](https://code.claude.com/docs/en/remote-control) to follow it
+from your phone or tablet.
+
 The rules the agent follows:
 
 - It builds only `active` requirements. New or changed promises become `draft`
