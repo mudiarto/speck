@@ -187,8 +187,8 @@ before finishing.
 | `speck matrix [--gaps]` | Requirements against designs, tests and code |
 | `speck impact CHG-... [--write]` | Files a change makes stale, ordered data → logic → interface → tests |
 | `speck done CHG-...` | Fails until nothing is stale and the strict check passes |
-| `speck status` | Active requirements per state (blocked, stale, not designed, not built, not verified, verified), questions, open changes, complete or not |
-| `speck questions` | Your inbox: drafts, open ADRs, `NEEDS CLARIFICATION` markers, stuck tasks and spec gaps, each with what it blocks |
+| `speck status` | Active requirements per state (blocked, stale, not designed, not built, not verified, verified), inbox items, open changes, complete or not |
+| `speck inbox` | What waits on you: drafts, open ADRs, `NEEDS CLARIFICATION` markers, stuck tasks and spec gaps, each with what it blocks |
 | `speck accept ID...` | Turn drafts into active items |
 | `speck next` | The next work item: `task`, `close-change`, `start-change`, `blocked` or `done` |
 | `speck loop [--dry-run]` | Run the agent once per work item until done or blocked |
@@ -207,7 +207,7 @@ questions. The agent follows the `speck-loop` skill (ADR-0006, ADR-0007).
 speck status                # how far along
 speck loop --dry-run        # the next work item and the agent command
 speck loop                  # run until done (exit 0) or blocked (exit 1)
-speck questions             # what it stopped on
+speck inbox                 # what waits on you
 speck accept REQ-TASK-008   # agree to a draft; answer an ADR by writing its Decision
 speck loop                  # resume
 ```

@@ -91,7 +91,7 @@ passes. The rules above still apply to every pass.
    `<command>`" and the end of its output to the next pass's prompt.
 4. Count passes per work item. After `[loop] max_attempts`, add the task's text
    to `stuck:` in its change's front matter and go on.
-5. **Blocked:** run `speck questions`. Put them to the user one at a time, most
+5. **Blocked:** run `speck inbox`. Put them to the user one at a time, most
    blocking first, each with the options and your recommendation. Record each
    answer where it belongs: `speck accept <ID>` for a draft; the Decision,
    Consequences and Confirmation sections plus `status: accepted` for an ADR; the

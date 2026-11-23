@@ -1,11 +1,11 @@
-"""Summarize progress: active requirements per state, questions, open changes.
+"""Summarize progress: active requirements per state, inbox items, open changes.
 
 EXAMPLES
     speck-status
     speck-status --json
 
 IO CONTRACT
-    stdout  one line per state, then questions, open changes and complete: yes|no;
+    stdout  one line per state, then inbox, open changes and complete: yes|no;
             or one JSON object with --json.
     stderr  errors.
 
@@ -30,7 +30,7 @@ def status_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> 
     result = summary(workspace.repo, workspace.read_text)
     lines = [f"{state:<13} {count}" for state, count in result.states.items()]
     lines += [
-        f"{'questions':<13} {result.question_count}",
+        f"{'inbox':<13} {result.question_count}",
         f"{'open changes':<13} {result.open_change_count}",
         f"complete: {'yes' if result.complete else 'no'}",
     ]

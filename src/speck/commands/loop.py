@@ -4,7 +4,7 @@ Each pass asks speck-next for the work item, runs the agent from `[loop] agent`
 in speck.toml with a prompt naming the item and the approval policy, then runs
 the `[loop] verify` commands. A failed verify goes into the next prompt. A task
 that fails `max_attempts` times is listed under `stuck:` in its change's front
-matter. Run it again to resume; answer questions first with speck-questions and speck-accept.
+matter. Run it again to resume; answer what is in speck-inbox first (speck-accept for drafts).
 
 EXAMPLES
     speck-loop                       run until done or blocked
@@ -12,14 +12,14 @@ EXAMPLES
     speck-loop --max-iterations 5    stop after five agent runs
 
 IO CONTRACT
-    stdout  the outcome: done, blocked, stuck or limit, then the open questions
+    stdout  the outcome: done, blocked, stuck or limit, then the inbox
             when blocked; JSON Lines with --json.
     stderr  progress, and the agent's own output.
     files   appends .speck/loop.jsonl; the agent edits and commits the repo.
 
 EXIT CODES
     0  done: no work left and every verify command passed
-    1  stopped: blocked on questions, stuck, or the iteration limit
+    1  stopped: blocked on the inbox, stuck, or the iteration limit
     2  usage error
 """
 # implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, DES-loop, DES-cli
@@ -48,7 +48,7 @@ from speck.cli import (
 )
 from speck.config import INDEX_DIR
 from speck.loop import OUTCOME_BLOCKED, OUTCOME_DONE, LoopPorts, VerifyFailure, agent_prompt, run_loop, tail
-from speck.progress import DONE, WAITING, Task, WorkItem, next_work, questions
+from speck.progress import DONE, WAITING, Task, WorkItem, inbox, next_work
 from speck.scaffold import apply_writes, plan_mark_stuck
 
 app = make_app("speck-loop", __doc__)
@@ -136,8 +136,8 @@ def loop_command(
     )
     if outcome.status == OUTCOME_BLOCKED:
         final = load_workspace(root)
-        for question in questions(final.repo, final.read_text):
-            output.result(f"  {question.kind:<13} {question.source}  {question.text}", question=question.text)
+        for entry in inbox(final.repo, final.read_text):
+            output.result(f"  {entry.kind:<13} {entry.source}  {entry.text}", inbox_item=entry.text)
     return EXIT_OK if outcome.status == OUTCOME_DONE else EXIT_FAILURE
 
 

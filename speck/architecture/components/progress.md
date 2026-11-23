@@ -20,11 +20,11 @@ commands print the results and the loop acts on them.
   its requirement).
 - `requirement_states(repo) -> dict[str, str]`: state of each active requirement
   (REQ-LOOP-001).
-- `questions(repo) -> list[Question]`: the user's inbox (REQ-LOOP-003).
+- `inbox(repo, read_text) -> list[InboxItem]`: what waits on the user (REQ-LOOP-003).
 - `read_tasks(change, text) -> list[Task]`: `- [ ]` and `- [x]` lines outside code
   fences, with the IDs each names.
 - `next_work(repo, read_text) -> WorkItem` (REQ-LOOP-005).
-- `summary(repo, read_text) -> Summary`: counts per state, questions, open changes,
+- `summary(repo, read_text) -> Summary`: counts per state, inbox items, open changes,
   `complete` (REQ-LOOP-006).
 
 ## Data model

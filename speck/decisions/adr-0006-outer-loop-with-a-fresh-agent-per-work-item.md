@@ -44,7 +44,7 @@ hook can still be added later as an extra guard inside one iteration.
 Update 2026-11-23: D is added for attended runs (the `speck-loop` skill's drive
 mode). It keeps A's fresh context per item through subagents, and the user can
 answer questions as soon as the loop blocks. A stays for unattended runs. Both
-use the same `speck next`, `speck questions` and verify commands.
+use the same `speck next`, `speck inbox` and verify commands.
 
 ## Consequences
 

@@ -1,4 +1,4 @@
-"""Tests for requirement states, questions, tasks and the next work item.
+"""Tests for requirement states, the inbox, tasks and the next work item.
 
 implements: DES-progress
 """
@@ -16,8 +16,8 @@ from speck.progress import (
     TASK,
     VERIFIED,
     WAITING,
+    inbox,
     next_work,
-    questions,
     requirement_states,
     summary,
 )
@@ -113,7 +113,7 @@ def test_questions_list_drafts_and_open_decisions(make_repo):
             }
         )
     )
-    found = {question.item_id: question for question in questions(load(root), lambda path: (root / path).read_text())}
+    found = {question.item_id: question for question in inbox(load(root), lambda path: (root / path).read_text())}
     assert found["REQ-TASK-008"].kind == "draft"
     assert found["ADR-0002"].blocks == ("REQ-TASK-007",)
 

@@ -16,7 +16,7 @@ Work top to bottom: data, then logic, then interface. Tag every module with
 - [x] `loop.py`: one loop over injected runners, prompt, attempts, journal records (REQ-LOOP-008, REQ-LOOP-009, REQ-LOOP-010, REQ-LOOP-011)
 
 ## Interface
-- [x] `speck-next`, `speck-questions`, `speck-accept`, `speck-status`, `speck-loop` and `bin/speck` recipes
+- [x] `speck-next`, `speck-inbox`, `speck-accept`, `speck-status`, `speck-loop` and `bin/speck` recipes
 - [x] Skills: new `speck-loop`; `speck-change`, `speck-design`, `speck-guide` follow the approval policy
 - [x] README: running the loop and agent permissions
 

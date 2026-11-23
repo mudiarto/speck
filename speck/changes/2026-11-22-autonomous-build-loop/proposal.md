@@ -20,7 +20,7 @@ build the spec unattended and stop only for decisions that are theirs
 - Each active requirement gets a derived state: blocked, stale, not designed,
   not built, not verified, or verified.
 - Open ADRs and `NEEDS CLARIFICATION` markers block only the items they touch.
-- New commands: `speck next` (the next work item), `speck questions` (the user's
+- New commands: `speck next` (the next work item), `speck inbox` (the user's
   inbox), `speck accept` (draft to active), `speck status` (how far along) and
   `speck loop` (runs the agent per work item, with verify gates).
 - `[loop]` settings in `speck.toml`.

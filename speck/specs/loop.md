@@ -52,17 +52,17 @@ whose status is `open` or `proposed`, and each item whose section holds a
 - WHEN speck derives requirement states
 - THEN `REQ-TASK-007` is `blocked`
 
-### REQ-LOOP-003: Question inbox
+### REQ-LOOP-003: The user's inbox
 `status: active` · `rev: 1` · `priority: must`
 
-WHEN the user runs `speck-questions`, speck SHALL list every draft requirement,
+WHEN the user runs `speck-inbox`, speck SHALL list every draft requirement,
 scenario, quality, goal and convention, every decision with status `open` or `proposed`,
 every `NEEDS CLARIFICATION` marker, every stuck task of an open change and every
 test case with `covers: none`, each with its location and the IDs it blocks.
 
 #### REQ-LOOP-003.1: Drafts and open decisions
 - GIVEN a draft `REQ-TASK-008` and an open `ADR-0002` that affects `REQ-TASK-007`
-- WHEN the user runs `speck-questions`
+- WHEN the user runs `speck-inbox`
 - THEN both are listed, and `ADR-0002` shows that it blocks `REQ-TASK-007`
 
 ### REQ-LOOP-004: Accept drafts

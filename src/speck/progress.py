@@ -1,4 +1,4 @@
-"""Progress of a spec: requirement states, questions, tasks and the next work item.
+"""Progress of a spec: requirement states, the user's inbox, tasks and the next work item.
 
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-progress).
@@ -64,8 +64,8 @@ def _owner_id(item_id: str) -> str:
 
 
 @dataclass(frozen=True)
-class Question:
-    """Something only the user can settle (REQ-LOOP-003)."""
+class InboxItem:
+    """Something waiting on the user: a decision, an answer or an acceptance (REQ-LOOP-003)."""
 
     kind: str  # "draft", "decision", "clarification" or "spec-gap"
     text: str
@@ -106,18 +106,18 @@ def blocked_ids(repo: Repo) -> set[str]:
     return blocked
 
 
-def questions(repo: Repo, read_text: ReadText) -> list[Question]:
+def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
     """The user's inbox: drafts, open decisions, markers, stuck tasks and spec gaps.
 
     implements: REQ-LOOP-003@1
     """
-    found: list[Question] = []
+    found: list[InboxItem] = []
     for item in repo.items_of(*_DRAFTABLE_KINDS):
         if item.status == "draft":
-            found.append(Question("draft", f"{item.id} is a draft: {item.title}", item.source, item.id, (item.id,)))
+            found.append(InboxItem("draft", f"{item.id} is a draft: {item.title}", item.source, item.id, (item.id,)))
     for decision in _open_decisions(repo):
         found.append(
-            Question(
+            InboxItem(
                 "decision",
                 f"{decision.id} is {decision.status}: {decision.title}",
                 decision.source,
@@ -127,16 +127,16 @@ def questions(repo: Repo, read_text: ReadText) -> list[Question]:
         )
     for marker in repo.markers:
         blocks = (_owner_id(marker.item_id),) if marker.item_id else ()
-        found.append(Question("clarification", marker.text, marker.source, marker.item_id, blocks))
+        found.append(InboxItem("clarification", marker.text, marker.source, marker.item_id, blocks))
     for change in open_changes(repo):
         for task_text in stuck_tasks(change, read_text):
-            found.append(Question("stuck", f"{change.id} task is stuck: {task_text}", change.source, change.id))
+            found.append(InboxItem("stuck", f"{change.id} task is stuck: {task_text}", change.source, change.id))
     for test_case in repo.items_of(Kind.TEST_CASE):
         if test_case.fields.get("covers", "").lower() == "none":
             found.append(
-                Question("spec-gap", f"{test_case.id} covers no requirement: {test_case.title}", test_case.source)
+                InboxItem("spec-gap", f"{test_case.id} covers no requirement: {test_case.title}", test_case.source)
             )
-    return sorted(found, key=lambda question: question.source)
+    return sorted(found, key=lambda entry: entry.source)
 
 
 # =============================================================================
@@ -301,7 +301,7 @@ class WorkItem:
         if self.kind == START_CHANGE:
             return f"start-change {', '.join(self.item_ids)}"
         if self.kind == WAITING:
-            return f"blocked {self.question_count} question(s) need the user: run speck questions"
+            return f"blocked {self.question_count} question(s) wait for the user: run speck inbox"
         return "done"
 
 
@@ -339,9 +339,9 @@ def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
         first_file = min(item.source for item in workable).path
         in_file = sorted((item for item in workable if item.source.path == first_file), key=lambda item: item.source)
         return WorkItem(START_CHANGE, item_ids=tuple(item.id for item in in_file))
-    open_questions = questions(repo, read_text)
-    if open_questions or changes:
-        return WorkItem(WAITING, question_count=len(open_questions))
+    waiting = inbox(repo, read_text)
+    if waiting or changes:
+        return WorkItem(WAITING, question_count=len(waiting))
     return WorkItem(DONE)
 
 
@@ -368,5 +368,5 @@ def summary(repo: Repo, read_text: ReadText) -> Summary:
     """implements: REQ-LOOP-006@1"""
     counts = Counter(requirement_states(repo).values())
     return Summary(
-        {state: counts.get(state, 0) for state in STATES}, len(questions(repo, read_text)), len(open_changes(repo))
+        {state: counts.get(state, 0) for state in STATES}, len(inbox(repo, read_text)), len(open_changes(repo))
     )

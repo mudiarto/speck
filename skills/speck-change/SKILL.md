@@ -80,7 +80,7 @@ the task.
    a promise (no question for the user).
 2. For `covers: none`, propose the missing promise (see "Proposing a gap" below)
    and point `covers:` at the draft. Until then the `spec-gap` shows in
-   `speck questions`.
+   `speck inbox`.
 3. Fix the code; tag the test with `# verifies: TP-NNNN.n`.
 
 ## Proposing a gap

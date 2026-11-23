@@ -65,7 +65,7 @@ Rules:
   `` `status: draft` `` under its heading. Accepting it raises the
   requirement's `rev`.
 - New requirements start as `status: draft`. When the user agrees, run
-  `speck accept <ID>...`, which sets `status: active`. `speck questions` lists
+  `speck accept <ID>...`, which sets `status: active`. `speck inbox` lists
   every draft still waiting. A build loop builds only `active` requirements.
 
 ## Changing an existing requirement
