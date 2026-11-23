@@ -84,6 +84,8 @@ next step. Then route:
 - requirements for a capability: `speck-author`
 - system shape or a technical choice: `speck-architect`
 - a change to existing behaviour: `speck-design`, then `speck-change`
+- "is this right?" before designing, coding or closing: `speck-review` with the
+  gate `spec`, `design` or `code` (needs the EGM plugin)
 - "what does this mean?": `speck-explainer`
 - "build it" or "keep going until you need me": `speck loop` runs `speck-loop`
   once per work item; answer what it stops on with `speck inbox` and

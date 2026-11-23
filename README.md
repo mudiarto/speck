@@ -106,10 +106,27 @@ They use the open [Agent Skills](https://agentskills.io/) format and call the
 | `speck-architect` | Shapes the system: overview, qualities, components, ADRs | Project start, big choices |
 | `speck-design` | Reviews a change and writes the coder's brief (data model, contracts, tasks) | Before code, per change |
 | `speck-change` | Builds and closes a change, every part tied to the spec | Implementation |
+| `speck-review` | Fresh-context review at three gates: spec, design, code; findings come back as questions | Before design, before code, before closing |
 | `speck-explainer` | Explains any ID or file: what, why, links, health | Any time |
 | `speck-loop` | One unattended pass of the build loop: one work item, verify, commit, record questions | Run by `speck loop` |
 
 Start with `speck-guide`; it hands off to the others.
+
+### speck-review needs the EGM plugin
+
+`speck-review` uses the fresh-context ("goldfish") reviewers of Google's
+[Elephant-Goldfish Model (EGM)](https://github.com/google/elephant-goldfish-model)
+plugin, so the agent that wrote a spec or a design is not the one that reviews
+it. Only `speck-review` needs it; the other skills work without it. Install it
+in Claude Code, then start a new session:
+
+```sh
+claude plugin marketplace add google/elephant-goldfish-model
+claude plugin install egm@egm
+```
+
+`just install` prints a note when EGM is missing. Why EGM, and how to swap it
+for another reviewer later: [ADR-0011](speck/decisions/adr-0011-fresh-context-reviews-use-the-egm-plugin.md).
 
 ### Claude Code
 
