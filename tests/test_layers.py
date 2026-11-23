@@ -17,6 +17,8 @@ LAYER_OF = {
     "parse": 1,
     "rules": 2,
     "queries": 2,
+    "progress": 2,
+    "loop": 2,
     "scaffold": 2,
     "cli": 3,
     "commands": 3,

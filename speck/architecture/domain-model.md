@@ -1,7 +1,7 @@
 ---
 id: DES-domain-model
 status: active
-satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1]
+satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@2, REQ-PARSE-003@1, REQ-PARSE-004@1]
 ---
 # Domain model
 
@@ -14,7 +14,7 @@ over these five types, so they change rarely and carefully.
 | --- | --- | --- | --- |
 | `Item` | `id`, `kind`, `title`, `status`, `rev`, `parent_id`, `source` (file, line), `fields` | `id` matches its kind's pattern; `rev >= 1` | REQ-PARSE-001, REQ-PARSE-002, REQ-PARSE-003 |
 | `Link` | `source_id` (or none for code/tests), `source` (file, line), `relation`, `target_id`, `pinned_rev` | `target_id` is a well-formed ID; `pinned_rev` is none or >= 1 | REQ-PARSE-003, REQ-PARSE-004 |
-| `Marker` | `kind` (needs-clarification), `text`, `source` | | REQ-CHECK-009 |
+| `Marker` | `kind` (needs-clarification), `text`, `source`, `item_id` (the item whose section holds it, or none) | | REQ-CHECK-009, REQ-LOOP-002 |
 | `Repo` | `items`, `links`, `markers`, `code_files`, `test_files`, `definitions` (every place each ID was defined) | built once per run, read-only afterwards | all commands |
 | `Finding` | `rule`, `level` (error, warning, info), `message`, `source`, `item_id` | | REQ-CHECK-* |
 
@@ -23,7 +23,7 @@ over these five types, so they change rarely and carefully.
 | Kind | Pattern | Defined by | Statuses |
 | --- | --- | --- | --- |
 | requirement | `REQ-<CAP>-<NNN>` | heading | active, draft, removed, superseded |
-| scenario | `REQ-<CAP>-<NNN>.<n>` | heading under its requirement | inherits |
+| scenario | `REQ-<CAP>-<NNN>.<n>` | heading under its requirement | inherits; `draft` while proposed |
 | quality | `QUAL-<NNN>` | heading | active, draft, removed, superseded |
 | goal | `GOAL-<NNN>` | heading, usually in `product/vision.md` | active, draft, removed, superseded |
 | convention | `CONV-<AREA>-<NNN>` | heading | active, draft, removed, superseded |
@@ -43,10 +43,22 @@ over these five types, so they change rarely and carefully.
 | `affects` | ADR front matter | the decision constrains this item |
 | `superseded-by` | front matter or status line | this item is replaced by the target |
 | `adds`, `modifies`, `removes` | change front matter | what the change does to the spec |
-| `covers` | test case bullet | the test case checks this scenario |
+| `covers` | test case bullet | the test case checks this scenario; `none` marks a spec gap (a question), `test-only` an implementation detail tested on purpose |
 | `from` | convention status line | the decision that created this rule |
 | `implements` | code tag | this code delivers this item |
 | `verifies` | test tag | this test proves this scenario or test case |
+
+## Derived for the build loop
+
+Never stored; computed from the types above on every run (DES-progress).
+
+| Concept | Fields | Rule |
+| --- | --- | --- |
+| requirement state | one of `blocked`, `stale`, `not-designed`, `not-built`, `not-verified`, `verified` | first that applies, in this order (REQ-LOOP-001) |
+| blocked IDs | set of item IDs | `affects` of open or proposed ADRs, plus the items holding a marker; a scenario maps to its requirement (REQ-LOOP-002) |
+| `InboxItem` | `kind`, `item_id`, `text`, `source`, `blocks` | drafts, open ADRs, markers, stuck tasks, `covers: none` test cases (REQ-LOOP-003) |
+| `Task` | `change_id`, `source` (tasks.md line), `text`, `done`, `item_ids` | an unchecked `- [ ]` line outside code fences (REQ-LOOP-005) |
+| `WorkItem` | `kind` (`task`, `close-change`, `start-change`, `blocked`, `done`), `change_id`, `task`, `item_ids` | REQ-LOOP-005 |
 
 ## Revisions
 

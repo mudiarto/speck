@@ -107,6 +107,7 @@ They use the open [Agent Skills](https://agentskills.io/) format and call the
 | `speck-design` | Reviews a change and writes the coder's brief (data model, contracts, tasks) | Before code, per change |
 | `speck-change` | Builds and closes a change, every part tied to the spec | Implementation |
 | `speck-explainer` | Explains any ID or file: what, why, links, health | Any time |
+| `speck-loop` | One unattended pass of the build loop: one work item, verify, commit, record questions | Run by `speck loop` |
 
 Start with `speck-guide`; it hands off to the others.
 
@@ -186,9 +187,71 @@ before finishing.
 | `speck matrix [--gaps]` | Requirements against designs, tests and code |
 | `speck impact CHG-... [--write]` | Files a change makes stale, ordered data → logic → interface → tests |
 | `speck done CHG-...` | Fails until nothing is stale and the strict check passes |
+| `speck status` | Active requirements per state (blocked, stale, not designed, not built, not verified, verified), inbox items, open changes, complete or not |
+| `speck inbox` | What waits on you: drafts, open ADRs, `NEEDS CLARIFICATION` markers, stuck tasks and spec gaps, each with what it blocks |
+| `speck accept ID...` | Turn drafts into active items |
+| `speck next` | The next work item: `task`, `close-change`, `start-change`, `blocked` or `done` |
+| `speck loop [--dry-run]` | Run the agent once per work item until done or blocked |
 
 Each `speck-<command>` also runs on its own, with `--json` (JSON Lines),
 `--help --json`, and exit codes 0 success, 1 failure, 2 usage error.
+
+## Build loop
+
+`speck loop` lets an agent build the spec unattended and stops only when it needs
+you. speck itself writes no code: it picks the work (`speck next`), runs the agent
+once per work item in a fresh session, runs the verify commands, and keeps the
+questions. The agent follows the `speck-loop` skill (ADR-0006, ADR-0007).
+
+```sh
+speck status                # how far along
+speck loop --dry-run        # the next work item and the agent command
+speck loop                  # run until done (exit 0) or blocked (exit 1)
+speck inbox                 # what waits on you
+speck accept REQ-TASK-008   # agree to a draft; answer an ADR by writing its Decision
+speck loop                  # resume
+```
+
+To run it attended instead, open a normal `claude` session and ask it to "drive
+the speck loop". It runs the same steps, gives each work item to a fresh
+subagent, and asks you the questions when it blocks. Turn on
+[Remote Control](https://code.claude.com/docs/en/remote-control) to follow it
+from your phone or tablet.
+
+The rules the agent follows:
+
+- It builds only `active` requirements. New or changed promises become `draft`
+  requirements or open ADRs, each with options and a recommendation.
+- A question blocks only the items it names (an ADR's `affects`, or the section
+  that holds a marker). The loop keeps going on everything else.
+- Verify runs after every pass. A failure goes into the next prompt. A task that
+  fails `max_attempts` times is listed under `stuck:` in its change's front matter
+  and waits for you. speck changes only metadata (front matter, status lines),
+  never the text you or the agent wrote. To retry it, delete its `stuck:` entry.
+- One commit per pass, and a journal in `.speck/loop.jsonl`. It never pushes.
+
+Settings in `speck.toml` (these are the defaults):
+
+```toml
+[loop]
+agent = ["claude", "-p"]            # any command that takes the prompt as its last argument
+verify = ["speck-check --strict"]   # add your tests, e.g. "uv run pytest"
+max_iterations = 50
+max_attempts = 3
+approve = "promises"                # or "all-spec-changes"
+```
+
+An unattended `claude -p` cannot answer permission prompts, so allow the tools it
+needs beforehand, for example in the project's `.claude/settings.json`
+([permissions](https://code.claude.com/docs/en/settings)):
+
+```json
+{
+  "permissions": {
+    "allow": ["Edit", "Write", "Bash(speck:*)", "Bash(speck-*:*)", "Bash(uv run:*)", "Bash(git add:*)", "Bash(git commit:*)"]
+  }
+}
+```
 
 ## Develop
 

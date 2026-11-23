@@ -17,7 +17,10 @@ every part of the code is tied to the spec.
 3. Edit the spec (use the `speck-author` rules): new requirements, or bump `rev`
    on modified ones. Open an ADR for any real choice (`speck-architect`).
 4. Show the user the spec diff and the proposal. The spec diff is what they review.
-   Wait for their approval before writing code.
+   In a conversation, wait for their approval before writing code. In an
+   unattended build loop (`speck-loop`), follow the approval policy instead: new
+   or changed promises stay `draft` or become open ADRs, and you build only
+   `active` requirements (ADR-0007).
 
 ## 2. Plan the work
 
@@ -72,10 +75,32 @@ the task.
 ## 4. Bug fixes
 
 1. `speck new tp "<Bug title>"` and write the failing case first. Set `covers:` to
-   the scenario it violates, or `covers: none` if no requirement describes it.
-2. A `spec-gap` (`covers: none`) is a question for the user: add a requirement,
-   or keep it as a pure test.
+   the scenario it violates; to `none` if no requirement describes it but one
+   should; or to `test-only` if it guards an implementation detail that is not
+   a promise (no question for the user).
+2. For `covers: none`, propose the missing promise (see "Proposing a gap" below)
+   and point `covers:` at the draft. Until then the `spec-gap` shows in
+   `speck inbox`.
 3. Fix the code; tag the test with `# verifies: TP-NNNN.n`.
+
+## Proposing a gap
+
+When building or testing shows something the spec should say but does not,
+propose it in the spec instead of deciding it in code. Each proposal says in one
+or two plain sentences why it is needed, the options if there are any, and which
+one you recommend. The user accepts with `speck accept <ID>`, or answers the ADR.
+
+| You found | Propose it as |
+| --- | --- |
+| A missing case of an active requirement (an edge case, an error) | A draft scenario under it: `#### REQ-X-001.4: ...` then `` `status: draft` `` |
+| New behaviour nobody asked for yet | A draft requirement (`speck new req`) |
+| A choice between real options | An open ADR (`speck new adr`) whose `affects` names the item |
+| Unclear wording in an active requirement | A `[NEEDS CLARIFICATION: ...]` marker in that requirement |
+| A test of an implementation detail | Nothing to propose: a test case with `covers: test-only` |
+
+Accepting a draft scenario raises its requirement's `rev`, so `speck impact`
+then lists what to re-check. Build only what is `active`; tasks that name a
+draft wait in the build loop.
 
 ## 5. Close
 

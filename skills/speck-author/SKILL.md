@@ -61,7 +61,12 @@ Rules:
 - Two or three scenarios with concrete values. They are the acceptance tests.
 - Data rules are requirements too: `The system SHALL NOT store a task without a title.`
 - Example IDs and code in prose go in backticks; plain IDs are real references.
-- New requirements start as `status: draft`; set `active` when the user agrees.
+- A new scenario for an active requirement can also start as a draft: put
+  `` `status: draft` `` under its heading. Accepting it raises the
+  requirement's `rev`.
+- New requirements start as `status: draft`. When the user agrees, run
+  `speck accept <ID>...`, which sets `status: active`. `speck inbox` lists
+  every draft still waiting. A build loop builds only `active` requirements.
 
 ## Changing an existing requirement
 

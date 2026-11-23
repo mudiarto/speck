@@ -36,7 +36,7 @@ comments) SHALL NOT define items.
 - THEN no item `REQ-TASK-008` is recorded
 
 ### REQ-PARSE-002: Item metadata
-`status: active` · `rev: 1` · `priority: must`
+`status: active` · `rev: 2` · `priority: must`
 
 WHEN the first non-empty line after an item heading holds backticked `key: value`
 pairs, or the lines after it are `- key: value` bullets, speck SHALL record them as
@@ -51,6 +51,16 @@ the item's fields, reading `status` and `rev` as the item's status and revision.
 - GIVEN a requirement heading with no status line
 - WHEN the docs are parsed
 - THEN the item has status `active` and revision 1
+
+#### REQ-PARSE-002.3: Scenario bullets are not metadata
+- GIVEN a scenario whose first bullet is `- GIVEN a task: x`
+- WHEN the docs are parsed
+- THEN the scenario has no fields
+
+#### REQ-PARSE-002.4: Draft scenario
+- GIVEN a scenario heading followed by `` `status: draft` ``
+- WHEN the docs are parsed
+- THEN the scenario has status `draft`
 
 ### REQ-PARSE-003: Items defined by front matter
 `status: active` · `rev: 1` · `priority: must`

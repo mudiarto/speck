@@ -1,7 +1,7 @@
 ---
 id: DES-model
 status: active
-satisfies: [REQ-PARSE-005@1]
+satisfies: [REQ-PARSE-005@1, REQ-LOOP-007@1]
 decisions: [ADR-0001, ADR-0003]
 code: [src/speck/model.py, src/speck/config.py]
 ---
@@ -22,7 +22,10 @@ Holds the domain types from DES-domain-model and the ID grammar. Has no I/O exce
   with lookups `item(id)`, `links_to(id)`, `links_from(id)`, `children(id)`,
   `current_rev(id)`.
 - `Config` and `load_config(root)`: spec folder, code globs, test globs, layer
-  globs (data, logic, interface).
+  globs (data, logic, interface), and `loop: LoopConfig` from the `[loop]` table
+  (`agent`, `verify`, `max_iterations`, `max_attempts`, `approve`; REQ-LOOP-007).
+- `Marker.item_id`: the parser records which item's section holds a marker, so a
+  question can block exactly that item (REQ-LOOP-002).
 
 ## Data model
 

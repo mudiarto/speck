@@ -8,3 +8,11 @@ tests = ["tests/**/*.py"]
 data = []
 logic = []
 interface = []
+
+# Optional: settings for `speck loop` (these are the defaults).
+[loop]
+agent = ["claude", "-p"]
+verify = ["speck-check --strict"]
+max_iterations = 50
+max_attempts = 3
+approve = "promises"

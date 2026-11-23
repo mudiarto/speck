@@ -1,0 +1,372 @@
+"""Progress of a spec: requirement states, the user's inbox, tasks and the next work item.
+
+Logic layer. Pure functions over a Repo and the text of tasks.md files; the
+commands print the results and the build loop acts on them (DES-progress).
+
+implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1
+"""
+
+from __future__ import annotations
+
+import posixpath
+import re
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, parent_id_of
+from speck.parse import parse_front_matter
+from speck.rules import check
+
+ReadText = Callable[[str], str]
+
+# Requirement states, in the order they are tested (REQ-LOOP-001).
+BLOCKED = "blocked"
+STALE = "stale"
+NOT_DESIGNED = "not-designed"
+NOT_BUILT = "not-built"
+NOT_VERIFIED = "not-verified"
+VERIFIED = "verified"
+STATES = (BLOCKED, STALE, NOT_DESIGNED, NOT_BUILT, NOT_VERIFIED, VERIFIED)
+
+# Work item kinds (REQ-LOOP-005).
+TASK = "task"
+CLOSE_CHANGE = "close-change"
+START_CHANGE = "start-change"
+WAITING = "blocked"
+DONE = "done"
+
+_OPEN_DECISION_STATUSES = frozenset({"open", "proposed"})
+_CLOSED_CHANGE_STATUSES = frozenset({"done", "dropped"})
+# WHY scenarios too: an agent proposes a missing case for an active requirement
+# as a draft scenario (ADR-0007).
+_DRAFTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+_MARKER_TEXT = "[NEEDS CLARIFICATION"
+# WHY front matter: speck may change metadata but never the body text the user
+# and agents wrote (QUAL-003), so a stuck task is listed in its change's header.
+STUCK_KEY = "stuck"
+_TASK_LINE = re.compile(r"^\s*[-*] \[(?P<mark>[ xX])\] (?P<text>.*)$")
+_FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def _owner_id(item_id: str) -> str:
+    """The ID a block applies to: a scenario's block is its requirement's.
+
+    >>> _owner_id("REQ-A-001.2"), _owner_id("ADR-0001")
+    ('REQ-A-001', 'ADR-0001')
+    """
+    return parent_id_of(item_id) or item_id
+
+
+# =============================================================================
+# Questions and what they block
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class InboxItem:
+    """Something waiting on the user: a decision, an answer or an acceptance (REQ-LOOP-003)."""
+
+    kind: str  # "draft", "decision", "clarification" or "spec-gap"
+    text: str
+    source: Source
+    item_id: str | None = None
+    blocks: tuple[str, ...] = ()
+
+
+def _open_decisions(repo: Repo) -> list[Item]:
+    return [item for item in repo.items_of(Kind.DECISION) if item.status in _OPEN_DECISION_STATUSES]
+
+
+def _affected_ids(repo: Repo, decision: Item) -> tuple[str, ...]:
+    return tuple(
+        sorted({_owner_id(link.target_id) for link in repo.links_from(decision.id) if link.relation == "affects"})
+    )
+
+
+def draft_ids(repo: Repo) -> set[str]:
+    """Items written by an agent or the user that the user has not accepted yet."""
+    return {item.id for item in repo.items_of(*_DRAFTABLE_KINDS) if item.status == "draft"}
+
+
+def blocked_ids(repo: Repo) -> set[str]:
+    """IDs that an open question holds up.
+
+    implements: REQ-LOOP-002@1
+
+    WHY per item and not global: the user wants the loop to keep building
+    everything a question does not touch (ADR-0007).
+    """
+    blocked: set[str] = set()
+    for decision in _open_decisions(repo):
+        blocked.update(_affected_ids(repo, decision))
+    for marker in repo.markers:
+        if marker.item_id:
+            blocked.add(_owner_id(marker.item_id))
+    return blocked
+
+
+def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
+    """The user's inbox: drafts, open decisions, markers, stuck tasks and spec gaps.
+
+    implements: REQ-LOOP-003@1
+    """
+    found: list[InboxItem] = []
+    for item in repo.items_of(*_DRAFTABLE_KINDS):
+        if item.status == "draft":
+            found.append(InboxItem("draft", f"{item.id} is a draft: {item.title}", item.source, item.id, (item.id,)))
+    for decision in _open_decisions(repo):
+        found.append(
+            InboxItem(
+                "decision",
+                f"{decision.id} is {decision.status}: {decision.title}",
+                decision.source,
+                decision.id,
+                _affected_ids(repo, decision),
+            )
+        )
+    for marker in repo.markers:
+        blocks = (_owner_id(marker.item_id),) if marker.item_id else ()
+        found.append(InboxItem("clarification", marker.text, marker.source, marker.item_id, blocks))
+    for change in open_changes(repo):
+        for task_text in stuck_tasks(change, read_text):
+            found.append(InboxItem("stuck", f"{change.id} task is stuck: {task_text}", change.source, change.id))
+    for test_case in repo.items_of(Kind.TEST_CASE):
+        if test_case.fields.get("covers", "").lower() == "none":
+            found.append(
+                InboxItem("spec-gap", f"{test_case.id} covers no requirement: {test_case.title}", test_case.source)
+            )
+    return sorted(found, key=lambda entry: entry.source)
+
+
+# =============================================================================
+# Requirement states
+# =============================================================================
+
+
+def requirement_states(repo: Repo) -> dict[str, str]:
+    """The state of each active requirement (REQ-LOOP-001).
+
+    implements: REQ-LOOP-001@1
+
+    WHY built from ``speck check`` findings: "stale", "not designed" and "not
+    verified" then mean exactly what the checker reports, so the loop and the
+    gate can never disagree.
+    """
+    findings_by_rule: dict[str, set[str]] = {}
+    for finding in check(repo):
+        if finding.item_id:
+            findings_by_rule.setdefault(finding.rule, set()).add(_owner_id(finding.item_id))
+    implemented = {_owner_id(link.target_id) for link in repo.links if link.relation == IMPLEMENTS}
+    blocked = blocked_ids(repo)
+    states: dict[str, str] = {}
+    for requirement in repo.items_of(Kind.REQUIREMENT):
+        if requirement.status != "active":
+            continue
+        requirement_id = requirement.id
+        if requirement_id in blocked:
+            states[requirement_id] = BLOCKED
+        elif requirement_id in findings_by_rule.get("stale-pin", set()):
+            states[requirement_id] = STALE
+        elif requirement_id in findings_by_rule.get("not-designed", set()):
+            states[requirement_id] = NOT_DESIGNED
+        elif requirement_id not in implemented:
+            states[requirement_id] = NOT_BUILT
+        elif requirement_id in findings_by_rule.get("not-verified", set()):
+            states[requirement_id] = NOT_VERIFIED
+        else:
+            states[requirement_id] = VERIFIED
+    return states
+
+
+# =============================================================================
+# Changes and their tasks
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class Task:
+    """One checklist line of a change's tasks.md."""
+
+    change_id: str
+    source: Source
+    text: str
+    done: bool
+    item_ids: tuple[str, ...] = ()
+
+    @property
+    def has_marker(self) -> bool:
+        return _MARKER_TEXT in self.text
+
+
+def tasks_path(change: Item) -> str:
+    """tasks.md sits next to the change's proposal.md."""
+    return posixpath.join(posixpath.dirname(change.source.path), "tasks.md")
+
+
+def read_tasks(change_id: str, path: str, text: str) -> list[Task]:
+    """Checklist lines outside code fences, in file order.
+
+    >>> [t.item_ids for t in read_tasks("CHG-x", "t.md", "- [ ] build REQ-A-001.2\\n```\\n- [ ] no\\n```\\n- [x] d")]
+    [('REQ-A-001.2',), ()]
+    """
+    found: list[Task] = []
+    in_fence = False
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        match = _TASK_LINE.match(line) if not in_fence else None
+        if match:
+            item_ids = tuple(dict.fromkeys(item_id for item_id, _rev in find_ids(match.group("text"))))
+            found.append(
+                Task(
+                    change_id,
+                    Source(path, line_number),
+                    match.group("text").strip(),
+                    match.group("mark") != " ",
+                    item_ids,
+                )
+            )
+    return found
+
+
+def open_changes(repo: Repo) -> list[Item]:
+    """Changes not yet done or dropped, oldest first (their IDs start with the date)."""
+    return [change for change in repo.items_of(Kind.CHANGE) if change.status not in _CLOSED_CHANGE_STATUSES]
+
+
+def stuck_tasks(change: Item, read_text: ReadText) -> list[str]:
+    """Task texts the build loop gave up on, from the change's ``stuck:`` front matter.
+
+    implements: REQ-LOOP-010@1
+    """
+    try:
+        value = parse_front_matter(read_text(change.source.path)).fields.get(STUCK_KEY)
+    except OSError:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value] if value else []
+
+
+def _change_tasks(change: Item, read_text: ReadText) -> list[Task]:
+    path = tasks_path(change)
+    try:
+        text = read_text(path)
+    except OSError:
+        return []  # WHY: a change without tasks.md has nothing left to do but close
+    return read_tasks(change.id, path, text)
+
+
+def task_is_blocked(task: Task, held_ids: set[str], stuck: list[str]) -> bool:
+    """A task waits when it is stuck, holds a marker, or names an item held by a question.
+
+    implements: REQ-LOOP-005@1
+    """
+    if task.has_marker or task.text in stuck:
+        return True
+    # WHY both: a draft scenario holds only tasks that name it, while a blocked
+    # requirement holds tasks that name any of its scenarios.
+    return any(item_id in held_ids or _owner_id(item_id) in held_ids for item_id in task.item_ids)
+
+
+# =============================================================================
+# Next work item
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class WorkItem:
+    """What the loop should do next (REQ-LOOP-005)."""
+
+    kind: str
+    change_id: str | None = None
+    task: Task | None = None
+    item_ids: tuple[str, ...] = ()
+    question_count: int = 0
+
+    @property
+    def key(self) -> tuple[str, ...]:
+        """Identity used to count attempts at the same work (REQ-LOOP-010)."""
+        task_text = self.task.text if self.task else ""
+        return (self.kind, self.change_id or "", task_text, *self.item_ids)
+
+    def describe(self) -> str:
+        """One line whose first word is the kind, so a shell can read it."""
+        if self.kind == TASK and self.task:
+            return f"task {self.change_id} {self.task.source}: {self.task.text}"
+        if self.kind == CLOSE_CHANGE:
+            return f"close-change {self.change_id}"
+        if self.kind == START_CHANGE:
+            return f"start-change {', '.join(self.item_ids)}"
+        if self.kind == WAITING:
+            return f"blocked {self.question_count} question(s) wait for the user: run speck inbox"
+        return "done"
+
+
+def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
+    """The single next thing to do, in the order REQ-LOOP-005 gives.
+
+    implements: REQ-LOOP-005@1
+    """
+    held_ids = blocked_ids(repo) | draft_ids(repo)
+    changes = open_changes(repo)
+    tasks_by_change = {change.id: _change_tasks(change, read_text) for change in changes}
+    for change in changes:
+        stuck = stuck_tasks(change, read_text)
+        for task in tasks_by_change[change.id]:
+            if not task.done and not task_is_blocked(task, held_ids, stuck):
+                return WorkItem(TASK, change.id, task, task.item_ids)
+    for change in changes:
+        if all(task.done for task in tasks_by_change[change.id]):
+            return WorkItem(CLOSE_CHANGE, change.id)
+    # WHY skip IDs an open change already names: their work is that change's
+    # tasks, even while those wait for an answer; a second change would duplicate it.
+    in_open_change = {
+        _owner_id(link.target_id)
+        for change in changes
+        for link in repo.links_from(change.id)
+        if link.relation in ("adds", "modifies")
+    }
+    states = requirement_states(repo)
+    workable = [
+        repo.items[requirement_id]
+        for requirement_id, state in states.items()
+        if state not in (BLOCKED, VERIFIED) and requirement_id not in in_open_change
+    ]
+    if workable:
+        first_file = min(item.source for item in workable).path
+        in_file = sorted((item for item in workable if item.source.path == first_file), key=lambda item: item.source)
+        return WorkItem(START_CHANGE, item_ids=tuple(item.id for item in in_file))
+    waiting = inbox(repo, read_text)
+    if waiting or changes:
+        return WorkItem(WAITING, question_count=len(waiting))
+    return WorkItem(DONE)
+
+
+# =============================================================================
+# Summary
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class Summary:
+    """How far along the spec is (REQ-LOOP-006)."""
+
+    states: dict[str, int] = field(default_factory=dict)
+    question_count: int = 0
+    open_change_count: int = 0
+
+    @property
+    def complete(self) -> bool:
+        built = all(count == 0 for state, count in self.states.items() if state != VERIFIED)
+        return built and self.question_count == 0 and self.open_change_count == 0
+
+
+def summary(repo: Repo, read_text: ReadText) -> Summary:
+    """implements: REQ-LOOP-006@1"""
+    counts = Counter(requirement_states(repo).values())
+    return Summary(
+        {state: counts.get(state, 0) for state in STATES}, len(inbox(repo, read_text)), len(open_changes(repo))
+    )

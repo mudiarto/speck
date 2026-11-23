@@ -48,7 +48,7 @@ def test_exit_codes(make_repo, capsys):
 
 
 def test_dry_run_writes_nothing(make_repo, capsys):
-    # verifies: QUAL-003@1
+    # verifies: QUAL-003@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC})
     before = (root / "speck/specs/tasks.md").read_text()
     exit_code, out, _err = run(capsys, new.app, "req", "TASK", "New thing", "--root", str(root), "--dry-run")

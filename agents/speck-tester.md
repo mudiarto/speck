@@ -19,6 +19,8 @@ You make the tests and the spec check pass honestly.
    - The test does not match its scenario: fix the test, and say so.
    - The scenario itself looks wrong or the spec and design disagree: stop and
      report it. Do not edit the spec.
+     Say what you think the spec should say and why, so it can be proposed to
+     the user as a draft scenario, draft requirement or open ADR.
 3. After a fix, re-run only what failed. Re-run the whole suite once at the end.
 4. `speck check` errors (stale pins, untagged code, dangling links) are failures
    too. Fix tags and pins in code and tests; report anything that needs a spec

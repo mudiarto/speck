@@ -3,7 +3,7 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1, REQ-PARSE-008@1
+implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1
 """
 
 from __future__ import annotations
@@ -184,6 +184,8 @@ class Marker:
     kind: str
     text: str
     source: Source
+    # WHY: a question blocks only the item whose section holds it (REQ-LOOP-002).
+    item_id: str | None = None
 
 
 class Level(str, Enum):

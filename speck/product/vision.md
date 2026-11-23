@@ -20,7 +20,8 @@ requirement affects.
 
 - Enterprise requirements management (approval workflows, roles, audit sign-off).
 - A database or server. Any index is a rebuildable cache.
-- Generating code. speck checks and organizes; agents and people write code.
+- Generating code. speck checks, organizes and runs the agent; agents and people
+  write code.
 
 ## Goals
 
@@ -44,3 +45,9 @@ everything linked to it, without reading the whole spec.
 `status: active`
 
 Changing a promise produces an explicit, ordered list of what to revisit.
+
+### GOAL-005: An agent builds the spec until it needs a decision
+`status: active`
+
+A coding agent can work through the spec unattended, and stops only for the
+questions the developer must answer. Each question blocks only the work it touches.

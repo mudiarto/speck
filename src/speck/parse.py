@@ -3,7 +3,7 @@
 Data layer. It records what is written and never judges it; judging is the job
 of the rules module (DES-rules).
 
-implements: DES-parser, REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, ADR-0005
+implements: DES-parser, REQ-PARSE-001@2, REQ-PARSE-002@2, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, ADR-0005
 """
 
 from __future__ import annotations
@@ -249,7 +249,7 @@ def _metadata_after_heading(
 ) -> tuple[dict[str, str], dict[str, int], set[int]]:
     """Read the status line or field bullets that follow a defining heading.
 
-    implements: REQ-PARSE-002@1
+    implements: REQ-PARSE-002@2
 
     Returns (fields, line of each key, 0-based indexes of the lines consumed), so
     the caller does not count metadata as prose mentions.
@@ -299,7 +299,7 @@ def _section_titles(structure: MarkdownStructure) -> tuple[str, ...]:
 def parse_markdown(path: str, text: str) -> ParsedFile:
     """Parse one spec Markdown file into items, links and markers.
 
-    implements: REQ-PARSE-001@2, REQ-PARSE-002@1, REQ-PARSE-003@1, REQ-PARSE-007@2
+    implements: REQ-PARSE-001@2, REQ-PARSE-002@2, REQ-PARSE-003@1, REQ-PARSE-007@2, REQ-LOOP-002@1
 
     >>> parsed = parse_markdown("s.md", "## REQ-A-001: Thing\\n`rev: 2`\\n\\n#### REQ-A-001.1: Case\\nSee ADR-0001.\\n")
     >>> [(item.id, item.rev, item.parent_id) for item in parsed.items]
@@ -356,7 +356,7 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
             current_item_id = file_item_id
         for marker in _CLARIFICATION.finditer(prose):
             parsed.markers.append(
-                Marker("needs-clarification", marker.group("text").strip(), Source(path, line_number))
+                Marker("needs-clarification", marker.group("text").strip(), Source(path, line_number), current_item_id)
             )
         for target_id, pinned_rev in find_ids(prose):
             if target_id != current_item_id:
