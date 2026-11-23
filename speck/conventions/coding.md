@@ -16,8 +16,10 @@ Why: the data model stays stable and reusable when the interface changes.
 
 Every module docstring SHALL carry an `implements:` tag naming the design and
 requirements it delivers, and every public function SHOULD carry one too. Any
-part whose reason is not obvious SHALL have a `# WHY:` comment, citing the spec ID
-(requirement, decision or convention) that explains it when one exists.
+part whose reason is not obvious SHALL have a `# WHY:` comment that gives the
+reason in plain words and then cites the spec ID (requirement, decision or
+convention) that explains it when one exists, for example
+`# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 Why: the owner reviews the spec, not the code; tags make each part traceable.
 
 ### CONV-CODE-003: One Output object

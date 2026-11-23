@@ -78,3 +78,21 @@ files, `AGENTS.md`, a `CLAUDE.md` that imports it, and `speck.toml`, skipping an
 - GIVEN a repo that already has `AGENTS.md`
 - WHEN the user runs `speck-init`
 - THEN `AGENTS.md` is unchanged and reported as skipped
+
+### REQ-CHANGE-006: Personal templates
+`status: active` · `rev: 1` · `priority: should`
+
+WHERE a personal template folder exists (`$SPECK_TEMPLATES`, otherwise
+`$XDG_CONFIG_HOME/speck/templates`, otherwise `~/.config/speck/templates`),
+speck SHALL use a file in it instead of the built-in template with the same
+relative path, for both `speck-init` and `speck-new`.
+
+#### REQ-CHANGE-006.1: Own coding conventions
+- GIVEN a personal template folder holding `init/coding.md` with `CONV-CODE-001: Pure logic`
+- WHEN the user runs `speck-init` in a new repo
+- THEN `speck/conventions/coding.md` holds `CONV-CODE-001: Pure logic`
+
+#### REQ-CHANGE-006.2: No personal folder
+- GIVEN no personal template folder
+- WHEN the user runs `speck-init`
+- THEN the built-in starter files are written

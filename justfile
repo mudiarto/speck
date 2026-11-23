@@ -17,18 +17,18 @@ default:
 
     USAGE
         {{ cmd }}                            this help
-        {{ cmd }} install                    CLI + skills for Claude Code
+        {{ cmd }} install                    CLI + skills and subagents for Claude Code
         {{ cmd }} install --agent all        CLI + skills for Claude Code and Codex
         {{ cmd }} COMMAND --dry-run          show what would change
         {{ cmd }} --usage COMMAND            arguments and options of one command
     DOC
     just --justfile "{{ justfile() }}" --list --unsorted --list-heading $'\nCOMMANDS\n'
 
-# Install the speck CLI and link the skills (default agent: claude)
+# Install the speck CLI and link the skills, plus the subagents for Claude Code
 [arg("dry_run", long="dry-run", short="n", value="true", help="print what would happen, change nothing")]
 [arg("agent", long, short, pattern="claude|codex|all|none", help="where to link the skills: claude, codex, all or none")]
 [group("install")]
-install $agent="claude" $dry_run="false": (install-cli dry_run) (install-skills agent dry_run)
+install $agent="claude" $dry_run="false": (install-cli dry_run) (install-skills agent dry_run) (install-agents agent dry_run)
 
 # Install the speck-* commands with uv and put `speck` on PATH
 [arg("dry_run", long="dry-run", short="n", value="true", help="print what would happen, change nothing")]
@@ -70,6 +70,40 @@ install-skills $agent="claude" $dry_run="false":
         done
     done
 
+# Link the speck subagents into ~/.claude/agents (Claude Code only)
+[arg("dry_run", long="dry-run", short="n", value="true", help="print what would happen, change nothing")]
+[arg("agent", long, short, pattern="claude|codex|all|none", help="claude or all links the subagents; codex and none skip them")]
+[group("install")]
+[script]
+install-agents $agent="claude" $dry_run="false":
+    # WHY Claude Code only: subagent files are a Claude Code feature; other agents
+    # run the same loop from the speck-change skill without them.
+    [[ $agent == claude || $agent == all ]] || exit 0
+    target="$HOME/.claude/agents"
+    for file in "{{ here }}"/agents/*.md; do
+        name="$(basename "$file")"
+        if [[ $dry_run == true ]]; then echo "would link: $target/$name -> $file"; continue; fi
+        mkdir -p "$target"
+        ln -sfn "$file" "$target/$name"
+        echo "linked $target/$name"
+    done
+
+# Copy a built-in template into your personal template folder to edit (never overwrites)
+[arg("dry_run", long="dry-run", short="n", value="true", help="print what would happen, change nothing")]
+[group("install")]
+[script]
+personal-template $name="init/coding.md" $dry_run="false":
+    # WHY: speck uses a personal copy in place of the built-in one (REQ-CHANGE-006),
+    # so starting from the built-in keeps its structure and the spec-link rule.
+    dir="${SPECK_TEMPLATES:-${XDG_CONFIG_HOME:-$HOME/.config}/speck/templates}"
+    source="{{ here }}/src/speck/templates/$name"
+    [[ -f $source ]] || { echo "no built-in template $name" >&2; exit 1; }
+    if [[ -e $dir/$name ]]; then echo "exists: $dir/$name"; exit 0; fi
+    if [[ $dry_run == true ]]; then echo "would copy: $source -> $dir/$name"; exit 0; fi
+    mkdir -p "$(dirname "$dir/$name")"
+    cp "$source" "$dir/$name"
+    echo "created $dir/$name: edit it; speck init uses it for new repos"
+
 # Pull the latest speck and reinstall
 [arg("agent", long, short, pattern="claude|codex|all|none", help="where to link the skills: claude, codex, all or none")]
 [group("install")]
@@ -77,7 +111,7 @@ update $agent="claude":
     git -C "{{ here }}" pull --ff-only
     just --justfile "{{ justfile() }}" install --agent "$agent"
 
-# Remove the CLI and the skill links that point into this clone (asks first)
+# Remove the CLI and the skill and agent links that point into this clone (asks first)
 [confirm("Uninstall the speck CLI and remove its skill links?")]
 [group("install")]
 [script]
@@ -85,7 +119,7 @@ uninstall:
     bin_dir="$(uv tool dir --bin)"
     uv tool uninstall speck >/dev/null 2>&1 || true
     # WHY only links into this clone: never touch a skill or file the user made.
-    for link in "$bin_dir/speck" "$HOME"/.claude/skills/speck-* "$HOME"/.agents/skills/speck-*; do
+    for link in "$bin_dir/speck" "$HOME"/.claude/skills/speck-* "$HOME"/.agents/skills/speck-* "$HOME"/.claude/agents/speck-*.md; do
         if [[ -L $link && $(readlink "$link") == "{{ here }}"/* ]]; then rm -- "$link" && echo "removed $link"; fi
     done
     echo "uninstalled"
@@ -110,6 +144,9 @@ fmt:
 selftest:
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     export HOME="$tmp/home" UV_TOOL_DIR="$tmp/tools" UV_TOOL_BIN_DIR="$tmp/bin"
+    # WHY: CI runners set XDG_CONFIG_HOME, which would send personal templates outside the temp home (REQ-CHANGE-006)
+    export XDG_CONFIG_HOME="$tmp/config"
+    unset SPECK_TEMPLATES
     mkdir -p "$HOME"
     j() { just --justfile "{{ justfile() }}" "$@"; }
     preview="$(j install --agent all --dry-run)"
@@ -118,6 +155,10 @@ selftest:
     j install --agent all >/dev/null 2>&1
     [[ -x $tmp/bin/speck-check && -L $tmp/bin/speck ]]
     [[ -f $HOME/.claude/skills/speck-guide/SKILL.md && -f $HOME/.agents/skills/speck-design/SKILL.md ]]
+    [[ -f $HOME/.claude/agents/speck-coder.md && -f $HOME/.claude/agents/speck-reviewer.md ]]
+    j personal-template >/dev/null
+    [[ -f $XDG_CONFIG_HOME/speck/templates/init/coding.md ]]
+    [[ $(j personal-template) == exists:* ]]
     j --yes uninstall >/dev/null
-    [[ ! -e $tmp/bin/speck && ! -e $HOME/.claude/skills/speck-guide ]]
+    [[ ! -e $tmp/bin/speck && ! -e $HOME/.claude/skills/speck-guide && ! -e $HOME/.claude/agents/speck-coder.md ]]
     echo "selftest ok"

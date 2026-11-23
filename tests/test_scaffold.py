@@ -90,3 +90,22 @@ def test_accept_refuses_non_drafts_and_changes_nothing(make_repo, capsys):
     assert run_app(accept.app, ["REQ-TASK-008", "REQ-TASK-001", "--root", str(root)]) == EXIT_FAILURE
     assert (root / "speck/specs/tasks.md").read_text() == before
     assert "REQ-TASK-001" in capsys.readouterr().err
+
+
+def test_personal_coding_conventions_replace_the_starter(make_repo, tmp_path_factory):
+    # verifies: REQ-CHANGE-006.1@1
+    personal = tmp_path_factory.mktemp("personal")
+    (personal / "init").mkdir()
+    (personal / "init/coding.md").write_text("# Coding\n\n### CONV-CODE-001: Pure logic\n")
+    root = make_repo({"README.md": "app\n"})
+    apply_writes(root, plan_init(root, Config(template_dir=str(personal))))
+    assert "CONV-CODE-001: Pure logic" in (root / "speck/conventions/coding.md").read_text()
+    assert "Agent guide" in (root / "AGENTS.md").read_text()  # WHY: files without a personal copy stay built-in
+
+
+def test_no_personal_folder_uses_built_in_starters(make_repo, tmp_path_factory):
+    # verifies: REQ-CHANGE-006.2@1
+    missing = tmp_path_factory.mktemp("empty") / "does-not-exist"
+    root = make_repo({"README.md": "app\n"})
+    apply_writes(root, plan_init(root, Config(template_dir=str(missing))))
+    assert "CONV-CODE-001: Code links to the spec" in (root / "speck/conventions/coding.md").read_text()

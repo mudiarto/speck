@@ -47,7 +47,7 @@ For each component the change touches, update its `DES-*` file:
 
 Keep it short. A coder should be able to implement from it without guessing,
 and a reviewer should be able to read it in a few minutes. If a choice is not
-obvious, add a `WHY:` line citing the requirement or ADR.
+obvious, add a `WHY:` line with the reason in plain words and the requirement or ADR ID.
 
 ## 3. Write the brief
 
