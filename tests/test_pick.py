@@ -26,6 +26,7 @@ from speck.pick import (
     bind_args,
     came_from,
     editor_command,
+    fzf_action,
     go_home,
     go_left,
     go_right,
@@ -299,3 +300,8 @@ def test_enter_on_a_group_opens_it_and_on_a_node_edits(
     assert "reload(" in capsys.readouterr().out
     assert pick_command.step("edit", "GOAL-006") == 0
     assert "execute(" in capsys.readouterr().out  # verifies: DES-pick.R4@1
+
+
+def test_a_move_clears_the_typed_query() -> None:
+    # verifies: REQ-PICK-003.1@1 a typed query must not hide items of the next list
+    assert fzf_action("cb", State()).endswith("+clear-query")

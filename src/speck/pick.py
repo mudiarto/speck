@@ -283,9 +283,10 @@ def fzf_action(callback: str, state: State) -> str:
 
     WHY one transform action: the state is written before this text is printed, so
     the reload and the header can never run against the old state (REQ-PICK-003).
+    WHY clear-query: a query typed for the old list would hide items in the new one.
     """
     text = header(KEYS, state).replace("\n", " | ")
-    return f"reload({callback} emit)+change-header@{text}@"
+    return f"reload({callback} emit)+change-header@{text}@+clear-query"
 
 
 def editor_command(editor: str, node: Mapping[str, Any], came_from_id: str | None) -> list[str]:
