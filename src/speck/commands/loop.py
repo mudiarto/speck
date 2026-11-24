@@ -22,7 +22,7 @@ EXIT CODES
     1  stopped: blocked on the inbox, stuck, or the iteration limit
     2  usage error
 """
-# implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, DES-loop, DES-cli
+# implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, REQ-LOOP-012@2, DES-loop, DES-cli
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ def _ports(workspace: Workspace, output: Output) -> LoopPorts:
         """Re-parse the repo and return the next work item."""
         # WHY reload: the agent has changed the spec and the code since the last pass.
         current = load_workspace(str(root))
-        return next_work(current.repo, current.read_text)
+        return next_work(current.repo, current.read_text, current.config.loop.review)
 
     def run_agent(prompt: str) -> int:
         """Run the agent command with the prompt; return its exit code."""
@@ -136,7 +136,7 @@ def loop_command(
     Returns:
         0 when done, 1 when the loop stopped early.
 
-    implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1
+    implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, REQ-LOOP-012@2
     """
     output = Output("speck-loop", json_output)
     workspace = load_workspace(root)
@@ -144,7 +144,7 @@ def loop_command(
     if max_iterations is not None:
         settings = replace(settings, max_iterations=max_iterations)
     if dry_run:
-        work = next_work(workspace.repo, workspace.read_text)
+        work = next_work(workspace.repo, workspace.read_text, settings.review)
         if work.kind in (WAITING, DONE):
             output.result(f"next: {work.describe()}\nwould run: nothing", work=work.describe(), dry_run=True)
             return EXIT_OK
