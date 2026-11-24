@@ -1,7 +1,7 @@
 ---
 id: DES-progress
 status: active
-satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1]
+satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1]
 decisions: [ADR-0004, ADR-0007]
 code: [src/speck/progress.py]
 ---
@@ -19,7 +19,10 @@ commands print the results and the loop acts on them.
   proposed ADRs (`affects`) and by markers (`Marker.item_id`, scenario mapped to
   its requirement).
 - `requirement_states(repo) -> dict[str, str]`: state of each active requirement
-  (REQ-LOOP-001).
+  (REQ-LOOP-001): the first entry of its flags.
+- `requirement_flags(repo) -> dict[str, tuple[str, ...]]`: every condition that holds
+  for each active requirement, in the order `blocked`, `stale`, `not-designed`,
+  `not-built`, `not-verified`; empty when verified (REQ-GRAPH-005).
 - `inbox(repo, read_text) -> list[InboxItem]`: what waits on the user (REQ-LOOP-003);
   draft derived requirements are drafts like any other (REQ-DERIVED-010).
 - `read_tasks(change, text) -> list[Task]`: `- [ ]` and `- [x]` lines outside code
@@ -44,6 +47,9 @@ date, so ID order is age order.
   satisfies it; `not-built` if no code `implements` it or its scenarios;
   `not-verified` if any scenario is not verified by a test (a test case that
   `covers` it counts, as in `speck check`); else `verified`.
+- **Flags** (REQ-GRAPH-005): the same five tests as the states, each evaluated on its own,
+  so a requirement that is stale and unbuilt lists both. `requirement_states` returns
+  the first flag, or `verified` when there is none, so the two cannot disagree.
 - **Blocking a task** (REQ-LOOP-005): a task is blocked when its line holds a
   marker, its change lists it under `stuck:`, or it names an ID (or a scenario of
   one) that is blocked or draft.

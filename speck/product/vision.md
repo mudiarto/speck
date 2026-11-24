@@ -51,3 +51,12 @@ Changing a promise produces an explicit, ordered list of what to revisit.
 
 A coding agent can work through the spec unattended, and stops only for the
 questions the developer must answer. Each question blocks only the work it touches.
+
+### GOAL-006: The developer can navigate the spec and act on it from the terminal
+`status: active`
+
+The developer can move back and forth between vision, goals, requirements,
+designs, decisions, tests and code, so the context around any item is one key
+away and never has to be held in the head. From any item they can act on it
+(view in detail, edit, mark done) by running the same speck command they would
+type by hand. The viewer holds no logic of its own.
