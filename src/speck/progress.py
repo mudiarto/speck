@@ -3,7 +3,7 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-progress).
 
-implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1
+implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
 """
 
 from __future__ import annotations
@@ -185,20 +185,21 @@ def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
 # =============================================================================
 
 
-def requirement_states(repo: Repo) -> dict[str, str]:
-    """The state of each active requirement (REQ-LOOP-001).
+def requirement_flags(repo: Repo) -> dict[str, tuple[str, ...]]:
+    """Every condition that holds for each active requirement (REQ-GRAPH-005).
 
     WHY built from ``speck check`` findings: "stale", "not designed" and "not
-    verified" then mean exactly what the checker reports, so the loop and the
-    gate can never disagree.
+    verified" then mean exactly what the checker reports, so the loop, the gate
+    and the viewers can never disagree.
 
     Args:
         repo: The parsed repository.
 
     Returns:
-        Requirement ID to one of the STATES values.
+        Requirement ID to its flags, in the order blocked, stale, not-designed,
+        not-built, not-verified. A verified requirement has none.
 
-    implements: REQ-LOOP-001@1
+    implements: REQ-GRAPH-005@1, REQ-LOOP-001@1
     """
     findings_by_rule: dict[str, set[str]] = {}
     for finding in check(repo):
@@ -206,24 +207,37 @@ def requirement_states(repo: Repo) -> dict[str, str]:
             findings_by_rule.setdefault(finding.rule, set()).add(_owner_id(finding.item_id))
     implemented = {_owner_id(link.target_id) for link in repo.links if link.relation == IMPLEMENTS}
     blocked = blocked_ids(repo)
-    states: dict[str, str] = {}
+    flags: dict[str, tuple[str, ...]] = {}
     for requirement in repo.items_of(Kind.REQUIREMENT):
         if requirement.status != "active":
             continue
-        requirement_id = requirement.id
-        if requirement_id in blocked:
-            states[requirement_id] = BLOCKED
-        elif requirement_id in findings_by_rule.get("stale-pin", set()):
-            states[requirement_id] = STALE
-        elif requirement_id in findings_by_rule.get("not-designed", set()):
-            states[requirement_id] = NOT_DESIGNED
-        elif requirement_id not in implemented:
-            states[requirement_id] = NOT_BUILT
-        elif requirement_id in findings_by_rule.get("not-verified", set()):
-            states[requirement_id] = NOT_VERIFIED
-        else:
-            states[requirement_id] = VERIFIED
-    return states
+        rid = requirement.id
+        held = (
+            (BLOCKED, rid in blocked),
+            (STALE, rid in findings_by_rule.get("stale-pin", set())),
+            (NOT_DESIGNED, rid in findings_by_rule.get("not-designed", set())),
+            (NOT_BUILT, rid not in implemented),
+            (NOT_VERIFIED, rid in findings_by_rule.get("not-verified", set())),
+        )
+        flags[rid] = tuple(name for name, applies in held if applies)
+    return flags
+
+
+def requirement_states(repo: Repo) -> dict[str, str]:
+    """The state of each active requirement (REQ-LOOP-001).
+
+    WHY the first flag: one source of truth, so a state can never disagree with
+    the flags a viewer shows (REQ-GRAPH-005).
+
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        Requirement ID to one of the STATES values.
+
+    implements: REQ-LOOP-001@1, REQ-GRAPH-005@1
+    """
+    return {rid: (held[0] if held else VERIFIED) for rid, held in requirement_flags(repo).items()}
 
 
 # =============================================================================

@@ -18,6 +18,8 @@ LAYER_OF = {
     "rules": 2,
     "queries": 2,
     "progress": 2,
+    "graph": 2,
+    "pick": 2,
     "loop": 2,
     "scaffold": 2,
     "cli": 3,

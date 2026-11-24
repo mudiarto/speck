@@ -1,7 +1,7 @@
 ---
 id: DES-cli
 status: active
-satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-PARSE-006@1]
+satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-PARSE-006@1, REQ-GRAPH-001@1, REQ-PICK-007@1]
 decisions: [ADR-0002]
 code: [src/speck/cli.py, src/speck/commands/, bin/speck]
 ---
@@ -29,3 +29,10 @@ accepts it (not already done, has a `status:` line); `queries.impact` is empty (
 strict has no failure; then `apply_writes` carries out the planned edit.
 `--dry-run` stops before `apply_writes`. Its help names the status edit (QUAL-003).
 `bin/speck done` calls it, so the recipe and the command cannot drift apart.
+
+## Viewer commands
+
+`speck-graph` (REQ-GRAPH-001) and `speck-pick` (REQ-PICK-007) are console scripts and
+`bin/speck` recipes like the others. `speck-pick` is the one command that hands the
+terminal to another program (`fzf`, then the editor), so it does not print through
+`Output` while fzf runs; its errors still go through `Output.error` and exit 1.
