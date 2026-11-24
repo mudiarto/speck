@@ -42,7 +42,7 @@ Create each requirement with `speck new req <CAP> "<Title>"`, then edit it:
 
 ```markdown
 ### REQ-TASK-007: Recurring tasks
-`status: active` · `rev: 1` · `priority: must`
+`status: active` | `rev: 1` | `priority: must`
 
 WHEN a recurring task is completed, the system SHALL create the next
 occurrence on the next date that matches its recurrence rule.
@@ -67,6 +67,13 @@ Rules:
 - New requirements start as `status: draft`. When the user agrees, run
   `speck accept <ID>...`, which sets `status: active`. `speck inbox` lists
   every draft still waiting. A build loop builds only `active` requirements.
+- Separate status-line pairs with ` | ` (easy to type). The older `·` and a plain
+  space still work; only the backticked pairs count.
+- Keep the main spec to promises the user cares about. A rule a design adds for
+  the code to keep (a cache timeout, an ordering, a file format) is a derived
+  requirement in that design (`speck-design`), not a `REQ-*`. Promote one to a
+  `REQ-*` when the user can see it or a second design relies on it; `speck check`
+  lists such rules as `promote-candidate`.
 
 ## Changing an existing requirement
 
