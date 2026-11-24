@@ -4,7 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@1, REQ-LOOP-010@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@1, REQ-LOOP-010@1, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1, DES-scaffold.R1@1, DES-scaffold.R2@1
 """
 
 from __future__ import annotations
@@ -156,7 +156,10 @@ def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWr
 
 
 def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
-    """implements: REQ-CHANGE-004@1"""
+    """One file per design; a ``<slug>/`` folder beside it is the author's to add later.
+
+    implements: REQ-CHANGE-004@1, REQ-DERIVED-012@1
+    """
     slug = slugify(title)
     item_id = f"DES-{slug}"
     path = f"{config.spec_dir}/architecture/components/{slug}.md"
@@ -165,6 +168,25 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
             path, CREATE, template("design.md", config.template_dir).safe_substitute(id=item_id, title=title), item_id
         )
     ]
+
+
+def plan_new_derived(repo: Repo, config: Config, design_id: str, title: str) -> tuple[list[PlannedWrite], str | None]:
+    """Append the next ``DES-<slug>.R<n>`` to its design's own file.
+
+    implements: REQ-DERIVED-011@1, DES-scaffold.R1@1
+
+    Returns (writes, refusal). A refusal means no writes.
+    """
+    design = repo.item(design_id)
+    if design is None or design.kind is not Kind.DESIGN:
+        # WHY refuse: a heading no design owns would be an orphan at once (DES-scaffold.R1).
+        return [], f"{design_id}: no such design"
+    # WHY definitions across every file: rules in the design's folder and removed
+    # ones keep their numbers, so neither may be reused (REQ-DERIVED-011).
+    highest = _highest_number(repo, re.compile(rf"{re.escape(design.id)}\.R(\d+)"))
+    item_id = f"{design.id}.R{highest + 1}"
+    block = template("derived.md", config.template_dir).safe_substitute(id=item_id, title=title)
+    return [PlannedWrite(design.source.path, APPEND, f"\n{block}", item_id)], None
 
 
 def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrite]:
@@ -257,7 +279,7 @@ def plan_impact_tasks(tasks_path: str, entries: list[ImpactEntry], today: date) 
 
 _DRAFT_STATUS = "`status: draft`"
 _ACTIVE_STATUS = "`status: active`"
-_ACCEPTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+_ACCEPTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION, Kind.DERIVED)
 _REV_PAIR = re.compile(r"`rev:\s*(\d+)`")
 
 
@@ -290,7 +312,8 @@ def _raise_rev(lines: list[str], heading_line: int) -> bool:
     else:
         # WHY 2: a status line without rev means rev 1 (REQ-PARSE-002.2).
         ending = "\n" if line.endswith("\n") else ""
-        lines[index] = f"{line.rstrip()} · `rev: 2`{ending}"
+        # WHY " | ": easy to type, and the separator speck writes (DES-scaffold.R2, ADR-0009).
+        lines[index] = f"{line.rstrip()} | `rev: 2`{ending}"
     return True
 
 
@@ -300,7 +323,7 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
     An accepted scenario of an active requirement refines that promise, so the
     requirement's ``rev`` goes up by one and older pins become stale (ADR-0003).
 
-    implements: REQ-LOOP-004@1, QUAL-003@2
+    implements: REQ-LOOP-004@1, QUAL-003@2, REQ-DERIVED-010@1
 
     Returns (writes, refusals). Any refusal means no writes at all, so a typo in
     one ID never leaves the spec half accepted.
@@ -315,7 +338,7 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
             continue
         if item.kind not in _ACCEPTABLE_KINDS:
             refusals.append(
-                f"{item_id}: only requirements, scenarios, qualities, goals and conventions can be accepted"
+                f"{item_id}: only requirements, scenarios, qualities, goals, conventions and derived requirements can be accepted"
             )
             continue
         if item.status != "draft":

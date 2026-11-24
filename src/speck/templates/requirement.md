@@ -1,5 +1,5 @@
 ### $id: $title
-`status: draft` · `rev: 1` · `priority: should`
+`status: draft` | `rev: 1` | `priority: should`
 
 WHEN <trigger>, the system SHALL <response>.
 

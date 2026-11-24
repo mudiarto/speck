@@ -4,7 +4,8 @@ KINDS
     req CAP "Title"        requirement appended to the capability's spec file
     adr "Title"            decision (or open question) file
     change "Title"         dated change folder with proposal.md and tasks.md
-    design "Title"         component design file
+    design "Title"         component design file (<slug>.md)
+    derived DES-ID "Title" derived requirement appended to its design's file
     tp "Title"             test plan file
     conv AREA "Title"      convention appended to conventions/<area>.md
     goal "Title"           product goal appended to product/vision.md
@@ -13,6 +14,7 @@ EXAMPLES
     speck-new req TASK "Recurring tasks"
     speck-new adr "Sync strategy"
     speck-new goal "Fast feedback"
+    speck-new derived DES-store "Cache expires after 5 minutes"
     speck-new change "Late completion" --dry-run
 
 IO CONTRACT
@@ -21,10 +23,10 @@ IO CONTRACT
 
 EXIT CODES
     0  success
-    1  a file could not be written
+    1  a file could not be written, or the design for derived is unknown
     2  usage error (unknown kind, missing title)
 """
-# implements: REQ-CHANGE-004@1, DES-cli
+# implements: REQ-CHANGE-004@1, REQ-DERIVED-011@1, DES-cli, DES-scaffold.R1@1
 
 from __future__ import annotations
 
@@ -49,6 +51,7 @@ from speck.scaffold import (
     plan_new_adr,
     plan_new_change,
     plan_new_convention,
+    plan_new_derived,
     plan_new_design,
     plan_new_goal,
     plan_new_requirement,
@@ -57,8 +60,8 @@ from speck.scaffold import (
 
 app = make_app("speck-new", __doc__)
 
-ItemKind = Literal["req", "adr", "change", "design", "tp", "conv", "goal"]
-_NEEDS_GROUP = {"req", "conv"}
+ItemKind = Literal["req", "adr", "change", "design", "derived", "tp", "conv", "goal"]
+_NEEDS_GROUP = {"req", "conv", "derived"}
 
 
 @app.default
@@ -74,9 +77,9 @@ def new_command(
     Parameters
     ----------
     kind
-        What to create: req, adr, change, design, tp, conv or goal.
+        What to create: req, adr, change, design, derived, tp, conv or goal.
     words
-        CAP or AREA first for req and conv, then the title.
+        CAP or AREA first for req and conv, the design ID first for derived, then the title.
     """
     output = Output("speck-new", json_output)
     needed = 2 if kind in _NEEDS_GROUP else 1
@@ -97,6 +100,11 @@ def new_command(
         writes = plan_new_change(config, title, today)
     elif kind == "design":
         writes = plan_new_design(config, title)
+    elif kind == "derived":
+        writes, refusal = plan_new_derived(repo, config, words[0], title)
+        if refusal:
+            output.error(refusal, item_id=words[0])
+            return EXIT_FAILURE
     elif kind == "goal":
         writes = plan_new_goal(repo, config, title)
     else:

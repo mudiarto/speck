@@ -26,7 +26,7 @@ to check it. Algorithm steps and internal structure stay in the code as
 ## Requirements
 
 ### REQ-DERIVED-001: Derived requirements are defined by headings
-`status: draft` | `rev: 1` | `priority: must`
+`status: active` | `rev: 1` | `priority: must`
 
 WHEN any Markdown file under the spec folder contains a heading
 `<design ID>.R<n>: <title>`, speck SHALL record a derived requirement with that
@@ -54,7 +54,7 @@ spec folder holds the heading.
 - THEN an `implements` link to `DES-store.R1` pinned at revision 2 is recorded
 
 ### REQ-DERIVED-002: Metadata and revision
-`status: draft` | `rev: 1` | `priority: must`
+`status: active` | `rev: 1` | `priority: must`
 
 WHEN a derived requirement's heading is followed by a status line, speck SHALL
 read its `status`, `rev` and links the same way as a requirement's
@@ -77,7 +77,7 @@ revision of a derived requirement is a stale pin (REQ-CHECK-008).
 - THEN the test file is listed as impacted
 
 ### REQ-DERIVED-003: Derived requirements trace up
-`status: draft` | `rev: 1` | `priority: must`
+`status: active` | `rev: 1` | `priority: must`
 
 IF an active derived requirement has no `from` link to a requirement, scenario,
 quality requirement or decision, THEN speck SHALL report an error
@@ -99,7 +99,7 @@ quality requirement or decision, THEN speck SHALL report an error
 - THEN no `untraced-derived` error names `DES-store.R2`
 
 ### REQ-DERIVED-004: Derived requirements belong to a design
-`status: draft` | `rev: 1` | `priority: must`
+`status: active` | `rev: 1` | `priority: must`
 
 IF a derived requirement's ID names a design that is not defined, THEN speck
 SHALL report an error `orphan-derived` with the file and line of its heading.
@@ -110,7 +110,7 @@ SHALL report an error `orphan-derived` with the file and line of its heading.
 - THEN an error `orphan-derived` names `DES-cache.R1` and its file and line
 
 ### REQ-DERIVED-005: Derived requirements are built
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 IF an active derived requirement is not named by any `implements` tag in a code
 file, THEN speck SHALL report a warning `not-built`.
@@ -121,7 +121,7 @@ file, THEN speck SHALL report a warning `not-built`.
 - THEN a warning `not-built` names `DES-store.R1` and the exit code stays 0
 
 ### REQ-DERIVED-006: Derived requirements are verified
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 IF an active derived requirement is not named by any `verifies` tag in a test
 file, THEN speck SHALL report a warning `not-verified`.
@@ -137,7 +137,7 @@ file, THEN speck SHALL report a warning `not-verified`.
 - THEN no `not-verified` warning names `DES-store.R5`
 
 ### REQ-DERIVED-007: Replaced, never renumbered
-`status: draft` | `rev: 1` | `priority: must`
+`status: active` | `rev: 1` | `priority: must`
 
 WHEN a derived requirement is replaced by a new one, the old one SHALL keep its
 ID with `status: superseded` and a `superseded-by` link to the new one, and speck
@@ -155,7 +155,7 @@ SHALL report every link from active items, code or tests to the old one as a
 - THEN an error `incomplete-supersede` names `DES-store.R1`
 
 ### REQ-DERIVED-008: Shared derived requirements are promotion candidates
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 WHEN a derived requirement is linked from a spec item outside its own design (a
 requirement, another design, or another design's derived requirement), speck
@@ -173,7 +173,7 @@ because a rule two designs rely on belongs in the main spec.
 - THEN no `promote-candidate` names `DES-store.R1`
 
 ### REQ-DERIVED-009: Trace and context
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 WHEN the user runs `speck-trace <design ID>`, speck SHALL list the design's
 derived requirements as its children, from every file that defines one; WHEN the
@@ -191,7 +191,7 @@ requirement's section and the section of each item it comes from.
 - THEN the output holds the section of `DES-store.R1` and the section of `REQ-TASK-007`, each once
 
 ### REQ-DERIVED-010: Draft derived requirements wait for the user
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 WHEN the user runs `speck-inbox`, speck SHALL list every draft derived
 requirement with its location, like other drafts (REQ-LOOP-003), and
@@ -211,7 +211,7 @@ like the rest of a design (ADR-0008); it writes a draft only when it is unsure.
 - THEN its status line reads `status: active` and the rest of the file is unchanged
 
 ### REQ-DERIVED-011: New derived requirement with the next free number
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 WHEN the user runs `speck-new derived <design ID> "<title>"`, speck SHALL append
 a heading with the next unused number for that design, counted across every file
@@ -229,7 +229,7 @@ design's own file.
 - THEN the new heading is `DES-store.R6`
 
 ### REQ-DERIVED-012: A design is a file, with an optional folder beside it
-`status: draft` | `rev: 1` | `priority: should`
+`status: active` | `rev: 1` | `priority: should`
 
 WHEN the user runs `speck-new design "<title>"`, speck SHALL create the single
 file `<slug>.md` in the components folder and no folder; Markdown files in a

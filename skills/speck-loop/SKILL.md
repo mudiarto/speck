@@ -43,7 +43,10 @@ The prompt names it (`approve`, from `speck.toml`). Under `promises`, the defaul
   requirement. Answering the ADR then settles both.
 - **Never change the promise of an `active` requirement** (no `rev` bump, no new
   meaning). Write a draft replacement or an open ADR instead.
-- Designs, tasks, code, tests, typo fixes and pin moves need no approval.
+- Designs, tasks, code, tests, typo fixes and pin moves need no approval. That
+  includes derived requirements (`DES-<slug>.R<n>`): add and revise them as
+  active, so almost every choice in the code traces to an item. Write one as a
+  draft only when you are unsure. Promoting one to a `REQ-*` is the user's call.
 
 Under `all-spec-changes`, also leave every spec edit as a proposal: designs and
 tasks stay in the change folder, and the user approves them before code.

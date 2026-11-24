@@ -3,7 +3,7 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-progress).
 
-implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1
+implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-DERIVED-010@1
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, parent_id_of
+from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, owner_id_of
 from speck.parse import parse_front_matter
 from speck.rules import check
 
@@ -40,7 +40,7 @@ _OPEN_DECISION_STATUSES = frozenset({"open", "proposed"})
 _CLOSED_CHANGE_STATUSES = frozenset({"done", "dropped"})
 # WHY scenarios too: an agent proposes a missing case for an active requirement
 # as a draft scenario (ADR-0007).
-_DRAFTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION)
+_DRAFTABLE_KINDS = (Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.GOAL, Kind.CONVENTION, Kind.DERIVED)
 _MARKER_TEXT = "[NEEDS CLARIFICATION"
 # WHY front matter: speck may change metadata but never the body text the user
 # and agents wrote (QUAL-003), so a stuck task is listed in its change's header.
@@ -55,7 +55,7 @@ def _owner_id(item_id: str) -> str:
     >>> _owner_id("REQ-A-001.2"), _owner_id("ADR-0001")
     ('REQ-A-001', 'ADR-0001')
     """
-    return parent_id_of(item_id) or item_id
+    return owner_id_of(item_id)
 
 
 # =============================================================================
@@ -109,7 +109,7 @@ def blocked_ids(repo: Repo) -> set[str]:
 def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
     """The user's inbox: drafts, open decisions, markers, stuck tasks and spec gaps.
 
-    implements: REQ-LOOP-003@1
+    implements: REQ-LOOP-003@1, REQ-DERIVED-010@1
     """
     found: list[InboxItem] = []
     for item in repo.items_of(*_DRAFTABLE_KINDS):

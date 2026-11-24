@@ -20,6 +20,9 @@ For an ID:
 4. `git log --oneline -S "<ID>" -- speck/` and the change folders that list it in
    `adds`, `modifies` or `removes`: its history.
 
+For a derived requirement (`DES-<slug>.R<n>`): it is a rule its design adds for
+the code to keep. Its why is the item its `from` names; explain that too.
+
 For a file path: read its `implements:` or `verifies:` tags, then explain each
 ID it names as above, and say what part of each the file delivers.
 

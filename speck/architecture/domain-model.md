@@ -1,7 +1,7 @@
 ---
 id: DES-domain-model
 status: active
-satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@2, REQ-PARSE-003@1, REQ-PARSE-004@1]
+satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-DERIVED-001@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1]
 ---
 # Domain model
 
@@ -29,6 +29,7 @@ over these five types, so they change rarely and carefully.
 | convention | `CONV-<AREA>-<NNN>` | heading | active, draft, removed, superseded |
 | decision | `ADR-<NNNN>` | front matter `id` | open, proposed, accepted, rejected, superseded |
 | design | `DES-<slug>` | front matter `id` | active, draft, removed, superseded |
+| derived | `DES-<slug>.R<n>` | heading in its design's file or `<slug>/` folder; parent from the ID | active, draft, removed, superseded |
 | change | `CHG-<YYYY-MM-DD>-<slug>` | front matter `id` | draft, approved, in-progress, done, dropped |
 | test-plan | `TP-<NNNN>` | front matter `id` | active, draft, removed |
 | test-case | `TP-<NNNN>.<n>` | heading in its test plan | inherits |
@@ -44,7 +45,7 @@ over these five types, so they change rarely and carefully.
 | `superseded-by` | front matter or status line | this item is replaced by the target |
 | `adds`, `modifies`, `removes` | change front matter | what the change does to the spec |
 | `covers` | test case bullet | the test case checks this scenario; `none` marks a spec gap (a question), `test-only` an implementation detail tested on purpose |
-| `from` | convention status line | the decision that created this rule |
+| `from` | convention or derived requirement status line | the decision that created this rule; for a derived requirement, the requirement, scenario, quality or decision it comes from |
 | `implements` | code tag | this code delivers this item |
 | `verifies` | test tag | this test proves this scenario or test case |
 
@@ -64,3 +65,8 @@ Never stored; computed from the types above on every run (DES-progress).
 
 A scenario or test case has no revision of its own: it uses its parent's. So
 `REQ-TASK-007.2@3` is stale as soon as `REQ-TASK-007` reaches `rev: 4`.
+
+A derived requirement has a parent (its design) but keeps its own revision and
+status: it is a promise of its own, and the design's front matter has no `rev`
+(REQ-DERIVED-002). `owner_id_of` names the item whose revision and status count:
+the parent for scenarios and test cases, the item itself otherwise.

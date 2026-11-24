@@ -34,6 +34,11 @@ Work from the outside of the system toward its core:
    Responsibility and Trade-offs. Those files will carry `implements: DES-<slug>`,
    so the design is the map from spec to code.
 
+   A design is one file, `components/<slug>.md`. When it grows, put extra files
+   and assets (`models.md`, diagrams) in a folder `components/<slug>/` beside
+   it. Slugs are flat: a part of a component is `parser-cache.md`, never
+   `parser/cache.md`. Needing sub-designs usually means two components.
+
 The detail inside a component (its data model, interface and behaviour for a
 given change) is `speck-design`'s job, and building is `speck-change`'s.
 

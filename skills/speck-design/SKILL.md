@@ -45,6 +45,32 @@ For each component the change touches, update its `DES-*` file:
   contracts meet it, including the edge cases from the review.
 - Add the new requirement IDs to `satisfies:` with their current revision.
 
+### Derived requirements
+
+A rule the design adds that the code must keep, beyond what the spec says, is a
+**derived requirement** in the design: `speck new derived DES-<slug> "<Title>"`
+appends the next `### DES-<slug>.R<n>: <Title>` with a status line. Fill
+`from:` with the requirement, scenario, quality or ADR it serves. Code pins it
+(`implements: DES-<slug>.R1@1`) and tests verify it (`verifies: DES-<slug>.R1@1`),
+so when you change one later, bump its `rev` and the stale pins show what to
+revisit. Never renumber: a replaced rule gets `status: superseded` and
+`superseded-by: <new ID>`.
+
+Where to stop: a derived requirement states **what must stay true, and why**,
+never how. Ask: could two different correct implementations both satisfy it?
+If only one fits, it is pseudo code; put it in the code as a `# WHY:` comment.
+
+- Write one when the choice shows at a boundary (formats, limits, timeouts,
+  error behaviour, ordering, invariants), was a real trade-off someone may want
+  to switch, or something else depends on it or a test should lock it in.
+- Skip algorithm steps, internal structure, naming, and library choices with no
+  visible effect. A library choice that matters is an ADR.
+- Every one must be testable. If no test can check it, it is not one.
+
+A design is one file, `components/<slug>.md`; extra files and assets go in a
+folder `components/<slug>/` beside it, and derived requirements may live in
+either. Slugs are flat (`parser-cache`, not `parser/cache`).
+
 Keep it short. A coder should be able to implement from it without guessing,
 and a reviewer should be able to read it in a few minutes. If a choice is not
 obvious, add a `WHY:` line with the reason in plain words and the requirement or ADR ID.

@@ -45,6 +45,11 @@ The rules for code:
   the requirement, decision or convention ID, for example
   `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 - Every test names what it proves: `# verifies: REQ-TASK-007.2@3`.
+- Derived requirements of the design (`DES-<slug>.R<n>`) are pinned and tested
+  the same way: `implements: DES-store.R1@1` on the code that keeps the rule,
+  `# verifies: DES-store.R1@1` on its test. A boundary-visible choice you make
+  that no requirement names becomes a new derived requirement
+  (`speck new derived`); an implementation step gets a `# WHY:` comment instead.
 - After re-checking a file against a revised requirement, move its pin to the new
   revision, even if nothing else changed: that records "checked".
 - Follow `speck/conventions/` and `AGENTS.md`.

@@ -3,7 +3,7 @@
 Logic layer. Every function returns data; the commands decide how to print it
 (DES-queries).
 
-implements: DES-queries, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1
+implements: DES-queries, REQ-DERIVED-009@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
     """Markdown bundle an agent needs for ``item_ids``: each item, then its designs,
     decisions, conventions and qualities, each once.
 
-    implements: REQ-TRACE-002@2
+    implements: REQ-TRACE-002@2, REQ-DERIVED-009@1
     """
     primary: list[Item] = []
     related: list[Item] = []
@@ -126,6 +126,18 @@ def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
         neighbour_ids = [link.target_id for link in repo.links if link.source_id in watched_ids]
         neighbour_ids += [link.source_id for link in repo.links if link.target_id in watched_ids and link.source_id]
         neighbour_ids += file_goal_ids(repo, item)
+        # WHY any kind: a derived requirement only makes sense next to the
+        # promise or decision it comes from (REQ-DERIVED-009).
+        origin_ids = (
+            {link.target_id for link in repo.links_from(item.id) if link.relation == "from"}
+            if item.kind is Kind.DERIVED
+            else set()
+        )
+        for origin_id in sorted(origin_ids):
+            origin = repo.item(origin_id)
+            if origin and origin.id not in seen:
+                seen.add(origin.id)
+                related.append(origin)
         for neighbour_id in neighbour_ids:
             neighbour = repo.item(neighbour_id)
             if neighbour and neighbour.kind in _CONTEXT_KINDS and neighbour.id not in seen and not neighbour.is_retired:

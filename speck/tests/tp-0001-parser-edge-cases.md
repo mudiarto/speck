@@ -21,7 +21,7 @@ origin: Markdown that a line-by-line parser misreads (see DES-parser, ADR-0005)
 - THEN the status is `open`
 
 ## TP-0001.3: Status-like bullets inside scenarios are not metadata
-- covers: REQ-PARSE-002.3@2
+- covers: REQ-PARSE-002.3@3
 - level: unit
 - GIVEN a scenario whose first bullet is `- GIVEN a task: x`
 - WHEN the file is parsed
