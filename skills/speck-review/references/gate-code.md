@@ -39,7 +39,13 @@ Generic bugs and security problems are covered by Claude Code's built-in
   current revision of what it delivers.
 - Non-obvious code has a `# WHY:` comment that gives the reason in plain words
   and cites a spec ID.
-- Every scenario has a test tagged `# verifies: <ID>@<rev>`.
+- Every scenario has a test tagged `# verifies: <ID>@<rev>`, and so does every
+  active derived requirement (`DES-xxx.R1`, when the repo uses them).
+- A boundary-visible choice the code makes (format, limit, timeout, error
+  behaviour, ordering, invariant) that no requirement or derived requirement
+  names is a finding: propose a derived requirement for it. An implementation
+  step gets a `# WHY:` comment instead, never a derived requirement (ADR-0008,
+  "Where to stop": could two correct implementations both satisfy it?).
 
 ## 5. Tests prove the scenario
 

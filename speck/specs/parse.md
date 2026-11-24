@@ -62,6 +62,12 @@ the item's fields, reading `status` and `rev` as the item's status and revision.
 - WHEN the docs are parsed
 - THEN the scenario has status `draft`
 
+#### REQ-PARSE-002.5: Any separator between pairs
+`status: draft`
+- GIVEN a heading followed by `` `status: active` | `rev: 3` ``, and another followed by `` `status: active` `rev: 3` ``
+- WHEN the docs are parsed
+- THEN both items have status `active` and revision 3, because only the backticked pairs count and the text between them is ignored
+
 ### REQ-PARSE-003: Items defined by front matter
 `status: active` · `rev: 1` · `priority: must`
 

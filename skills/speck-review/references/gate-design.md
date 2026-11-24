@@ -20,6 +20,13 @@ or a decision, and `tasks.md` can be worked top to bottom.
   derived requirement (`DES-xxx.R1`, when the repo uses them) traces up to a
   requirement, a quality requirement or an ADR. Flag design that builds what
   nobody asked for.
+- Each derived requirement states what must stay true and why, never how
+  (ADR-0008, "Where to stop"). Test: could two different correct
+  implementations both satisfy it? If only one fits, it is pseudo code and
+  belongs in the code as a `# WHY:` comment. Each one must be testable.
+- A choice that shows at a boundary (format, limit, timeout, error behaviour,
+  ordering, invariant), a real trade-off someone may revisit, or a rule other
+  parts depend on is written down as a derived requirement, not left implicit.
 
 ## 2. Data model
 
@@ -65,5 +72,6 @@ or a decision, and `tasks.md` can be worked top to bottom.
 
 - **Blocker:** a requirement or scenario is not met, a contract is missing, an
   accepted ADR is broken, or a coder would have to invent behaviour.
-- **Major:** an untraced part, an unclear invariant, a task that is too big.
+- **Major:** an untraced part, an unclear invariant, a task that is too big, a
+  derived requirement that is pseudo code or cannot be tested.
 - **Nit:** naming or wording.
