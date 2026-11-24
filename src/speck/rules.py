@@ -226,7 +226,18 @@ def _verified_ids(repo: Repo) -> set[str]:
 
 
 def unverified_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-006@1"""
+    """Warn about active derived requirements no test verifies.
+
+    A derived requirement is a promise of its own, so an unchecked one is a promise nobody keeps.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-006@1
+    """
     verified_ids = _verified_ids(repo)
     for derived in repo.items_of(Kind.DERIVED):
         if _is_active(derived) and derived.id not in verified_ids:
@@ -236,7 +247,18 @@ def unverified_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def unbuilt_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-005@1"""
+    """Warn about active derived requirements no code implements.
+
+    Code that names a derived requirement in `implements:` is the only proof it was built.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-005@1
+    """
     code_files = set(repo.code_files)
     built_ids = {
         link.target_id for link in repo.links if link.relation == IMPLEMENTS and link.source.path in code_files
@@ -249,7 +271,19 @@ def unbuilt_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def untraced_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-003@1"""
+    """Report active derived requirements that do not say where they come from.
+
+    Each one must name a requirement, scenario, quality or decision in `from`, so a reviewer
+    can trace the rule back to something the owner asked for.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-003@1
+    """
     for derived in repo.items_of(Kind.DERIVED):
         if not _is_active(derived):
             continue
@@ -269,7 +303,18 @@ def untraced_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def orphan_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-004@1"""
+    """Report derived requirements whose design is missing.
+
+    A derived requirement lives in a design file; one whose design is not defined has no owner.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-004@1
+    """
     for derived in repo.items_of(Kind.DERIVED):
         design = repo.item(derived.parent_id or "")
         if design is None or design.kind is not Kind.DESIGN:
@@ -283,7 +328,18 @@ def orphan_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def incomplete_supersedes(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-007@1"""
+    """Report superseded derived requirements that name no replacement.
+
+    Without `superseded-by` nobody can tell what took over the rule.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-007@1
+    """
     for derived in repo.items_of(Kind.DERIVED):
         if derived.status != "superseded":
             continue
@@ -307,7 +363,19 @@ def _design_of(item: Item) -> str | None:
 
 
 def promotion_candidates(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-008@1, DES-rules.R1@1"""
+    """Suggest promoting derived requirements that other designs rely on.
+
+    A derived requirement used outside its own design is a shared promise, so it may belong
+    in the requirements. This is advice, not an error.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One info-level Finding per target and user pair.
+
+    implements: REQ-DERIVED-008@1, DES-rules.R1@1
+    """
     reported: set[tuple[str, str]] = set()
     for link in repo.links:
         target = repo.item(link.target_id)

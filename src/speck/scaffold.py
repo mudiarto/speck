@@ -256,9 +256,19 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
 def plan_new_derived(repo: Repo, config: Config, design_id: str, title: str) -> tuple[list[PlannedWrite], str | None]:
     """Append the next ``DES-<slug>.R<n>`` to its design's own file.
 
-    implements: REQ-DERIVED-011@1, DES-scaffold.R1@1
+    Numbers are never reused, so a removed rule keeps its number.
 
-    Returns (writes, refusal). A refusal means no writes.
+    Args:
+        repo: The parsed repository, used to find the design and the highest number.
+        config: Supplies the template folder.
+        design_id: The design that will own the new rule.
+        title: The title of the derived requirement.
+
+    Returns:
+        (writes, refusal). A refusal means no writes, for example when the design
+        does not exist.
+
+    implements: REQ-DERIVED-011@1, DES-scaffold.R1@1
     """
     design = repo.item(design_id)
     if design is None or design.kind is not Kind.DESIGN:

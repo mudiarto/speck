@@ -143,10 +143,16 @@ def parent_id_of(item_id: str) -> str | None:
 def owner_id_of(item_id: str) -> str:
     """The ID whose status and revision count for ``item_id``.
 
-    implements: REQ-DERIVED-002@1
+    Scenarios and test cases count under their parent. A derived requirement does
+    not: it is a promise of its own with its own ``rev``; its design only holds it.
 
-    WHY not the parent for derived requirements: a derived requirement is a
-    promise of its own with its own ``rev``; its design only holds it.
+    Args:
+        item_id: Any item ID.
+
+    Returns:
+        The parent ID for kinds that inherit status and revision, else ``item_id``.
+
+    implements: REQ-DERIVED-002@1
 
     >>> owner_id_of("REQ-A-001.2"), owner_id_of("DES-store.R1"), owner_id_of("ADR-0001")
     ('REQ-A-001', 'DES-store.R1', 'ADR-0001')
