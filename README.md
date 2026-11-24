@@ -256,6 +256,7 @@ verify = ["speck-check --strict"]   # add your tests, e.g. "uv run pytest"
 max_iterations = 50
 max_attempts = 3
 approve = "promises"                # or "all-spec-changes"
+review = []                         # gates "design" and/or "code"; default none
 ```
 
 An unattended `claude -p` cannot answer permission prompts, so allow the tools it

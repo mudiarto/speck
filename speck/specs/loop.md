@@ -206,7 +206,7 @@ verify result.
 - THEN `.speck/loop.jsonl` holds two lines, each naming its work item
 
 ### REQ-LOOP-012: Build only reviewed changes
-`status: draft` · `rev: 1` · `priority: should`
+`status: active` · `rev: 2` · `priority: should`
 
 WHERE `[loop] review` names review gates, speck SHALL offer a `review` work item
 for an open change, instead of its first task (gate `design`) or instead of
@@ -228,3 +228,17 @@ existing repos keep today's behaviour.
 - GIVEN `[loop] review = ["code"]` and an open change with every task ticked and no `review-code.md`
 - WHEN the user runs `speck-next`
 - THEN the work item is `review` for that change at gate `code`, not `close-change`
+
+#### REQ-LOOP-012.4: Review not passed
+`status: active`
+
+- GIVEN `[loop] review = ["design"]` and an open change whose `review-design.md` has `verdict: needs-answers`
+- WHEN the user runs `speck-next`
+- THEN the work item is `review` for that change at gate `design`
+
+#### REQ-LOOP-012.5: No gates
+`status: active`
+
+- GIVEN a `speck.toml` without `[loop] review`, and an open change with unchecked tasks and no review report
+- WHEN the user runs `speck-next`
+- THEN the work item is the change's first unblocked task

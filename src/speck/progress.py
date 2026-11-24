@@ -3,7 +3,7 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-progress).
 
-implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-DERIVED-010@1
+implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ STATES = (BLOCKED, STALE, NOT_DESIGNED, NOT_BUILT, NOT_VERIFIED, VERIFIED)
 TASK = "task"
 CLOSE_CHANGE = "close-change"
 START_CHANGE = "start-change"
+REVIEW = "review"
 WAITING = "blocked"
 DONE = "done"
 
@@ -336,6 +337,34 @@ def stuck_tasks(change: Item, read_text: ReadText) -> list[str]:
     return [value] if value else []
 
 
+def review_passed(change: Item, gate: str, read_text: ReadText) -> bool:
+    """True when the change's ``review-<gate>.md`` says ``verdict: passed``.
+
+    WHY anything else is False: a missing, unreadable or malformed report must
+    never open a gate by accident (REQ-LOOP-012).
+
+    Args:
+        change: A change item.
+        gate: The review gate, design or code.
+        read_text: Reads a repo-relative file.
+
+    Returns:
+        True only for a readable report whose front matter has ``verdict: passed``.
+
+    implements: REQ-LOOP-012@2
+    """
+    path = posixpath.join(posixpath.dirname(change.source.path), f"review-{gate}.md")
+    try:
+        return parse_front_matter(read_text(path)).fields.get("verdict") == "passed"
+    except OSError:
+        return False
+
+
+def _gate_pending(change: Item, gate: str, review_gates: tuple[str, ...], read_text: ReadText) -> bool:
+    """True when ``gate`` is switched on and the change has not passed it."""
+    return gate in review_gates and not review_passed(change, gate, read_text)
+
+
 def _change_tasks(change: Item, read_text: ReadText) -> list[Task]:
     """Return the tasks of a change, or none when it has no tasks.md."""
     path = tasks_path(change)
@@ -376,13 +405,14 @@ class WorkItem:
     """What the loop should do next (REQ-LOOP-005).
 
     Attributes:
-        kind: task, close-change, start-change, blocked or done.
+        kind: task, review, close-change, start-change, blocked or done.
         change_id: The change involved, if any.
         task: The task to do, for the task kind.
         item_ids: IDs the work concerns.
         question_count: How many questions wait, for the blocked kind.
+        gate: The review gate (design or code), for the review kind.
 
-    implements: REQ-LOOP-005@1
+    implements: REQ-LOOP-005@1, REQ-LOOP-012@2
     """
 
     kind: str
@@ -390,17 +420,20 @@ class WorkItem:
     task: Task | None = None
     item_ids: tuple[str, ...] = ()
     question_count: int = 0
+    gate: str | None = None
 
     @property
     def key(self) -> tuple[str, ...]:
         """Identity used to count attempts at the same work (REQ-LOOP-010)."""
         task_text = self.task.text if self.task else ""
-        return (self.kind, self.change_id or "", task_text, *self.item_ids)
+        return (self.kind, self.change_id or "", task_text, self.gate or "", *self.item_ids)
 
     def describe(self) -> str:
         """One line whose first word is the kind, so a shell can read it."""
         if self.kind == TASK and self.task:
             return f"task {self.change_id} {self.task.source}: {self.task.text}"
+        if self.kind == REVIEW:
+            return f"review {self.change_id} gate {self.gate}"
         if self.kind == CLOSE_CHANGE:
             return f"close-change {self.change_id}"
         if self.kind == START_CHANGE:
@@ -410,17 +443,18 @@ class WorkItem:
         return "done"
 
 
-def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
+def next_work(repo: Repo, read_text: ReadText, review_gates: tuple[str, ...] = ()) -> WorkItem:
     """The single next thing to do, in the order REQ-LOOP-005 gives.
 
     Args:
         repo: The parsed repository.
         read_text: Reads a repo-relative file.
+        review_gates: Gates that need a passed review report (``[loop] review``).
 
     Returns:
         The next WorkItem; kind ``done`` when nothing is left.
 
-    implements: REQ-LOOP-005@1
+    implements: REQ-LOOP-005@1, REQ-LOOP-012@2
     """
     held_ids = blocked_ids(repo) | draft_ids(repo)
     changes = open_changes(repo)
@@ -429,9 +463,15 @@ def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
         stuck = stuck_tasks(change, read_text)
         for task in tasks_by_change[change.id]:
             if not task.done and not task_is_blocked(task, held_ids, stuck):
+                # WHY: an unreviewed design must be reviewed before any task is built (REQ-LOOP-012)
+                if _gate_pending(change, "design", review_gates, read_text):
+                    return WorkItem(REVIEW, change.id, gate="design")
                 return WorkItem(TASK, change.id, task, task.item_ids)
     for change in changes:
         if all(task.done for task in tasks_by_change[change.id]):
+            # WHY: an unreviewed code change must be reviewed before it closes (REQ-LOOP-012)
+            if _gate_pending(change, "code", review_gates, read_text):
+                return WorkItem(REVIEW, change.id, gate="code")
             return WorkItem(CLOSE_CHANGE, change.id)
     # WHY skip IDs an open change already names: their work is that change's
     # tasks, even while those wait for an answer; a second change would duplicate it.

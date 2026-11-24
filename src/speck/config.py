@@ -2,7 +2,8 @@
 
 Data layer: reads one small file, depends only on the standard library.
 
-implements: DES-model, REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-LOOP-007@1
+implements: DES-model, REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-LOOP-007@1,
+REQ-LOOP-012@2
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 CONFIG_FILE = "speck.toml"
 INDEX_DIR = ".speck"
 TEMPLATE_DIR_ENV = "SPECK_TEMPLATES"
+REVIEW_GATES = ("design", "code")
 
 
 @dataclass(frozen=True)
@@ -33,8 +35,10 @@ class LoopConfig:
         max_iterations: Upper bound on loop rounds in one run.
         max_attempts: Upper bound on tries for one work item.
         approve: Approval policy name passed to the agent's prompt.
+        review: Review gates to run before an item counts as done; any of
+            ``"design"`` and ``"code"``. Empty by default, so no gates run.
 
-    implements: REQ-LOOP-007@1
+    implements: REQ-LOOP-007@1, REQ-LOOP-012@2
     """
 
     agent: tuple[str, ...] = ("claude", "-p")
@@ -44,6 +48,9 @@ class LoopConfig:
     # WHY a name and not a switch: the agent's prompt carries it, and the skills
     # explain what each policy allows (ADR-0007).
     approve: str = "promises"
+    # WHY empty: a repo that does not ask for review gates keeps today's behaviour
+    # (REQ-LOOP-012.5).
+    review: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -88,10 +95,11 @@ def parse_loop_config(table: dict[str, object]) -> LoopConfig:
         A LoopConfig with each missing key set to its default.
 
     Raises:
-        ValueError: If a numeric key is not a number.
+        ValueError: If a numeric key is not a number, or ``review`` names a gate
+            other than ``"design"`` or ``"code"``.
         TypeError: If a list key is not a list of strings or a number key has no number.
 
-    implements: REQ-LOOP-007@1
+    implements: REQ-LOOP-007@1, REQ-LOOP-012@2
 
     >>> parse_loop_config({"max_attempts": 5}).max_attempts
     5
@@ -99,6 +107,16 @@ def parse_loop_config(table: dict[str, object]) -> LoopConfig:
     ('claude', '-p')
     """
     defaults = LoopConfig()
+    raw_review = table.get("review", defaults.review)
+    # WHY: a bare string would split into letters and give a baffling gate error (REQ-LOOP-012).
+    if not isinstance(raw_review, (list, tuple)):
+        raise TypeError(f"[loop] review must be a list of gate names, got {raw_review!r}")
+    review = tuple(raw_review)
+    # WHY reject unknown gates: a typo would silently skip a review the user asked for
+    # (REQ-LOOP-012).
+    for gate in review:
+        if gate not in REVIEW_GATES:
+            raise ValueError(f"unknown review gate {gate!r}; allowed: {', '.join(REVIEW_GATES)}")
     return LoopConfig(
         # WHY ignores: TOML values are untyped here and a wrong type must still raise
         # at this boundary, so we keep the plain conversion (REQ-LOOP-007).
@@ -107,6 +125,7 @@ def parse_loop_config(table: dict[str, object]) -> LoopConfig:
         max_iterations=int(table.get("max_iterations", defaults.max_iterations)),  # pyrefly: ignore[bad-argument-type]
         max_attempts=int(table.get("max_attempts", defaults.max_attempts)),  # pyrefly: ignore[bad-argument-type]
         approve=str(table.get("approve", defaults.approve)),
+        review=review,
     )
 
 

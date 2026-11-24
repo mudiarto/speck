@@ -59,7 +59,7 @@ Never stored; computed from the types above on every run (DES-progress).
 | blocked IDs | set of item IDs | `affects` of open or proposed ADRs, plus the items holding a marker; a scenario maps to its requirement (REQ-LOOP-002) |
 | `InboxItem` | `kind`, `item_id`, `text`, `source`, `blocks` | drafts, open ADRs, markers, stuck tasks, `covers: none` test cases (REQ-LOOP-003) |
 | `Task` | `change_id`, `source` (tasks.md line), `text`, `done`, `item_ids` | an unchecked `- [ ]` line outside code fences (REQ-LOOP-005) |
-| `WorkItem` | `kind` (`task`, `close-change`, `start-change`, `blocked`, `done`), `change_id`, `task`, `item_ids` | REQ-LOOP-005 |
+| `WorkItem` | `kind` (`task`, `review`, `close-change`, `start-change`, `blocked`, `done`), `change_id`, `task`, `item_ids`, `gate` (for `review`) | REQ-LOOP-005, REQ-LOOP-012 |
 
 ## Revisions
 

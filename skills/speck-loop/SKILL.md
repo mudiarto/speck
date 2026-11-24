@@ -18,6 +18,7 @@ The prompt names it. If it does not, run `speck next`. The first word is the kin
 | --- | --- |
 | `task` | Do that one line of the change's `tasks.md`, then tick it (`- [x]`). |
 | `start-change` | Create a change for the listed requirements: `speck new change "<Title>"`, fill the proposal, then design it (`speck-design`) and write `tasks.md` in layer order. Do not write code in this pass. |
+| `review` | Run `speck-review <gate>` for that change (`design` or `code`); it writes `review-<gate>.md`. Record each blocking question as a proposal. Do nothing else. |
 | `close-change` | Run `speck done <CHG-ID>`. When it passes, set the proposal's `status: done`. If it fails, add the stale items as tasks. |
 | `blocked` or `done` | Do nothing and stop. |
 

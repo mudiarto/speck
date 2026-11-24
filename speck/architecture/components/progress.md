@@ -1,7 +1,7 @@
 ---
 id: DES-progress
 status: active
-satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-DERIVED-010@1]
+satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1]
 decisions: [ADR-0004, ADR-0007]
 code: [src/speck/progress.py]
 ---
@@ -24,7 +24,10 @@ commands print the results and the loop acts on them.
   draft derived requirements are drafts like any other (REQ-DERIVED-010).
 - `read_tasks(change, text) -> list[Task]`: `- [ ]` and `- [x]` lines outside code
   fences, with the IDs each names.
-- `next_work(repo, read_text) -> WorkItem` (REQ-LOOP-005).
+- `next_work(repo, read_text, review_gates=()) -> WorkItem` (REQ-LOOP-005,
+  REQ-LOOP-012). `review_gates` is `LoopConfig.review`.
+- `review_passed(change, gate, read_text) -> bool`: True when the change folder's
+  `review-<gate>.md` has front matter `verdict: passed` (REQ-LOOP-012).
 - `summary(repo, read_text) -> Summary`: counts per state, inbox items, open changes,
   `complete` (REQ-LOOP-006).
 
@@ -45,13 +48,20 @@ date, so ID order is age order.
   marker, its change lists it under `stuck:`, or it names an ID (or a scenario of
   one) that is blocked or draft.
 - **Next work** picks, in order: first unblocked open task of the oldest open
-  change; an open change with no unchecked task (`close-change`); the workable
+  change, or `review` at gate `design` for that change when the gate is set and
+  not passed; an open change with no unchecked task (`close-change`), or `review`
+  at gate `code` when the gate is set and not passed; the workable
   requirements of the first capability file, in file order (`start-change`);
   `blocked` while any question exists; `done`.
 
 WHY questions decide `blocked` rather than requirement states alone: a draft is a
 question even though it has no state yet, and the user wants the loop to stop for
 it only once nothing else can move.
+
+- **Review gates** (REQ-LOOP-012): a `review` work item names the change and the
+  gate. A report that is missing, unreadable, lacks front matter or has any
+  `verdict` other than `passed` counts as not passed, so a gate never opens by
+  accident. With no gates set, `next_work` behaves as before.
 
 ## Trade-offs and limits
 

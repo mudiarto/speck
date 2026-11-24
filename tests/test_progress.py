@@ -5,14 +5,20 @@ implements: DES-progress
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
+import pytest
+
 from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, MakeRepo, load
+from speck.cli import run_app
+from speck.commands import next as next_command
 from speck.progress import (
     BLOCKED,
     CLOSE_CHANGE,
     DONE,
     NOT_BUILT,
+    REVIEW,
     STALE,
     START_CHANGE,
     TASK,
@@ -22,6 +28,7 @@ from speck.progress import (
     inbox,
     next_work,
     requirement_states,
+    review_passed,
     summary,
 )
 
@@ -183,3 +190,69 @@ def test_summary_counts_states(make_repo: MakeRepo) -> None:
     result = summary(load(root), lambda path: (root / path).read_text())
     assert result.states[VERIFIED] == 1 and result.states[NOT_BUILT] == 1
     assert result.question_count == 0 and not result.complete
+
+
+def gated(root: Path, *gates: str) -> WorkItem:
+    """Return the next work item with the given review gates on."""
+    return next_work(load(root), lambda path: (root / path).read_text(), gates)
+
+
+def report(verdict: str) -> dict[str, str]:
+    """A design review report with the given verdict."""
+    return {"speck/changes/2026-12-01-work/review-design.md": f"---\nverdict: {verdict}\n---\n# Review\n"}
+
+
+OPEN_TASKS = "- [ ] weekday rule (REQ-TASK-001)\n"
+
+
+def test_unreviewed_design_gives_review_work(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-012.1@2
+    work = gated(make_repo(built_repo(**change(OPEN_TASKS))), "design")
+    assert (work.kind, work.change_id, work.gate) == (REVIEW, "CHG-2026-12-01-work", "design")
+    assert work.describe() == "review CHG-2026-12-01-work gate design"
+
+
+def test_passed_design_review_lets_tasks_through(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-012.2@2
+    assert gated(make_repo(built_repo(**change(OPEN_TASKS), **report("passed"))), "design").kind == TASK
+
+
+def test_unreviewed_code_gives_review_instead_of_close(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-012.3@2
+    work = gated(make_repo(built_repo(**change("- [x] done\n"))), "code")
+    assert (work.kind, work.gate) == (REVIEW, "code")
+
+
+def test_unpassed_verdict_keeps_the_gate_closed(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-012.4@2
+    root = make_repo(built_repo(**change(OPEN_TASKS), **report("needs-answers")))
+    assert gated(root, "design").kind == REVIEW
+
+
+def test_no_gates_keeps_todays_behaviour(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-012.5@2
+    assert work_for(make_repo(built_repo(**change(OPEN_TASKS)))).kind == TASK
+
+
+def test_report_without_front_matter_or_verdict_is_not_passed(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-012@2
+    root = make_repo(
+        built_repo(**change(OPEN_TASKS), **{"speck/changes/2026-12-01-work/review-design.md": "# no front matter\n"})
+    )
+    repo = load(root)
+    chg = repo.items["CHG-2026-12-01-work"]
+    assert not review_passed(chg, "design", lambda path: (root / path).read_text())
+    (root / "speck/changes/2026-12-01-work/review-design.md").write_text("---\nother: 1\n---\n")
+    assert not review_passed(chg, "design", lambda path: (root / path).read_text())
+
+
+def test_speck_next_reads_the_review_gates_from_speck_toml(
+    make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # verifies: REQ-LOOP-012.1@2
+    files = built_repo(**change(OPEN_TASKS), **{"speck.toml": '[loop]\nreview = ["design"]\n'})
+    root = make_repo(files)
+    assert run_app(next_command.app, ["--root", str(root)]) == 0
+    assert capsys.readouterr().out.strip() == "review CHG-2026-12-01-work gate design"
+    assert run_app(next_command.app, ["--root", str(root), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["gate"] == "design"

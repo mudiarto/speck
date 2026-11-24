@@ -1,6 +1,6 @@
 """Print the next work item for the build loop.
 
-The first word is the kind: task, close-change, start-change, blocked or done.
+The first word is the kind: task, review, close-change, start-change, blocked or done.
 
 EXAMPLES
     speck-next                   one line, for people and shell scripts
@@ -14,7 +14,7 @@ EXIT CODES
     0  success (whatever the kind)
     2  usage error
 """
-# implements: REQ-LOOP-005@1, DES-cli
+# implements: REQ-LOOP-005@1, REQ-LOOP-012@2, DES-cli
 
 from __future__ import annotations
 
@@ -35,15 +35,16 @@ def next_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> in
     Returns:
         The process exit code, always success.
 
-    implements: REQ-LOOP-005@1
+    implements: REQ-LOOP-005@1, REQ-LOOP-012@2
     """
     output = Output("speck-next", json_output)
     workspace = load_workspace(root)
-    work = next_work(workspace.repo, workspace.read_text)
+    work = next_work(workspace.repo, workspace.read_text, workspace.config.loop.review)
     output.result(
         work.describe(),
         kind=work.kind,
         change_id=work.change_id,
+        gate=work.gate,
         task=work.task.text if work.task else None,
         source=str(work.task.source) if work.task else None,
         item_ids=list(work.item_ids),
