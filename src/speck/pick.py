@@ -272,8 +272,6 @@ def bind_args(keys: tuple[Key, ...], callback: str) -> list[str]:
     for key in keys:
         if key.action == "abort":
             action = "abort"
-        elif key.action == "edit":
-            action = f"become({callback} edit {{1}})"
         else:
             action = f"transform({callback} step {key.action} {{1}})"
         args += ["--bind", f"{key.fzf_key}:{action}"]

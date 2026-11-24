@@ -162,7 +162,11 @@ def pick_command(*, root: RootOption = ".") -> int:
 def step(action: str, line_id: str) -> int:
     """Move on in the saved state and print the fzf action that redraws the list."""
     doc, state = _load()
-    if action == "right":
+    if action == "edit" and any(node["id"] == line_id for node in doc["nodes"]):
+        # WHY a transform and not a plain become: enter on a group has no file, so it opens the group like right (REQ-PICK-005).
+        _OUTPUT.result(f"become({_callback()} edit {shlex.quote(line_id)})")
+        return EXIT_OK
+    if action in ("right", "edit"):
         state = go_right(doc, state, line_id)
     elif action == "left":
         state = go_left(state)

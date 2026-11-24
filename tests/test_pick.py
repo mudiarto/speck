@@ -286,3 +286,16 @@ def test_later_moves_read_the_saved_graph(
     monkeypatch.setattr(pick_command, "load_graph_doc", lambda _root: pytest.fail("graph rebuilt"))
     assert pick_command.step("right", "1-GOAL") == 0 and pick_command.emit() == 0
     assert "GOAL-006" in capsys.readouterr().out
+
+
+def test_enter_on_a_group_opens_it_and_on_a_node_edits(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # verifies: REQ-PICK-005.1@1 enter on a group
+    (tmp_path / "graph.json").write_text(json.dumps(DOC))
+    (tmp_path / "state.json").write_text(json.dumps(state_to_dict(State())))
+    monkeypatch.setenv("SPECK_PICK_DIR", str(tmp_path))
+    assert pick_command.step("edit", "1-GOAL") == 0
+    assert "reload(" in capsys.readouterr().out
+    assert pick_command.step("edit", "GOAL-006") == 0
+    assert "become(" in capsys.readouterr().out
