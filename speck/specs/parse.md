@@ -36,7 +36,7 @@ comments) SHALL NOT define items.
 - THEN no item `REQ-TASK-008` is recorded
 
 ### REQ-PARSE-002: Item metadata
-`status: active` · `rev: 2` · `priority: must`
+`status: active` · `rev: 3` · `priority: must`
 
 WHEN the first non-empty line after an item heading holds backticked `key: value`
 pairs, or the lines after it are `- key: value` bullets, speck SHALL record them as
@@ -63,7 +63,7 @@ the item's fields, reading `status` and `rev` as the item's status and revision.
 - THEN the scenario has status `draft`
 
 #### REQ-PARSE-002.5: Any separator between pairs
-`status: draft`
+`status: active`
 - GIVEN a heading followed by `` `status: active` | `rev: 3` ``, and another followed by `` `status: active` `rev: 3` ``
 - WHEN the docs are parsed
 - THEN both items have status `active` and revision 3, because only the backticked pairs count and the text between them is ignored
