@@ -1,7 +1,7 @@
 ---
 id: DES-scaffold
 status: active
-satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@1, REQ-LOOP-010@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1]
+satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@1, REQ-LOOP-010@1, REQ-CHANGE-007@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1]
 code: [src/speck/scaffold.py, src/speck/templates/]
 ---
 # Scaffolding
@@ -30,6 +30,10 @@ records (path, action, content). Only `apply_writes` touches the disk, so
   means no writes (REQ-LOOP-004).
 - `plan_mark_stuck(read_text, change, task) -> list[PlannedWrite]`: adds the task's
   text to the `stuck:` list in the change's front matter (REQ-LOOP-010).
+- `plan_close_change(read_text, change) -> (list[PlannedWrite], str | None)`: sets
+  `status: done` on the `status:` line of the change's front matter, keeping any
+  trailing comment and every other line. The second value is a refusal: already
+  done, or no front matter or `status:` line (REQ-CHANGE-007).
 - `apply_writes(root, writes)`: `create` refuses to overwrite; `append` adds to the
   end; `update` replaces a file whose plan changed only metadata: a status line or
   front matter (QUAL-003).
