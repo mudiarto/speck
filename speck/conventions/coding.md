@@ -12,7 +12,7 @@ Modules SHALL import only from their own layer or lower ones:
 Why: the data model stays stable and reusable when the interface changes.
 
 ### CONV-CODE-002: Every module names its spec
-`status: active` · `from: ADR-0001, ADR-0008` · `check: speck-check`
+`status: active` · `from: ADR-0001, ADR-0012` · `check: speck-check`
 
 Every module docstring SHALL carry an `implements:` tag naming the design and
 requirements it delivers, and every public function SHOULD carry one too. In
@@ -30,7 +30,7 @@ Why: the owner reviews the spec, not the code; tags make each part traceable, an
 docstrings that explain purpose keep the code readable without the spec open.
 
 ### CONV-CODE-005: Python style
-`status: active` · `from: ADR-0008` · `check: review`
+`status: active` · `from: ADR-0012` · `check: review`
 
 These rules SHALL apply to production code (`src/`). Tests and helper scripts MAY follow
 them but need not; a test still names what it proves (`# verifies:`). New and changed

@@ -1,5 +1,5 @@
 ---
-id: ADR-0009
+id: ADR-0013
 status: accepted
 date: 2026-11-23
 area: tech
