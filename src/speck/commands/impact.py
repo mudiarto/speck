@@ -56,11 +56,14 @@ def impact_command(
     root: RootOption = ".",
     json_output: JsonFlag = False,
 ) -> int:
-    """
+    """List the files a change makes stale, and optionally append them to tasks.md.
+
     Parameters
     ----------
     change_id
         The change, for example CHG-2026-12-10-late-completion.
+
+    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-003@1
     """
     output = Output("speck-impact", json_output)
     workspace = load_workspace(root)
@@ -95,4 +98,8 @@ def impact_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-CHANGE-001@1
+    """
     main_for(app)

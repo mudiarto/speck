@@ -3,6 +3,19 @@
 speck is specified with speck. The spec in `speck/` is the source of truth; code
 follows it.
 
+## Before you write anything
+
+Get the latest copy before any write to the repo: code, tests, spec, ADRs, changes
+or docs, including commands that write (`speck-new`, `speck-accept`, `speck-init`,
+`just install`). `speck-new` picks the next free ID from your local copy, so a stale
+copy hands out an ID someone else already took.
+
+- Run `git fetch origin`. On `main`, `git pull --ff-only`.
+- Start new work from the fresh `origin/main`. If your branch is behind it, rebase
+  before you edit.
+- Fetch again before you push or open a PR.
+- If you have uncommitted work, stash or commit it first; never discard it.
+
 ## Before you write code
 
 1. Read `speck/README.md`, `speck/product/principles.md` and `speck/conventions/coding.md`.
@@ -13,7 +26,9 @@ follows it.
 
 - Build in layer order: `model`/`config` → `parse` → `rules`/`queries`/`scaffold` → `cli`/`commands` (CONV-CODE-001).
 - Every module carries `implements: <IDs>`; public functions too; non-obvious code
-  gets a `# WHY:` comment: the reason in plain words, then the spec ID (CONV-CODE-002).
+  gets a `# WHY:` comment: what and why in two or three plain lines, then the spec ID. Public code gets
+  Google-style docstrings (CONV-CODE-002). Type hints, f-strings, small functions, ASCII (CONV-CODE-005).
+  These apply to production code; tests and helper scripts may follow them but need not.
 - Print only through `cli.Output` (CONV-CODE-003). Logic stays pure (CONV-CODE-004).
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 
@@ -27,6 +42,7 @@ say so and ask; do not quietly follow the personal one instead.
 
 ```sh
 uv run ruff format src tests && uv run ruff check src tests
+uv run pyrefly check
 uv run pytest
 uv run speck-check --strict
 ```

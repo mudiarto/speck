@@ -131,11 +131,12 @@ uninstall:
     done
     echo "uninstalled"
 
-# Run the tests, lint and speck's own strict check
+# Run lint, the type check, the tests and speck's own strict check
 [group("develop")]
 check:
     uv run ruff format --check src tests
     uv run ruff check src tests
+    uv run pyrefly check
     uv run pytest
     uv run speck-check --strict
 

@@ -55,6 +55,12 @@ _YAML_ITEM = re.compile(r"^\s+-\s+(?P<value>.*)$")
 def _strip_comment(value: str) -> str:
     """Drop a trailing ``# comment`` (only when preceded by whitespace).
 
+    Args:
+        value: A front matter or field value.
+
+    Returns:
+        The value without its comment, trimmed.
+
     >>> _strip_comment("open   # open | accepted")
     'open'
     >>> _strip_comment("issue#14")
@@ -64,6 +70,7 @@ def _strip_comment(value: str) -> str:
 
 
 def _scalar(value: str) -> str:
+    """Return a front matter value without its comment and surrounding quotes."""
     value = _strip_comment(value)
     if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
         return value[1:-1]
@@ -72,6 +79,12 @@ def _scalar(value: str) -> str:
 
 def _inline_list(value: str) -> list[str]:
     """Parse ``[a, b]`` into ``['a', 'b']``.
+
+    Args:
+        value: An inline list such as ``[a, b]``.
+
+    Returns:
+        The non-empty items, unquoted.
 
     >>> _inline_list("[REQ-A-001@1, DES-x]")
     ['REQ-A-001@1', 'DES-x']
@@ -84,6 +97,16 @@ def _inline_list(value: str) -> list[str]:
 
 @dataclass(frozen=True)
 class FrontMatter:
+    """The front matter block of a file: its fields and where they sit.
+
+    Attributes:
+        fields: Key to a string or list of strings.
+        key_lines: 1-based line of each key, for precise findings.
+        body_start_line: 1-based line number of the first body line.
+
+    implements: REQ-PARSE-003@1
+    """
+
     fields: dict[str, FrontMatterValue]
     key_lines: dict[str, int]  # 1-based line of each key, for precise findings
     body_start_line: int  # 1-based line number of the first body line
@@ -91,6 +114,14 @@ class FrontMatter:
 
 def parse_front_matter(text: str) -> FrontMatter:
     """Read ``---`` delimited front matter at the top of ``text``.
+
+    A small YAML subset is enough here and avoids a YAML dependency (ADR-0002).
+
+    Args:
+        text: The whole file.
+
+    Returns:
+        The parsed block, or an empty one when there is no terminated block.
 
     implements: REQ-PARSE-003@1
 
@@ -131,6 +162,7 @@ def parse_front_matter(text: str) -> FrontMatter:
 
 
 def _as_list(value: FrontMatterValue | None) -> list[str]:
+    """Return a front matter value as a list; a plain string splits on commas."""
     if value is None:
         return []
     if isinstance(value, list):
@@ -139,7 +171,14 @@ def _as_list(value: FrontMatterValue | None) -> list[str]:
 
 
 def _link_targets(values: list[str]) -> list[tuple[str, int | None]]:
-    """Turn link values into (ID, pin) pairs; ``none`` and blanks mean no link."""
+    """Turn link values into (ID, pin) pairs; ``none`` and blanks mean no link.
+
+    Args:
+        values: Raw link values from front matter or a status line.
+
+    Returns:
+        One (ID, pinned revision or None) pair per real link.
+    """
     return [split_pin(value) for value in values if value and value.lower() != "none"]
 
 
@@ -157,6 +196,14 @@ _NON_PROSE_INLINE = frozenset({"code_inline", "html_inline"})
 
 @dataclass(frozen=True)
 class Heading:
+    """One Markdown heading.
+
+    Attributes:
+        line: 1-based line in the whole file.
+        level: Heading level, 1 to 6.
+        text: Raw inline source, so a title keeps its backticks.
+    """
+
     line: int  # 1-based line in the whole file
     level: int
     text: str  # raw inline source, so a title keeps its backticks
@@ -168,6 +215,12 @@ class MarkdownStructure:
 
     ``prose`` holds only text a reader sees as prose: lines in code blocks, HTML
     blocks or front matter are absent, and inline code and HTML are blanked.
+
+    Attributes:
+        headings: Every heading, in file order.
+        prose: Line number to the prose text on that line.
+
+    implements: REQ-PARSE-007@2
     """
 
     headings: tuple[Heading, ...]
@@ -176,6 +229,12 @@ class MarkdownStructure:
 
 def read_markdown(text: str) -> MarkdownStructure:
     """Find headings and prose with a CommonMark parser.
+
+    Args:
+        text: The whole Markdown file, front matter included.
+
+    Returns:
+        The headings and the prose by line, with line numbers for the whole file.
 
     implements: REQ-PARSE-001@2, REQ-PARSE-007@2, ADR-0005
 
@@ -219,6 +278,14 @@ def read_markdown(text: str) -> MarkdownStructure:
 
 @dataclass
 class ParsedFile:
+    """What one Markdown file yielded.
+
+    Attributes:
+        items: Items defined in the file.
+        links: Links written in the file.
+        markers: Open questions found in the file.
+    """
+
     items: list[Item] = field(default_factory=list)
     links: list[Link] = field(default_factory=list)
     markers: list[Marker] = field(default_factory=list)
@@ -227,6 +294,7 @@ class ParsedFile:
 def _make_item(
     item_id: str, title: str, fields: dict[str, str], source: Source, sections: tuple[str, ...] = ()
 ) -> Item | None:
+    """Build an Item from a parsed heading or front matter, or None for a non-ID."""
     kind = kind_of(item_id)
     if kind is None:
         return None
@@ -249,10 +317,16 @@ def _metadata_after_heading(
 ) -> tuple[dict[str, str], dict[str, int], set[int]]:
     """Read the status line or field bullets that follow a defining heading.
 
-    implements: REQ-PARSE-002@3
+    Args:
+        lines: The file's lines.
+        heading_index: 0-based index of the defining heading.
+        prose: Line number to prose text, so code and comments are ignored.
 
-    Returns (fields, line of each key, 0-based indexes of the lines consumed), so
-    the caller does not count metadata as prose mentions.
+    Returns:
+        The fields, the line of each key, and the 0-based indexes of the lines
+        consumed, so the caller does not count metadata as prose mentions.
+
+    implements: REQ-PARSE-002@3
     """
     fields: dict[str, str] = {}
     key_lines: dict[str, int] = {}
@@ -284,11 +358,18 @@ def _metadata_after_heading(
 
 
 def _first_title(structure: MarkdownStructure) -> str:
+    """Return the text of the first level-1 heading, or an empty string."""
     return next((heading.text for heading in structure.headings if heading.level == 1), "")
 
 
 def _section_titles(structure: MarkdownStructure) -> tuple[str, ...]:
     """Titles of the level-2 headings, which name a decision's sections (REQ-CHECK-007).
+
+    Args:
+        structure: The parsed Markdown structure.
+
+    Returns:
+        The level-2 heading texts in file order.
 
     >>> _section_titles(read_markdown("# T\\n## Decision\\n```\\n## Not this\\n```\\n## Confirmation\\n"))
     ('Decision', 'Confirmation')
@@ -298,6 +379,13 @@ def _section_titles(structure: MarkdownStructure) -> tuple[str, ...]:
 
 def parse_markdown(path: str, text: str) -> ParsedFile:
     """Parse one spec Markdown file into items, links and markers.
+
+    Args:
+        path: Repo-relative path, used in sources.
+        text: The file contents.
+
+    Returns:
+        Everything the file defines or mentions. Nothing is judged here.
 
     implements: REQ-PARSE-001@2, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-007@2, REQ-LOOP-002@1
 
@@ -372,6 +460,13 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
 def parse_source(path: str, text: str) -> list[Link]:
     """Find ``implements:`` and ``verifies:`` tags in a code or test file.
 
+    Args:
+        path: Repo-relative path, used in sources.
+        text: The file contents.
+
+    Returns:
+        One Link per ID named in a tag.
+
     implements: REQ-PARSE-004@1
 
     >>> tag_line = "# veri" + "fies: REQ-A-001.2@3, TP-0001.1"  # split so this file is not tagged
@@ -394,6 +489,7 @@ def parse_source(path: str, text: str) -> list[Link]:
 
 
 def _glob_files(root: Path, patterns: tuple[str, ...]) -> list[str]:
+    """Return sorted repo-relative files matching the globs, skipping the index folder."""
     found: set[str] = set()
     for pattern in patterns:
         for file_path in root.glob(pattern):
@@ -403,11 +499,19 @@ def _glob_files(root: Path, patterns: tuple[str, ...]) -> list[str]:
 
 
 def _read(path: Path) -> str:
+    """Read a file as UTF-8, replacing bytes that do not decode."""
     return path.read_text(encoding="utf-8", errors="replace")
 
 
 def build_repo(root: Path, config: Config) -> Repo:
     """Parse the spec folder, code and tests under ``root`` into one Repo.
+
+    Args:
+        root: The repository root.
+        config: Where to find the spec, code and tests.
+
+    Returns:
+        The parsed Repo.
 
     implements: REQ-PARSE-001@2, REQ-PARSE-004@1
     """

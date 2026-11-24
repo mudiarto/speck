@@ -5,7 +5,9 @@ implements: DES-parser
 
 from __future__ import annotations
 
-from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, load
+from pathlib import Path
+
+from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, MakeRepo, load
 from speck.config import Config, load_config
 from speck.model import Kind
 from speck.parse import parse_markdown
@@ -22,7 +24,7 @@ Recurring chores come back by themselves.
 """
 
 
-def test_requirement_heading_defines_item(make_repo):
+def test_requirement_heading_defines_item(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-001.1@2
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC}))
     item = repo.item("REQ-TASK-007")
@@ -30,38 +32,38 @@ def test_requirement_heading_defines_item(make_repo):
     assert item.source.path == "speck/specs/tasks.md"
 
 
-def test_scenario_belongs_to_requirement(make_repo):
+def test_scenario_belongs_to_requirement(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-001.2@2
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC}))
     scenario = repo.item("REQ-TASK-007.2")
     assert scenario is not None and scenario.kind is Kind.SCENARIO and scenario.parent_id == "REQ-TASK-007"
 
 
-def test_commented_out_requirement_is_ignored():
+def test_commented_out_requirement_is_ignored() -> None:
     # verifies: REQ-PARSE-001.3@2
     parsed = parse_markdown("s.md", "# Tasks\n\n<!--\n### REQ-TASK-008: Draft idea\n-->\n")
     assert parsed.items == [] and parsed.links == []
 
 
-def test_status_line_sets_status_and_rev():
+def test_status_line_sets_status_and_rev() -> None:
     # verifies: REQ-PARSE-002.1@3
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n`status: active` · `rev: 3`\n")
     assert (parsed.items[0].status, parsed.items[0].rev) == ("active", 3)
 
 
-def test_defaults_without_status_line():
+def test_defaults_without_status_line() -> None:
     # verifies: REQ-PARSE-002.2@3
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n\nThe system SHALL do X.\n")
     assert (parsed.items[0].status, parsed.items[0].rev) == ("active", 1)
 
 
-def test_draft_scenario_has_draft_status():
+def test_draft_scenario_has_draft_status() -> None:
     # verifies: REQ-PARSE-002.4@3
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n\n#### REQ-A-001.1: Case\n`status: draft`\n- GIVEN a\n")
     assert [(item.id, item.status) for item in parsed.items] == [("REQ-A-001", "active"), ("REQ-A-001.1", "draft")]
 
 
-def test_front_matter_defines_design_with_pinned_link(make_repo):
+def test_front_matter_defines_design_with_pinned_link(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-003.1@1
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC, "speck/architecture/components/store.md": STORE_DESIGN}))
     design = repo.item("DES-store")
@@ -70,7 +72,7 @@ def test_front_matter_defines_design_with_pinned_link(make_repo):
     assert (link.relation, link.pinned_rev) == ("satisfies", 4)
 
 
-def test_test_tag_with_pin(make_repo):
+def test_test_tag_with_pin(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-004.1@1
     repo = load(make_repo({"tests/test_store.py": f"# {VERIFIES}: REQ-TASK-007.2@3\n"}))
     link = repo.links[0]
@@ -82,7 +84,7 @@ def test_test_tag_with_pin(make_repo):
     )
 
 
-def test_several_ids_in_one_tag(make_repo):
+def test_several_ids_in_one_tag(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-004.2@1
     repo = load(make_repo({"src/app/store.py": f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1, DES-store\n"""\n'}))
     assert [(link.relation, link.target_id) for link in repo.links] == [
@@ -91,13 +93,13 @@ def test_several_ids_in_one_tag(make_repo):
     ]
 
 
-def test_missing_config_uses_defaults(tmp_path):
+def test_missing_config_uses_defaults(tmp_path: Path) -> None:
     # verifies: REQ-PARSE-005.1@1
     config = load_config(tmp_path)
     assert config == Config() and config.spec_dir == "speck" and config.code_globs == ("src/**/*.py",)
 
 
-def test_plain_mention_is_recorded():
+def test_plain_mention_is_recorded() -> None:
     # verifies: REQ-PARSE-007.1@2
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n\nThis follows ADR-0002.\n")
     assert [(link.relation, link.source_id, link.target_id) for link in parsed.links] == [
@@ -105,57 +107,57 @@ def test_plain_mention_is_recorded():
     ]
 
 
-def test_inline_code_ids_are_examples():
+def test_inline_code_ids_are_examples() -> None:
     # verifies: REQ-PARSE-007.2@2
     parsed = parse_markdown("s.md", "# Notes\n\nfor example `REQ-TASK-007`\n")
     assert parsed.links == []
 
 
-def test_ids_in_html_comments_are_notes():
+def test_ids_in_html_comments_are_notes() -> None:
     # verifies: REQ-PARSE-007.3@2
     parsed = parse_markdown("s.md", "### REQ-A-001: X\n\nText <!-- revisit REQ-TASK-009 later --> here.\n")
     assert [link.target_id for link in parsed.links] == []
 
 
-def test_headings_in_fenced_code_are_ignored():
+def test_headings_in_fenced_code_are_ignored() -> None:
     # verifies: TP-0001.1
     parsed = parse_markdown("s.md", "# Doc\n\n```markdown\n### REQ-X-001: Example\n```\n")
     assert parsed.items == []
 
 
-def test_front_matter_comments_are_stripped():
+def test_front_matter_comments_are_stripped() -> None:
     # verifies: TP-0001.2
     parsed = parse_markdown("d.md", "---\nid: ADR-0001\nstatus: open   # open | accepted\n---\n# Q\n")
     assert parsed.items[0].status == "open"
 
 
-def test_scenario_bullets_are_not_metadata():
+def test_scenario_bullets_are_not_metadata() -> None:
     # verifies: TP-0001.3
     parsed = parse_markdown("s.md", "#### REQ-A-001.1: Case\n- GIVEN a task: x\n- given: y\n")
     assert parsed.items[0].fields == {}
 
 
-def test_longer_fence_holds_shorter_one():
+def test_longer_fence_holds_shorter_one() -> None:
     # verifies: TP-0001.4
     text = "# Doc\n\n````markdown\n```\n````\n\n### REQ-X-002: After the fence\n"
     parsed = parse_markdown("s.md", text)
     assert [(item.id, item.source.line) for item in parsed.items] == [("REQ-X-002", 7)]
 
 
-def test_indented_code_is_not_prose():
+def test_indented_code_is_not_prose() -> None:
     # verifies: TP-0001.5
     parsed = parse_markdown("s.md", "# Doc\n\nSome text.\n\n    see REQ-X-003\n")
     assert parsed.links == []
 
 
-def test_goal_heading_defines_goal(make_repo):
+def test_goal_heading_defines_goal(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-008.1@1
     repo = load(make_repo({"speck/product/vision.md": VISION}))
     goal = repo.item("GOAL-001")
     assert goal is not None and goal.kind is Kind.GOAL and goal.title == "Never forget a chore"
 
 
-def test_capability_front_matter_serves_goal(make_repo):
+def test_capability_front_matter_serves_goal(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-008.2@1
     spec = TASK_SPEC.replace("capability: TASK\n", "capability: TASK\nserves: [GOAL-001]\n")
     repo = load(make_repo({"speck/specs/tasks.md": spec, "speck/product/vision.md": VISION}))

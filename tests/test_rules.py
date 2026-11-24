@@ -5,16 +5,17 @@ implements: DES-rules
 
 from __future__ import annotations
 
-from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, load
-from speck.model import Level
+from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, MakeRepo, load
+from speck.model import Finding, Level
 from speck.rules import check, check_failed
 
 
-def rules_of(findings, rule):
+def rules_of(findings: list[Finding], rule: str) -> list[Finding]:
+    """Keep only the findings raised by ``rule``."""
     return [finding for finding in findings if finding.rule == rule]
 
 
-def test_duplicate_requirement_is_an_error(make_repo):
+def test_duplicate_requirement_is_an_error(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-001.1@1
     root = make_repo({"speck/specs/a.md": TASK_SPEC, "speck/specs/b.md": "### REQ-TASK-001: Again\n"})
     duplicates = rules_of(check(load(root)), "duplicate-id")
@@ -22,41 +23,41 @@ def test_duplicate_requirement_is_an_error(make_repo):
     assert "speck/specs/a.md" in duplicates[0].message and "speck/specs/b.md" in duplicates[0].message
 
 
-def test_typo_in_test_tag_is_dangling(make_repo):
+def test_typo_in_test_tag_is_dangling(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-002.1@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "tests/test_x.py": f"x = 1\n# {VERIFIES}: REQ-TASK-070.1\n"})
     dangling = rules_of(check(load(root)), "dangling-link")
     assert [(finding.source.path, finding.source.line) for finding in dangling] == [("tests/test_x.py", 2)]
 
 
-def test_code_implementing_removed_requirement(make_repo):
+def test_code_implementing_removed_requirement(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-003.1@1
     spec = "### REQ-TASK-002: Old\n`status: removed`\n\n#### REQ-TASK-002.1: x\n- GIVEN x\n"
     root = make_repo({"speck/specs/tasks.md": spec, "src/app/x.py": f"# {IMPLEMENTS}: REQ-TASK-002\n"})
     assert len(rules_of(check(load(root)), "retired-link")) == 1
 
 
-def test_requirement_without_scenario(make_repo):
+def test_requirement_without_scenario(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-004.1@1
     root = make_repo({"speck/specs/tasks.md": "### REQ-TASK-001: Bare\n`status: active`\n\nThe system SHALL x.\n"})
     assert [finding.item_id for finding in rules_of(check(load(root)), "no-scenario")] == ["REQ-TASK-001"]
 
 
-def test_undesigned_requirement_is_a_warning(make_repo):
+def test_undesigned_requirement_is_a_warning(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-005.1@1
     findings = check(load(make_repo({"speck/specs/tasks.md": TASK_SPEC})))
     assert {finding.item_id for finding in rules_of(findings, "not-designed")} == {"REQ-TASK-001", "REQ-TASK-007"}
     assert not check_failed(findings, strict=False)
 
 
-def test_untested_scenario_is_a_warning(make_repo):
+def test_untested_scenario_is_a_warning(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-006.1@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "tests/test_t.py": f"# {VERIFIES}: REQ-TASK-007.1@4\n"})
     unverified = {finding.item_id for finding in rules_of(check(load(root)), "not-verified")}
     assert "REQ-TASK-007.2" in unverified and "REQ-TASK-007.1" not in unverified
 
 
-def test_draft_scenario_is_not_owed_a_test(make_repo):
+def test_draft_scenario_is_not_owed_a_test(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-006.2@2
     spec = TASK_SPEC + "\n#### REQ-TASK-007.3: Holidays\n`status: draft`\n- GIVEN a holiday\n"
     root = make_repo({"speck/specs/tasks.md": spec})
@@ -64,14 +65,14 @@ def test_draft_scenario_is_not_owed_a_test(make_repo):
     assert "REQ-TASK-007.3" not in unverified and "REQ-TASK-007.2" in unverified
 
 
-def test_accepted_decision_needs_confirmation(make_repo):
+def test_accepted_decision_needs_confirmation(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-007.1@1
     adr = "---\nid: ADR-0003\nstatus: accepted\n---\n# X\n\n## Decision\n\nChosen: A.\n"
     findings = rules_of(check(load(make_repo({"speck/decisions/adr-0003-x.md": adr}))), "incomplete-decision")
     assert len(findings) == 1 and "Confirmation" in findings[0].message
 
 
-def test_stale_pin_on_design(make_repo):
+def test_stale_pin_on_design(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-008.1@1
     design = STORE_DESIGN.replace("REQ-TASK-007@4", "REQ-TASK-007@3")
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "speck/architecture/components/store.md": design})
@@ -79,13 +80,13 @@ def test_stale_pin_on_design(make_repo):
     assert len(stale) == 1 and "@3" in stale[0].message and "4" in stale[0].message
 
 
-def test_scenario_pin_uses_requirement_revision(make_repo):
+def test_scenario_pin_uses_requirement_revision(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-008.2@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "tests/test_t.py": f"# {VERIFIES}: REQ-TASK-007.2@3\n"})
     assert len(rules_of(check(load(root)), "stale-pin")) == 1
 
 
-def test_clarification_marker_is_info(make_repo):
+def test_clarification_marker_is_info(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-009.1@2
     spec = TASK_SPEC + "\n[NEEDS CLARIFICATION: does lateness shift the series?]\n"
     findings = check(load(make_repo({"speck/specs/tasks.md": spec})))
@@ -93,7 +94,7 @@ def test_clarification_marker_is_info(make_repo):
     assert len(markers) == 1 and markers[0].level is Level.INFO
 
 
-def test_test_only_case_is_not_a_spec_gap(make_repo):
+def test_test_only_case_is_not_a_spec_gap(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-009.2@2
     plan = (
         "---\nid: TP-0001\nstatus: active\n---\n# Plan\n\n"
@@ -104,13 +105,13 @@ def test_test_only_case_is_not_a_spec_gap(make_repo):
     assert [finding.item_id for finding in gaps] == ["TP-0001.1"]
 
 
-def test_untraced_module_is_a_warning(make_repo):
+def test_untraced_module_is_a_warning(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-010.1@1
     findings = check(load(make_repo({"src/app/util.py": "def helper():\n    return 1\n"})))
     assert [finding.source.path for finding in rules_of(findings, "untraced-code")] == ["src/app/util.py"]
 
 
-def test_strict_mode_fails_on_warnings(make_repo):
+def test_strict_mode_fails_on_warnings(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-011.1@1
     findings = check(load(make_repo({"src/app/util.py": "x = 1\n"})))
     assert not check_failed(findings, strict=False)

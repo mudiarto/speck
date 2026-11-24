@@ -26,6 +26,7 @@ LAYER_OF = {
 
 
 def speck_imports(path: Path) -> set[str]:
+    """Return the names of the speck modules that the file at ``path`` imports."""
     tree = ast.parse(path.read_text())
     modules = set()
     for node in ast.walk(tree):
@@ -34,7 +35,7 @@ def speck_imports(path: Path) -> set[str]:
     return modules
 
 
-def test_imports_point_down_or_sideways():
+def test_imports_point_down_or_sideways() -> None:
     for name, layer in LAYER_OF.items():
         paths = list((PACKAGE / name).glob("*.py")) if name == "commands" else [PACKAGE / f"{name}.py"]
         for path in paths:

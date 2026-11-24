@@ -5,7 +5,7 @@ implements: DES-queries
 
 from __future__ import annotations
 
-from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, load
+from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, MakeRepo, load
 from speck.config import Config
 from speck.queries import context, impact, matrix, trace
 
@@ -19,7 +19,7 @@ modifies: [REQ-TASK-007]
 """
 
 
-def test_trace_lists_design_and_test(make_repo):
+def test_trace_lists_design_and_test(make_repo: MakeRepo) -> None:
     # verifies: REQ-TRACE-001.1@1
     root = make_repo(
         {
@@ -29,18 +29,19 @@ def test_trace_lists_design_and_test(make_repo):
         }
     )
     result = trace(load(root), "REQ-TASK-007")
+    assert result is not None
     incoming = {link.source_id or link.source.path for link in result.incoming}
     assert {"DES-store", "tests/test_store.py"} <= incoming
 
 
-def test_context_holds_only_the_requirement_section(make_repo):
+def test_context_holds_only_the_requirement_section(make_repo: MakeRepo) -> None:
     # verifies: REQ-TRACE-002.1@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC})
     markdown = context(load(root), ["REQ-TASK-007"], lambda path: (root / path).read_text())
     assert "REQ-TASK-007.2" in markdown and "REQ-TASK-001" not in markdown
 
 
-def test_context_includes_goal_of_capability(make_repo):
+def test_context_includes_goal_of_capability(make_repo: MakeRepo) -> None:
     # verifies: REQ-TRACE-002.2@2
     spec = TASK_SPEC.replace("capability: TASK\n", "capability: TASK\nserves: [GOAL-001]\n")
     vision = "# Vision\n\n## Goals\n\n### GOAL-001: Never forget a chore\n`status: active`\n\nChores recur.\n"
@@ -49,7 +50,7 @@ def test_context_includes_goal_of_capability(make_repo):
     assert "related GOAL-001" in markdown and "Chores recur." in markdown
 
 
-def test_matrix_row_counts(make_repo):
+def test_matrix_row_counts(make_repo: MakeRepo) -> None:
     # verifies: REQ-TRACE-003.1@1
     root = make_repo(
         {
@@ -63,7 +64,7 @@ def test_matrix_row_counts(make_repo):
     assert (row.designs, row.tests) == (["DES-store"], ["tests/test_a.py", "tests/test_b.py"])
 
 
-def test_impact_lists_stale_test(make_repo):
+def test_impact_lists_stale_test(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-001.1@1
     root = make_repo(
         {
@@ -73,10 +74,11 @@ def test_impact_lists_stale_test(make_repo):
         }
     )
     entries = impact(load(root), "CHG-2026-12-10-late", Config())
+    assert entries is not None
     assert [(entry.path, entry.reason) for entry in entries] == [("tests/test_store.py", "stale-pin")]
 
 
-def test_impact_is_ordered_inside_out(make_repo):
+def test_impact_is_ordered_inside_out(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-002.1@1
     root = make_repo(
         {
@@ -88,4 +90,5 @@ def test_impact_is_ordered_inside_out(make_repo):
     )
     config = Config(layers={"data": ("src/app/model.py",), "interface": ("src/app/cli.py",)})
     entries = impact(load(root), "CHG-2026-12-10-late", config)
+    assert entries is not None
     assert [entry.path for entry in entries] == ["src/app/model.py", "src/app/cli.py"]

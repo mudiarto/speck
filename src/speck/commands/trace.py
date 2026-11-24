@@ -25,6 +25,7 @@ app = make_app("speck-trace", __doc__)
 
 
 def _link_fields(link: Link) -> dict[str, object]:
+    """Return the JSON form of a link."""
     return {
         "relation": link.relation,
         "target_id": link.target_id,
@@ -35,16 +36,20 @@ def _link_fields(link: Link) -> dict[str, object]:
 
 
 def _pin(link: Link) -> str:
+    """Return ``@rev`` for a pinned link, else an empty string."""
     return f"@{link.pinned_rev}" if link.pinned_rev is not None else ""
 
 
 @app.default
 def trace_command(item_id: str, /, *, root: RootOption = ".", json_output: JsonFlag = False) -> int:
-    """
+    """Show the item, its children and its links in both directions.
+
     Parameters
     ----------
     item_id
         The ID to trace, for example REQ-CHECK-008.
+
+    implements: REQ-TRACE-001@1
     """
     output = Output("speck-trace", json_output)
     result = trace(load_workspace(root).repo, item_id)
@@ -88,4 +93,8 @@ def trace_command(item_id: str, /, *, root: RootOption = ".", json_output: JsonF
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-TRACE-001@1
+    """
     main_for(app)

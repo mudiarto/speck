@@ -11,6 +11,9 @@ screens.
 
 ## Before you start
 
+Get the latest copy before you write anything: follow "Before you write anything" in
+the repo's `AGENTS.md` (`git fetch origin`, rebase if behind).
+
 1. If the repo has no `speck/` folder, run `speck init --dry-run`, show the user
    what it would create, then `speck init`. It writes `AGENTS.md` with the rule
    that all code links back to the spec, and a `CLAUDE.md` that imports it. If a

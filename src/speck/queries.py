@@ -11,6 +11,7 @@ from __future__ import annotations
 import fnmatch
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
+from typing import Any
 
 from speck.config import Config
 from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Item, Kind, Link, Repo
@@ -28,6 +29,17 @@ _CONTEXT_KINDS = frozenset({Kind.DESIGN, Kind.DECISION, Kind.CONVENTION, Kind.QU
 
 @dataclass(frozen=True)
 class Trace:
+    """Everything connected to one item.
+
+    Attributes:
+        item: The traced item.
+        children: Its scenarios or test cases.
+        outgoing: Links written inside the item.
+        incoming: Links that point at the item or its children.
+
+    implements: REQ-TRACE-001@1
+    """
+
     item: Item
     children: list[Item]
     outgoing: list[Link]
@@ -37,10 +49,17 @@ class Trace:
 def trace(repo: Repo, item_id: str) -> Trace | None:
     """Everything connected to one ID, or None when the ID is unknown.
 
-    implements: REQ-TRACE-001@1
-
     WHY incoming links include the children's: tests verify scenarios, and
     someone tracing a requirement wants to see those tests too.
+
+    Args:
+        repo: The parsed repository.
+        item_id: The ID to trace.
+
+    Returns:
+        The Trace, or None when the ID is unknown.
+
+    implements: REQ-TRACE-001@1
     """
     item = repo.item(item_id)
     if item is None:
@@ -66,6 +85,15 @@ def section_text(text: str, start_line: int) -> str:
     a requirement keeps its scenarios but not the next requirement. Headings come
     from the parser, so both agree on what is code (ADR-0005).
 
+    Args:
+        text: The whole file.
+        start_line: 1-based line of the section's heading.
+
+    Returns:
+        The section text, trimmed; the whole file when no heading starts there.
+
+    implements: REQ-TRACE-002@2
+
     >>> doc = "## A\\nx\\n### A.1\\ny\\n## B\\nz"
     >>> section_text(doc, 1)
     '## A\\nx\\n### A.1\\ny'
@@ -83,6 +111,7 @@ def section_text(text: str, start_line: int) -> str:
 
 
 def _item_text(item: Item, read_text: ReadText) -> str:
+    """Return the text that defines an item: the whole file or just its section."""
     text = read_text(item.source.path)
     if item.kind in (Kind.DESIGN, Kind.DECISION, Kind.CHANGE, Kind.TEST_PLAN):
         return text.strip()  # WHY: file-level items are the whole file
@@ -92,10 +121,17 @@ def _item_text(item: Item, read_text: ReadText) -> str:
 def file_goal_ids(repo: Repo, item: Item) -> list[str]:
     """Goals served by the file that holds ``item`` (capability front matter).
 
-    implements: REQ-TRACE-002@2, REQ-PARSE-008@1
-
     WHY: a capability usually serves a goal as a whole, so its requirements
     inherit the goal without repeating it on every one.
+
+    Args:
+        repo: The parsed repository.
+        item: Any item; its file decides the goals.
+
+    Returns:
+        The goal IDs named by ``serves`` in that file's front matter.
+
+    implements: REQ-TRACE-002@2, REQ-PARSE-008@1
     """
     return [
         link.target_id
@@ -105,8 +141,18 @@ def file_goal_ids(repo: Repo, item: Item) -> list[str]:
 
 
 def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
-    """Markdown bundle an agent needs for ``item_ids``: each item, then its designs,
-    decisions, conventions and qualities, each once.
+    """Markdown bundle an agent needs for ``item_ids``.
+
+    Each item comes first, then its designs, decisions, conventions and qualities,
+    each once, then pointers to the code and test files that name them.
+
+    Args:
+        repo: The parsed repository.
+        item_ids: The IDs to bundle; unknown IDs are skipped.
+        read_text: Reads a repo-relative file.
+
+    Returns:
+        The bundle, ending with a newline, or an empty string when nothing matched.
 
     implements: REQ-TRACE-002@2, REQ-DERIVED-009@1
     """
@@ -167,6 +213,20 @@ def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
 
 @dataclass(frozen=True)
 class MatrixRow:
+    """One line of the coverage matrix.
+
+    Attributes:
+        id: Requirement or quality ID.
+        title: Its title.
+        status: Its status.
+        rev: Its revision.
+        designs: IDs of designs that satisfy it.
+        tests: Test files that verify it.
+        code: Code files that implement it.
+
+    implements: REQ-TRACE-003@1
+    """
+
     id: str
     title: str
     status: str
@@ -178,6 +238,12 @@ class MatrixRow:
 
 def matrix(repo: Repo) -> list[MatrixRow]:
     """One row per requirement and quality requirement.
+
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        The rows, sorted by ID.
 
     implements: REQ-TRACE-003@1
     """
@@ -204,6 +270,21 @@ def matrix(repo: Repo) -> list[MatrixRow]:
 
 @dataclass(frozen=True)
 class ImpactEntry:
+    """One place that must be revisited because a change touches its target.
+
+    Attributes:
+        path: Repo-relative file.
+        line: 1-based line of the reference.
+        relation: The link kind.
+        target_id: The changed ID that is referenced.
+        pinned_rev: The pin written there, if any.
+        current_rev: The target's current revision.
+        reason: Why it is listed: stale-pin, unpinned or removed.
+        layer: Where it sits: design, data, logic, interface, code, test or spec.
+
+    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1
+    """
+
     path: str
     line: int
     relation: str
@@ -218,7 +299,17 @@ _LAYER_RANK = {"design": 0, "data": 1, "logic": 2, "interface": 3, "code": 4, "t
 
 
 def _layer_of(path: str, repo: Repo, config: Config, design_paths: set[str]) -> str:
-    """Name the layer a file belongs to, so impact lists follow layer order (REQ-CHANGE-002)."""
+    """Name the layer a file belongs to, so impact lists follow layer order (REQ-CHANGE-002).
+
+    Args:
+        path: Repo-relative file.
+        repo: The parsed repository.
+        config: Supplies the layer globs.
+        design_paths: Files that define designs.
+
+    Returns:
+        A layer name used to rank impact entries.
+    """
     if path in design_paths:
         return "design"
     if path in repo.test_files:
@@ -232,9 +323,15 @@ def _layer_of(path: str, repo: Repo, config: Config, design_paths: set[str]) -> 
 def impact(repo: Repo, change_id: str, config: Config) -> list[ImpactEntry] | None:
     """Links that must be revisited because ``change_id`` modifies or removes their target.
 
-    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1
+    Args:
+        repo: The parsed repository.
+        change_id: ID of a change item.
+        config: Supplies the layer globs.
 
-    Returns None when ``change_id`` is not a known change.
+    Returns:
+        Entries in layer order, or None when ``change_id`` is not a known change.
+
+    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1
     """
     change = repo.item(change_id)
     if change is None or change.kind is not Kind.CHANGE:
@@ -291,10 +388,16 @@ def impact(repo: Repo, change_id: str, config: Config) -> list[ImpactEntry] | No
 def index_records(repo: Repo) -> Iterator[dict[str, object]]:
     """One JSON-ready record per item and per link (REQ-PARSE-006).
 
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        A dict per item, then a dict per link, each with a ``type`` key.
+
     implements: REQ-PARSE-006@1
     """
     for item in sorted(repo.items.values(), key=lambda item: item.id):
-        record = asdict(item)
+        record: dict[str, Any] = asdict(item)
         record["kind"] = item.kind.value
         record["source"] = str(item.source)
         record["sections"] = list(item.sections)

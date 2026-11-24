@@ -26,6 +26,17 @@ app = make_app("speck-next", __doc__)
 
 @app.default
 def next_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> int:
+    """Print the next work item for the build loop.
+
+    Args:
+        root: Repository root.
+        json_output: Print one JSON object.
+
+    Returns:
+        The process exit code, always success.
+
+    implements: REQ-LOOP-005@1
+    """
     output = Output("speck-next", json_output)
     workspace = load_workspace(root)
     work = next_work(workspace.repo, workspace.read_text)
@@ -42,4 +53,8 @@ def next_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> in
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-LOOP-005@1
+    """
     main_for(app)

@@ -53,6 +53,19 @@ _INIT_DIRS = ("specs", "architecture/components", "decisions", "tests", "changes
 
 @dataclass(frozen=True)
 class PlannedWrite:
+    """One file change in a plan, not yet applied.
+
+    Planning returns these so ``--dry-run`` can show them without touching disk.
+
+    Attributes:
+        path: Path relative to the repo root.
+        action: CREATE, APPEND, UPDATE or SKIP.
+        content: The text to write or append.
+        item_id: The item the write creates or changes, if any.
+
+    implements: DES-scaffold, QUAL-003@2
+    """
+
     path: str  # relative to the repo root
     action: str  # CREATE, APPEND or SKIP
     content: str
@@ -61,6 +74,13 @@ class PlannedWrite:
 
 def template(name: str, template_dir: str | None = None) -> Template:
     """Load a template by its path under ``speck/templates``, preferring the user's copy.
+
+    Args:
+        name: Template path under the templates folder, such as ``adr.md``.
+        template_dir: The user's personal template folder, or None.
+
+    Returns:
+        The template, from the personal copy when one exists.
 
     implements: REQ-CHANGE-006@1
     """
@@ -74,6 +94,12 @@ def template(name: str, template_dir: str | None = None) -> Template:
 def slugify(title: str) -> str:
     """Kebab-case slug for file and change names.
 
+    Args:
+        title: Free text title.
+
+    Returns:
+        Lowercase words joined by single hyphens.
+
     >>> slugify("Sync strategy: CRDT vs. SQLite!")
     'sync-strategy-crdt-vs-sqlite'
     """
@@ -81,6 +107,7 @@ def slugify(title: str) -> str:
 
 
 def _highest_number(repo: Repo, pattern: re.Pattern[str]) -> int:
+    """Return the highest number captured by ``pattern`` over every defined ID, or 0."""
     numbers = [int(match.group(1)) for item_id in repo.definitions for match in [pattern.fullmatch(item_id)] if match]
     return max(numbers, default=0)
 
@@ -88,10 +115,17 @@ def _highest_number(repo: Repo, pattern: re.Pattern[str]) -> int:
 def next_requirement_id(repo: Repo, capability: str) -> str:
     """Next free ``REQ-<CAP>-<NNN>``, never reusing a number.
 
-    implements: REQ-CHANGE-004@1
-
     WHY ``definitions`` and not only active items: removed requirements keep
     their IDs forever, so their numbers are taken too.
+
+    Args:
+        repo: The parsed repository.
+        capability: Upper-case capability code, such as ``TASK``.
+
+    Returns:
+        The new requirement ID.
+
+    implements: REQ-CHANGE-004@1
     """
     highest = _highest_number(repo, re.compile(rf"REQ-{re.escape(capability)}-(\d+)"))
     return f"REQ-{capability}-{highest + 1:03d}"
@@ -100,6 +134,14 @@ def next_requirement_id(repo: Repo, capability: str) -> str:
 def next_numbered_id(repo: Repo, prefix: str, width: int = 4) -> str:
     """Next free ``<prefix>-<NNNN>`` for ADR, TP, QUAL and similar sequences.
 
+    Args:
+        repo: The parsed repository.
+        prefix: The ID prefix, such as ``ADR``.
+        width: Zero-padded digit count.
+
+    Returns:
+        The new ID.
+
     implements: REQ-CHANGE-004@1
     """
     highest = _highest_number(repo, re.compile(rf"{re.escape(prefix)}-(\d+)"))
@@ -107,6 +149,7 @@ def next_numbered_id(repo: Repo, prefix: str, width: int = 4) -> str:
 
 
 def _capability_file(repo: Repo, capability: str) -> str | None:
+    """Return the spec file that already holds the capability's requirements, or None."""
     for item in repo.items_of(Kind.REQUIREMENT):
         if item.id.startswith(f"REQ-{capability}-"):
             return item.source.path
@@ -117,6 +160,16 @@ def plan_new_requirement(
     repo: Repo, config: Config, capability: str, title: str, spec_file: str | None
 ) -> list[PlannedWrite]:
     """Append a requirement block to its capability's spec file, creating the file if needed.
+
+    Args:
+        repo: The parsed repository.
+        config: Supplies the spec folder and template folder.
+        capability: Capability code; upper-cased here.
+        title: The requirement title.
+        spec_file: Explicit target file, or None to find or create one.
+
+    Returns:
+        The planned writes.
 
     implements: REQ-CHANGE-004@1
     """
@@ -134,7 +187,19 @@ def plan_new_requirement(
 
 
 def plan_new_adr(repo: Repo, config: Config, title: str, today: date) -> list[PlannedWrite]:
-    """implements: REQ-CHANGE-004@1"""
+    """Plan a new decision file with the next ADR number.
+
+    Args:
+        repo: The parsed repository.
+        config: Supplies the spec folder and template folder.
+        title: The decision title.
+        today: The date written in the front matter.
+
+    Returns:
+        The planned writes.
+
+    implements: REQ-CHANGE-004@1
+    """
     item_id = next_numbered_id(repo, "ADR")
     path = f"{config.spec_dir}/decisions/{item_id.lower()}-{slugify(title)}.md"
     content = template("adr.md", config.template_dir).safe_substitute(id=item_id, title=title, date=today.isoformat())
@@ -142,7 +207,18 @@ def plan_new_adr(repo: Repo, config: Config, title: str, today: date) -> list[Pl
 
 
 def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
-    """implements: REQ-CHANGE-004@1"""
+    """Plan a new test plan file with the next TP number.
+
+    Args:
+        repo: The parsed repository.
+        config: Supplies the spec folder and template folder.
+        title: The test plan title.
+
+    Returns:
+        The planned writes.
+
+    implements: REQ-CHANGE-004@1
+    """
     item_id = next_numbered_id(repo, "TP")
     path = f"{config.spec_dir}/tests/{item_id.lower()}-{slugify(title)}.md"
     return [
@@ -157,6 +233,13 @@ def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWr
 
 def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
     """One file per design; a ``<slug>/`` folder beside it is the author's to add later.
+
+    Args:
+        config: Supplies the spec folder and template folder.
+        title: The design title.
+
+    Returns:
+        The planned writes.
 
     implements: REQ-CHANGE-004@1, REQ-DERIVED-012@1
     """
@@ -173,9 +256,19 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
 def plan_new_derived(repo: Repo, config: Config, design_id: str, title: str) -> tuple[list[PlannedWrite], str | None]:
     """Append the next ``DES-<slug>.R<n>`` to its design's own file.
 
-    implements: REQ-DERIVED-011@1, DES-scaffold.R1@1
+    Numbers are never reused, so a removed rule keeps its number.
 
-    Returns (writes, refusal). A refusal means no writes.
+    Args:
+        repo: The parsed repository, used to find the design and the highest number.
+        config: Supplies the template folder.
+        design_id: The design that will own the new rule.
+        title: The title of the derived requirement.
+
+    Returns:
+        (writes, refusal). A refusal means no writes, for example when the design
+        does not exist.
+
+    implements: REQ-DERIVED-011@1, DES-scaffold.R1@1
     """
     design = repo.item(design_id)
     if design is None or design.kind is not Kind.DESIGN:
@@ -191,6 +284,14 @@ def plan_new_derived(repo: Repo, config: Config, design_id: str, title: str) -> 
 
 def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrite]:
     """A dated change folder with a proposal and a task list in layer order.
+
+    Args:
+        config: Supplies the spec folder and template folder.
+        title: The change title.
+        today: The date in the folder and ID.
+
+    Returns:
+        The planned writes for proposal.md and tasks.md.
 
     implements: REQ-CHANGE-004@1
     """
@@ -216,6 +317,14 @@ def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrit
 def plan_new_goal(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
     """Append the next ``GOAL-NNN`` to the vision, where goals live.
 
+    Args:
+        repo: The parsed repository.
+        config: Supplies the spec folder and template folder.
+        title: The goal title.
+
+    Returns:
+        The planned writes.
+
     implements: REQ-CHANGE-004@1, REQ-PARSE-008@1
     """
     item_id = next_numbered_id(repo, "GOAL", width=3)
@@ -224,7 +333,19 @@ def plan_new_goal(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
 
 
 def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> list[PlannedWrite]:
-    """implements: REQ-CHANGE-004@1"""
+    """Plan a new convention appended to its area's conventions file.
+
+    Args:
+        repo: The parsed repository.
+        config: Supplies the spec folder and template folder.
+        area: Area code; upper-cased here.
+        title: The convention title.
+
+    Returns:
+        The planned writes.
+
+    implements: REQ-CHANGE-004@1
+    """
     area = area.upper()
     highest = _highest_number(repo, re.compile(rf"CONV-{re.escape(area)}-(\d+)"))
     item_id = f"CONV-{area}-{highest + 1:03d}"
@@ -235,6 +356,13 @@ def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> li
 
 def plan_init(root: Path, config: Config) -> list[PlannedWrite]:
     """Starter files for a new repo; existing files are planned as SKIP.
+
+    Args:
+        root: The repository root.
+        config: Supplies the spec folder and template folder.
+
+    Returns:
+        The planned writes; nothing existing is overwritten.
 
     implements: REQ-CHANGE-005@1, REQ-CHANGE-006@1
     """
@@ -257,6 +385,14 @@ def plan_init(root: Path, config: Config) -> list[PlannedWrite]:
 
 def plan_impact_tasks(tasks_path: str, entries: list[ImpactEntry], today: date) -> list[PlannedWrite]:
     """Append the impact list to a change's tasks.md as unchecked tasks.
+
+    Args:
+        tasks_path: Repo-relative path of the tasks file.
+        entries: Impact entries, already in layer order.
+        today: The date in the section heading.
+
+    Returns:
+        One APPEND write.
 
     implements: REQ-CHANGE-003@1
     """
@@ -284,7 +420,15 @@ _REV_PAIR = re.compile(r"`rev:\s*(\d+)`")
 
 
 def _status_line_index(lines: list[str], heading_line: int) -> int | None:
-    """0-based index of the status line right below a defining heading, if it holds a draft status."""
+    """0-based index of the status line right below a defining heading, if it holds a draft status.
+
+    Args:
+        lines: The file's lines.
+        heading_line: 1-based line of the heading, which is also the 0-based index below it.
+
+    Returns:
+        The index, or None when the first non-empty line is not a draft status.
+    """
     for index in range(heading_line, len(lines)):
         if not lines[index].strip():
             continue
@@ -293,7 +437,15 @@ def _status_line_index(lines: list[str], heading_line: int) -> int | None:
 
 
 def _first_line_index(lines: list[str], heading_line: int) -> int | None:
-    """0-based index of the first non-empty line after a heading, if it is a status line."""
+    """0-based index of the first non-empty line after a heading, if it is a status line.
+
+    Args:
+        lines: The file's lines.
+        heading_line: 1-based line of the heading, which is also the 0-based index below it.
+
+    Returns:
+        The index, or None when that line does not start with a backtick.
+    """
     for index in range(heading_line, len(lines)):
         if lines[index].strip():
             return index if lines[index].lstrip().startswith("`") else None
@@ -301,7 +453,17 @@ def _first_line_index(lines: list[str], heading_line: int) -> int | None:
 
 
 def _raise_rev(lines: list[str], heading_line: int) -> bool:
-    """Add one to the ``rev`` in the status line under a heading; False if there is no status line."""
+    """Add one to the ``rev`` in the status line under a heading.
+
+    Edits ``lines`` in place.
+
+    Args:
+        lines: The file's lines.
+        heading_line: 1-based line of the heading.
+
+    Returns:
+        False when there is no status line, else True.
+    """
     index = _first_line_index(lines, heading_line)
     if index is None:
         return False
@@ -323,10 +485,16 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
     An accepted scenario of an active requirement refines that promise, so the
     requirement's ``rev`` goes up by one and older pins become stale (ADR-0003).
 
-    implements: REQ-LOOP-004@1, QUAL-003@2, REQ-DERIVED-010@1
+    Args:
+        repo: The parsed repository.
+        read_text: Reads a repo-relative file.
+        item_ids: IDs of the drafts to accept.
 
-    Returns (writes, refusals). Any refusal means no writes at all, so a typo in
-    one ID never leaves the spec half accepted.
+    Returns:
+        (writes, refusals). Any refusal means no writes at all, so a typo in one
+        ID never leaves the spec half accepted.
+
+    implements: REQ-LOOP-004@1, QUAL-003@2, REQ-DERIVED-010@1
     """
     refusals: list[str] = []
     edited: dict[str, list[str]] = {}
@@ -381,10 +549,18 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
 def plan_mark_stuck(read_text: ReadText, change: Item, task: Task) -> list[PlannedWrite]:
     """List a task under ``stuck:`` in its change's front matter, so it waits for the user.
 
-    implements: REQ-LOOP-010@1, QUAL-003@2
-
     WHY the front matter and not the task line: speck may change metadata but
     never the text people and agents wrote (QUAL-003).
+
+    Args:
+        read_text: Reads a repo-relative file.
+        change: The change that owns the task.
+        task: The stuck task.
+
+    Returns:
+        One UPDATE write, or nothing when the change has no front matter.
+
+    implements: REQ-LOOP-010@1, QUAL-003@2
     """
     lines = read_text(change.source.path).splitlines(keepends=True)
     if not lines or lines[0].strip() != "---":
@@ -407,12 +583,20 @@ def plan_mark_stuck(read_text: ReadText, change: Item, task: Task) -> list[Plann
 def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     """Carry out a plan. Never overwrites: a CREATE whose file now exists becomes SKIP.
 
-    implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1
-
     An UPDATE replaces a file whose plan changed only metadata: a status line
     or front matter (``plan_accept``, ``plan_mark_stuck``).
 
-    Returns what actually happened, in plan order.
+    Args:
+        root: The repository root.
+        writes: The plan to carry out.
+
+    Returns:
+        What actually happened, in plan order.
+
+    Raises:
+        OSError: If a file cannot be written.
+
+    implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1
     """
     done: list[PlannedWrite] = []
     for write in writes:

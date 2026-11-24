@@ -35,6 +35,18 @@ def matrix_command(
     gaps: Annotated[bool, Parameter(negative="", help="Only active rows missing a design, test or code.")] = False,
     json_output: JsonFlag = False,
 ) -> int:
+    """Print the coverage matrix as a Markdown table or JSON rows.
+
+    Args:
+        root: Repository root.
+        gaps: Only active rows missing a design, test or code.
+        json_output: Print JSON Lines.
+
+    Returns:
+        The process exit code.
+
+    implements: REQ-TRACE-003@1
+    """
     output = Output("speck-matrix", json_output)
     rows = matrix(load_workspace(root).repo)
     if gaps:
@@ -52,4 +64,8 @@ def matrix_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-TRACE-003@1
+    """
     main_for(app)

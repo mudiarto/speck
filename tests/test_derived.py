@@ -132,6 +132,7 @@ def test_impact_of_changed_derived(make_repo):
         }
     )
     entries = impact(load(root), "CHG-2026-12-10-cache", Config())
+    assert entries is not None
     assert [(entry.path, entry.reason) for entry in entries] == [("tests/test_store.py", "stale-pin")]
 
 

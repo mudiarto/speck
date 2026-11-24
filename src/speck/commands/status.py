@@ -25,6 +25,17 @@ app = make_app("speck-status", __doc__)
 
 @app.default
 def status_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> int:
+    """Print requirement counts per state, the inbox size and open changes.
+
+    Args:
+        root: Repository root.
+        json_output: Print one JSON object.
+
+    Returns:
+        The process exit code, always success.
+
+    implements: REQ-LOOP-006@1
+    """
     output = Output("speck-status", json_output)
     workspace = load_workspace(root)
     result = summary(workspace.repo, workspace.read_text)
@@ -45,4 +56,8 @@ def status_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> 
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-LOOP-006@1
+    """
     main_for(app)

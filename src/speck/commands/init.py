@@ -41,6 +41,18 @@ app = make_app("speck-init", __doc__)
 
 @app.default
 def init_command(*, dry_run: DryRunFlag = False, root: RootOption = ".", json_output: JsonFlag = False) -> int:
+    """Create the starter spec layout; existing files are skipped, never changed.
+
+    Args:
+        dry_run: Report what would be created, write nothing.
+        root: Repository root.
+        json_output: Print JSON Lines.
+
+    Returns:
+        The process exit code.
+
+    implements: REQ-CHANGE-005@1, REQ-CHANGE-006@1
+    """
     output = Output("speck-init", json_output)
     root_path = Path(root).resolve()
     config = load_run_config(root_path)
@@ -59,4 +71,8 @@ def init_command(*, dry_run: DryRunFlag = False, root: RootOption = ".", json_ou
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-CHANGE-005@1
+    """
     main_for(app)

@@ -37,6 +37,21 @@ def check_command(
     quiet: Annotated[bool, Parameter(name=["--quiet", "-q"], negative="", help="Hide info findings.")] = False,
     json_output: JsonFlag = False,
 ) -> int:
+    """Run every rule and print the findings, one per line.
+
+    Exits 1 when the check failed, so CI and the build loop can gate on it.
+
+    Args:
+        root: Repository root.
+        strict: Treat warnings as failures.
+        quiet: Hide info findings.
+        json_output: Print JSON Lines.
+
+    Returns:
+        The process exit code.
+
+    implements: REQ-CHECK-011@1
+    """
     output = Output("speck-check", json_output)
     workspace = load_workspace(root)
     findings = check(workspace.repo)
@@ -61,4 +76,8 @@ def check_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-CHECK-011@1
+    """
     main_for(app)

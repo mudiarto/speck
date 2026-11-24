@@ -33,6 +33,7 @@ def make_repo(tmp_path: Path) -> MakeRepo:
 
 
 def load(root: Path) -> Repo:
+    """Parse the repo at ``root`` with its own ``speck.toml``."""
     return build_repo(root, load_config(root))
 
 

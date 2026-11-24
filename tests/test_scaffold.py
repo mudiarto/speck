@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import TASK_SPEC, load
+import pytest
+
+from conftest import TASK_SPEC, MakeRepo, load
 from speck.cli import EXIT_FAILURE, EXIT_OK, run_app
 from speck.commands import accept
 from speck.config import Config
@@ -26,21 +28,21 @@ from test_progress import DRAFT_REQUIREMENT
 TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
 
 
-def test_next_requirement_number(make_repo):
+def test_next_requirement_number(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-004.1@1
     root = make_repo({"speck/specs/tasks.md": TWO_REQUIREMENTS})
     apply_writes(root, plan_new_requirement(load(root), Config(), "TASK", "Recurring tasks", None))
     assert "### REQ-TASK-003: Recurring tasks" in (root / "speck/specs/tasks.md").read_text()
 
 
-def test_next_goal_number(make_repo):
+def test_next_goal_number(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-004.3@1
     root = make_repo({"speck/product/vision.md": "# Vision\n\n## Goals\n\n### GOAL-001: A\n`status: active`\n"})
     apply_writes(root, plan_new_goal(load(root), Config(), "Fast feedback"))
     assert "### GOAL-002: Fast feedback" in (root / "speck/product/vision.md").read_text()
 
 
-def test_next_decision_number(make_repo):
+def test_next_decision_number(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-004.2@1
     root = make_repo(
         {
@@ -53,7 +55,7 @@ def test_next_decision_number(make_repo):
     assert "status: open" in (root / done[0].path).read_text()
 
 
-def test_impact_tasks_are_appended(make_repo):
+def test_impact_tasks_are_appended(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-003.1@1
     root = make_repo({"speck/changes/x/tasks.md": "# Tasks\n"})
     entry = ImpactEntry("tests/test_a.py", 3, "verifies", "REQ-TASK-007.2", 3, 4, "stale-pin", "test")
@@ -62,7 +64,7 @@ def test_impact_tasks_are_appended(make_repo):
     assert "## Impact (2026-12-10)" in text and "- [ ] [test] `tests/test_a.py:3`" in text
 
 
-def test_init_keeps_existing_files(make_repo):
+def test_init_keeps_existing_files(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHANGE-005.1@1
     root = make_repo({"AGENTS.md": "mine\n"})
     done = apply_writes(root, plan_init(root, Config()))
@@ -73,27 +75,29 @@ def test_init_keeps_existing_files(make_repo):
     assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"
 
 
-def test_accept_turns_draft_active(make_repo, capsys):
+def test_accept_turns_draft_active(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-004.1@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})
     before = (root / "speck/specs/tasks.md").read_text()
     assert run_app(accept.app, ["REQ-TASK-008", "--root", str(root)]) == EXIT_OK
     after = (root / "speck/specs/tasks.md").read_text()
     assert after == before.replace("`status: draft`", "`status: active`")
-    assert load(root).item("REQ-TASK-008").status == "active"
+    assert load(root).item("REQ-TASK-008").status == "active"  # pyrefly: ignore[missing-attribute]  # WHY: a missing item makes the test fail either way
 
 
-def test_accepting_draft_scenario_raises_requirement_rev(make_repo, capsys):
+def test_accepting_draft_scenario_raises_requirement_rev(
+    make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
     # verifies: REQ-LOOP-004.3@1
     spec = TASK_SPEC + "\n#### REQ-TASK-007.3: Holidays\n`status: draft`\n- GIVEN a holiday\n"
     root = make_repo({"speck/specs/tasks.md": spec})
     assert run_app(accept.app, ["REQ-TASK-007.3", "--root", str(root)]) == EXIT_OK
     repo = load(root)
-    assert repo.item("REQ-TASK-007.3").status == "active" and repo.item("REQ-TASK-007").rev == 5
-    assert repo.item("REQ-TASK-001").rev == 1
+    assert repo.item("REQ-TASK-007.3").status == "active" and repo.item("REQ-TASK-007").rev == 5  # pyrefly: ignore[missing-attribute]  # WHY: a missing item makes the test fail either way
+    assert repo.item("REQ-TASK-001").rev == 1  # pyrefly: ignore[missing-attribute]  # WHY: a missing item makes the test fail either way
 
 
-def test_accept_refuses_non_drafts_and_changes_nothing(make_repo, capsys):
+def test_accept_refuses_non_drafts_and_changes_nothing(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-004.2@1
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})
     before = (root / "speck/specs/tasks.md").read_text()
@@ -102,7 +106,9 @@ def test_accept_refuses_non_drafts_and_changes_nothing(make_repo, capsys):
     assert "REQ-TASK-001" in capsys.readouterr().err
 
 
-def test_personal_coding_conventions_replace_the_starter(make_repo, tmp_path_factory):
+def test_personal_coding_conventions_replace_the_starter(
+    make_repo: MakeRepo, tmp_path_factory: pytest.TempPathFactory
+) -> None:
     # verifies: REQ-CHANGE-006.1@1
     personal = tmp_path_factory.mktemp("personal")
     (personal / "init").mkdir()
@@ -113,7 +119,9 @@ def test_personal_coding_conventions_replace_the_starter(make_repo, tmp_path_fac
     assert "Agent guide" in (root / "AGENTS.md").read_text()  # WHY: files without a personal copy stay built-in
 
 
-def test_no_personal_folder_uses_built_in_starters(make_repo, tmp_path_factory):
+def test_no_personal_folder_uses_built_in_starters(
+    make_repo: MakeRepo, tmp_path_factory: pytest.TempPathFactory
+) -> None:
     # verifies: REQ-CHANGE-006.2@1
     missing = tmp_path_factory.mktemp("empty") / "does-not-exist"
     root = make_repo({"README.md": "app\n"})

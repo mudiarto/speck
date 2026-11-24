@@ -11,6 +11,9 @@ down what is decided, so nothing important lives only in the chat.
 
 ## Start where the user is
 
+First, get the latest copy before you write anything: follow "Before you write anything" in
+the repo's `AGENTS.md` (`git fetch origin`, rebase if behind).
+
 - **No `speck/` folder:** say what speck will create, run `speck init --dry-run`,
   then `speck init` when the user agrees. Then begin discovery.
 - **A spec exists:** read `speck/product/vision.md`, then run `speck status`,

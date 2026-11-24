@@ -12,6 +12,8 @@ from collections.abc import Callable, Iterator
 
 from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Finding, Item, Kind, Level, Link, Repo, Source, owner_id_of
 
+# WHY a type alias: every rule has the same shape, so RULES stays a plain tuple
+# and adding a rule is one function plus one line (DES-rules).
 Rule = Callable[[Repo], Iterator[Finding]]
 
 # WHY: these relations are allowed to point at retired items. A change that
@@ -27,11 +29,19 @@ _SHARING_KINDS = frozenset({Kind.REQUIREMENT, Kind.SCENARIO, Kind.DESIGN, Kind.D
 
 
 def _source_item(repo: Repo, link: Link) -> Item | None:
+    """Return the item that holds the link, or None for links from code and tests."""
     return repo.item(link.source_id) if link.source_id else None
 
 
 def _link_is_historical(repo: Repo, link: Link) -> bool:
     """True when the link belongs to history and must not be judged as current.
+
+    Args:
+        repo: The parsed repository.
+        link: The link to classify.
+
+    Returns:
+        True when the link sits inside a retired item or a finished change.
 
     WHY: a removed requirement or a finished change may keep old references
     forever; only live items, code and tests must be up to date.
@@ -45,11 +55,23 @@ def _link_is_historical(repo: Repo, link: Link) -> bool:
 
 
 def _is_active(item: Item | None) -> bool:
+    """True when the item exists and its status is ``active``."""
     return item is not None and item.status == "active"
 
 
 def duplicate_ids(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-001@1"""
+    """Report every ID that is defined more than once.
+
+    Two items sharing an ID would make links ambiguous.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-001@1
+    """
     for item_id, sources in sorted(repo.definitions.items()):
         if len(sources) > 1:
             places = ", ".join(str(source) for source in sources)
@@ -59,7 +81,18 @@ def duplicate_ids(repo: Repo) -> Iterator[Finding]:
 
 
 def dangling_links(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-002@1"""
+    """Report every link whose target does not exist.
+
+    A link to nothing is a typo or a deleted item.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-002@1
+    """
     for link in repo.links:
         if link.target_id not in repo.items:
             yield Finding(
@@ -72,7 +105,18 @@ def dangling_links(repo: Repo) -> Iterator[Finding]:
 
 
 def retired_links(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-003@1"""
+    """Report live links that point at removed or superseded items.
+
+    Current work must not build on retired items.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-003@1
+    """
     for link in repo.links:
         target = repo.item(link.target_id)
         if target is None or link.relation in _HISTORY_RELATIONS or _link_is_historical(repo, link):
@@ -93,7 +137,18 @@ def retired_links(repo: Repo) -> Iterator[Finding]:
 
 
 def requirements_without_scenarios(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-004@1"""
+    """Report active requirements that have no scenario.
+
+    A requirement with no scenario cannot be tested.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-004@1
+    """
     for requirement in repo.items_of(Kind.REQUIREMENT):
         if _is_active(requirement) and not repo.children(requirement.id):
             yield Finding(
@@ -102,7 +157,18 @@ def requirements_without_scenarios(repo: Repo) -> Iterator[Finding]:
 
 
 def undesigned_requirements(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-005@1"""
+    """Warn about active requirements no active design satisfies.
+
+    Every requirement should be traceable to a design.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-005@1
+    """
     designed_ids = {
         link.target_id for link in repo.links if link.relation == "satisfies" and _is_active(_source_item(repo, link))
     }
@@ -118,7 +184,18 @@ def undesigned_requirements(repo: Repo) -> Iterator[Finding]:
 
 
 def unverified_scenarios(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-006@2"""
+    """Warn about scenarios no test verifies.
+
+    An unverified scenario is a promise nobody checks.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-006@2
+    """
     # WHY: a test case that covers a scenario counts once the test case itself is verified.
     verified_ids = _verified_ids(repo)
     for scenario in repo.items_of(Kind.SCENARIO):
@@ -149,7 +226,18 @@ def _verified_ids(repo: Repo) -> set[str]:
 
 
 def unverified_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-006@1"""
+    """Warn about active derived requirements no test verifies.
+
+    A derived requirement is a promise of its own, so an unchecked one is a promise nobody keeps.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-006@1
+    """
     verified_ids = _verified_ids(repo)
     for derived in repo.items_of(Kind.DERIVED):
         if _is_active(derived) and derived.id not in verified_ids:
@@ -159,7 +247,18 @@ def unverified_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def unbuilt_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-005@1"""
+    """Warn about active derived requirements no code implements.
+
+    Code that names a derived requirement in `implements:` is the only proof it was built.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-005@1
+    """
     code_files = set(repo.code_files)
     built_ids = {
         link.target_id for link in repo.links if link.relation == IMPLEMENTS and link.source.path in code_files
@@ -172,7 +271,19 @@ def unbuilt_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def untraced_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-003@1"""
+    """Report active derived requirements that do not say where they come from.
+
+    Each one must name a requirement, scenario, quality or decision in `from`, so a reviewer
+    can trace the rule back to something the owner asked for.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-003@1
+    """
     for derived in repo.items_of(Kind.DERIVED):
         if not _is_active(derived):
             continue
@@ -192,7 +303,18 @@ def untraced_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def orphan_derived(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-004@1"""
+    """Report derived requirements whose design is missing.
+
+    A derived requirement lives in a design file; one whose design is not defined has no owner.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-004@1
+    """
     for derived in repo.items_of(Kind.DERIVED):
         design = repo.item(derived.parent_id or "")
         if design is None or design.kind is not Kind.DESIGN:
@@ -206,7 +328,18 @@ def orphan_derived(repo: Repo) -> Iterator[Finding]:
 
 
 def incomplete_supersedes(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-007@1"""
+    """Report superseded derived requirements that name no replacement.
+
+    Without `superseded-by` nobody can tell what took over the rule.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-DERIVED-007@1
+    """
     for derived in repo.items_of(Kind.DERIVED):
         if derived.status != "superseded":
             continue
@@ -230,7 +363,19 @@ def _design_of(item: Item) -> str | None:
 
 
 def promotion_candidates(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-DERIVED-008@1, DES-rules.R1@1"""
+    """Suggest promoting derived requirements that other designs rely on.
+
+    A derived requirement used outside its own design is a shared promise, so it may belong
+    in the requirements. This is advice, not an error.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One info-level Finding per target and user pair.
+
+    implements: REQ-DERIVED-008@1, DES-rules.R1@1
+    """
     reported: set[tuple[str, str]] = set()
     for link in repo.links:
         target = repo.item(link.target_id)
@@ -252,7 +397,18 @@ def promotion_candidates(repo: Repo) -> Iterator[Finding]:
 
 
 def incomplete_decisions(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-007@1"""
+    """Report accepted decisions missing sections and superseded ones with no replacement.
+
+    A decision must say what was chosen and how it is confirmed.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-007@1
+    """
     for decision in repo.items_of(Kind.DECISION):
         if decision.status == "accepted":
             missing = [name for name in ("Decision", "Confirmation") if name not in decision.sections]
@@ -277,7 +433,18 @@ def incomplete_decisions(repo: Repo) -> Iterator[Finding]:
 
 
 def stale_pins(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-008@1"""
+    """Report pins whose revision differs from the target's current one.
+
+    A stale pin means the code was not re-checked after the spec changed.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-008@1
+    """
     for link in repo.links:
         if link.pinned_rev is None or link.relation in _HISTORY_RELATIONS or _link_is_historical(repo, link):
             continue
@@ -293,7 +460,18 @@ def stale_pins(repo: Repo) -> Iterator[Finding]:
 
 
 def open_items(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-009@2"""
+    """Report open questions, open decisions and spec gaps as info.
+
+    They need attention but must not fail the check.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-009@2
+    """
     for marker in repo.markers:
         yield Finding(marker.kind, Level.INFO, marker.text, marker.source)
     for decision in repo.items_of(Kind.DECISION):
@@ -315,7 +493,18 @@ def open_items(repo: Repo) -> Iterator[Finding]:
 
 
 def untraced_code(repo: Repo) -> Iterator[Finding]:
-    """implements: REQ-CHECK-010@1"""
+    """Warn about code files with no implements tag.
+
+    Untagged code cannot be traced to the spec.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-010@1
+    """
     traced_paths = {link.source.path for link in repo.links if link.relation == IMPLEMENTS}
     for code_path in repo.code_files:
         if code_path not in traced_paths:
@@ -347,6 +536,12 @@ RULES: tuple[Rule, ...] = (
 def check(repo: Repo) -> list[Finding]:
     """Run every rule and return the findings, most severe first.
 
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        All findings from all rules, sorted by severity, place and rule.
+
     implements: REQ-CHECK-001@1, REQ-CHECK-011@1
     """
     findings = [finding for rule in RULES for finding in rule(repo)]
@@ -355,6 +550,13 @@ def check(repo: Repo) -> list[Finding]:
 
 def check_failed(findings: list[Finding], strict: bool) -> bool:
     """True when the check failed: any error, or any warning in strict mode.
+
+    Args:
+        findings: The findings from ``check``.
+        strict: Whether warnings count as failures.
+
+    Returns:
+        True when the process should exit non-zero.
 
     implements: REQ-CHECK-011@1
     """

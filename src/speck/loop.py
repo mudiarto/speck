@@ -29,7 +29,15 @@ VERIFY_TAIL_LINES = 40
 
 @dataclass(frozen=True)
 class VerifyFailure:
-    """The first verify command that failed, and the end of its output."""
+    """The first verify command that failed, and the end of its output.
+
+    Attributes:
+        command: The verify command that failed.
+        exit_code: Its exit status.
+        output_tail: The last lines of its output.
+
+    implements: REQ-LOOP-009@1
+    """
 
     command: str
     exit_code: int
@@ -38,7 +46,20 @@ class VerifyFailure:
 
 @dataclass(frozen=True)
 class LoopPorts:
-    """The effects the loop needs, as plain callables (DES-loop)."""
+    """The effects the loop needs, as plain callables (DES-loop).
+
+    Passing effects in keeps the loop pure and testable with plain functions.
+
+    Attributes:
+        next_work: Ask for the next work item.
+        run_agent: Run the agent with a prompt and return its exit code.
+        run_verify: Run the verify commands; None means they passed.
+        mark_stuck: Turn a stuck task into a question for the user.
+        journal: Record one run in the journal.
+        report: Show a progress line; ignored by default.
+
+    implements: DES-loop
+    """
 
     next_work: Callable[[], WorkItem]
     run_agent: Callable[[str], int]
@@ -50,6 +71,17 @@ class LoopPorts:
 
 @dataclass(frozen=True)
 class LoopOutcome:
+    """How a loop ended and what it was doing at the time.
+
+    Attributes:
+        status: One of the OUTCOME_* values.
+        agent_runs: How many times the agent ran.
+        last_work: The last work item seen, if any.
+        verify_failure: The verify failure that was pending, if any.
+
+    implements: REQ-LOOP-011@1
+    """
+
     status: str
     agent_runs: int
     last_work: WorkItem | None = None
@@ -59,6 +91,13 @@ class LoopOutcome:
 def tail(text: str, line_count: int = VERIFY_TAIL_LINES) -> str:
     """Last ``line_count`` lines of ``text``.
 
+    Args:
+        text: Command output.
+        line_count: How many trailing lines to keep.
+
+    Returns:
+        The kept lines joined with newlines.
+
     >>> tail("a\\nb\\nc", 2)
     'b\\nc'
     """
@@ -67,6 +106,14 @@ def tail(text: str, line_count: int = VERIFY_TAIL_LINES) -> str:
 
 def agent_prompt(work: WorkItem, approve: str, failure: VerifyFailure | None) -> str:
     """The prompt for one agent run: the skill to use, the work item and the policy.
+
+    Args:
+        work: The work item to do.
+        approve: The approval policy name.
+        failure: A pending verify failure to fix first, or None.
+
+    Returns:
+        The prompt text, ending with a newline.
 
     implements: REQ-LOOP-008@1, REQ-LOOP-009@1
     """
@@ -90,6 +137,13 @@ def agent_prompt(work: WorkItem, approve: str, failure: VerifyFailure | None) ->
 
 def run_loop(ports: LoopPorts, settings: LoopConfig) -> LoopOutcome:
     """Repeat: next work item, agent, verify, journal, until done, blocked or a limit.
+
+    Args:
+        ports: The effects the loop uses.
+        settings: Limits and the approval policy.
+
+    Returns:
+        How the loop ended.
 
     implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1
     """
