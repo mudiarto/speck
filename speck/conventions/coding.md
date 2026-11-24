@@ -15,11 +15,12 @@ Why: the data model stays stable and reusable when the interface changes.
 `status: active` · `from: ADR-0001, ADR-0008` · `check: speck-check`
 
 Every module docstring SHALL carry an `implements:` tag naming the design and
-requirements it delivers, and every public function SHOULD carry one too. Public
-modules, classes, functions and methods SHALL have a Google-style docstring: a first
-line, then the purpose and why, then `Args:`, `Returns:` and `Raises:` where they
-apply, with the `implements:` line last. Short pure helpers may keep a one-line
-docstring plus tag.
+requirements it delivers, and every public function SHOULD carry one too. In
+production code, public modules, classes, functions and methods SHALL have a
+Google-style docstring: a first line, then the purpose and why, then `Args:`,
+`Returns:` and `Raises:` where they apply, with the `implements:` line last. Short
+pure helpers may keep a one-line docstring plus tag. Tests and helper scripts may
+use shorter docstrings (CONV-CODE-005).
 
 Any part whose reason is not obvious SHALL have a `# WHY:` comment in two or three
 plain lines: what the code does, why it is needed, and the spec ID (requirement,
@@ -31,7 +32,9 @@ docstrings that explain purpose keep the code readable without the spec open.
 ### CONV-CODE-005: Python style
 `status: active` · `from: ADR-0008` · `check: review`
 
-New and changed code SHALL target Python 3.11+ and use modern idioms, with type hints
+These rules SHALL apply to production code (`src/`). Tests and helper scripts MAY follow
+them but need not; a test still names what it proves (`# verifies:`). New and changed
+production code SHALL target Python 3.11+ and use modern idioms, with type hints
 on every function, f-strings for formatting, and small functions that each do one
 thing. Code that takes input from users, files or the environment SHALL validate it at
 that boundary and fail with a clear error; it SHALL NOT hardcode secrets. Code
