@@ -42,9 +42,8 @@ text, so the layer order lives in the data and a viewer needs no table (REQ-GRAP
 
 ## Interface
 
-- `build_graph(repo, states, flags, read_text) -> Graph`: pure. `states` and
-  `flags` come from DES-progress; `read_text` is only used to find markers
-  (`Marker.item_id`). An ID tag in a file makes the file a node; its `line` is the
+- `build_graph(repo, states, flags) -> Graph`: pure. `states` and
+  `flags` come from DES-progress; markers come from `repo.markers` (`Marker.item_id`). An ID tag in a file makes the file a node; its `line` is the
   first tag's line.
 - `graph_to_dict(graph) -> dict`: the JSON form, `{"nodes": [...], "edges": [...]}`.
 - `speck-graph [--json] [--root PATH]` (commands/graph.py): prints the dict with
@@ -77,6 +76,14 @@ saved graphs small.
 An edge to a missing node is left out and `speck-check` is the place that reports
 it. The graph never fails because the spec has a broken link, so the viewer can
 still be used to find it.
+
+### DES-graph.R3: A capability's `serves` reaches each of its requirements
+`status: active` | `rev: 1` | `from: REQ-GRAPH-003`
+
+A `serves` written in a capability file's front matter belongs to no single item.
+The graph gives every requirement defined in that file its own `serves` edge to the
+goal, so a goal's neighbors list the requirements that serve it, as they do for
+`speck-context` (REQ-TRACE-002.2).
 
 ## Trade-offs and limits
 

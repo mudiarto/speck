@@ -1,6 +1,6 @@
 #!/usr/bin/env -S just --working-directory . --justfile
 # Spec-first workflow: check, trace and change the Markdown spec in speck/.
-# implements: DES-cli, REQ-CHECK-011@1
+# implements: DES-cli, REQ-CHECK-011@1, REQ-GRAPH-001@1, REQ-PICK-007@1
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]
@@ -51,6 +51,18 @@ index *args:
 [positional-arguments]
 trace *args:
     speck-trace "$@"
+
+# The whole spec as nodes and typed edges (add --json for the document)
+[group("explore")]
+[positional-arguments]
+graph *args:
+    speck-graph "$@"
+
+# Browse the spec graph with fzf and open items in $EDITOR
+[group("explore")]
+[positional-arguments]
+pick *args:
+    speck-pick "$@"
 
 # Spec text an agent needs for one or more IDs
 [group("explore")]
@@ -130,6 +142,7 @@ selftest:
     [[ $(j new adr "Storage engine") == "create speck/decisions/adr-0001-storage-engine.md ADR-0001" ]]
     j check --quiet >/dev/null
     j trace REQ-TASK-001 | grep -q "REQ-TASK-001.1"
+    j graph --json | grep -q '"REQ-TASK-001"'
     [[ $(j next) == blocked* ]] && j inbox | grep -q "REQ-TASK-001 is a draft"
     j accept REQ-TASK-001 >/dev/null && [[ $(j next) == "start-change REQ-TASK-001" ]]
     j status | grep -q "not-designed  1"
