@@ -8,8 +8,11 @@ from __future__ import annotations
 import json
 import sys
 import textwrap
+from pathlib import Path
 
-from conftest import TASK_SPEC, load
+import pytest
+
+from conftest import TASK_SPEC, MakeRepo, load
 from speck.cli import EXIT_FAILURE, EXIT_OK, run_app
 from speck.commands import loop as loop_command
 from speck.config import LoopConfig, parse_config
@@ -33,33 +36,37 @@ TICKING_AGENT = textwrap.dedent(
 IDLE_AGENT = "import sys\n"
 
 
-def loop_repo(make_repo, tasks: str, agent_source: str, **settings: object):
+def loop_repo(make_repo: MakeRepo, tasks: str, agent_source: str, **settings: object) -> Path:
+    """Build a repo whose loop runs the fake agent source, with extra loop settings."""
     toml = "[loop]\n" + f'agent = ["{sys.executable}", "agent.py"]\nverify = ["true"]\n'
     toml += "".join(f"{key} = {json.dumps(value)}\n" for key, value in settings.items())
     return make_repo(built_repo(**change(tasks), **{"agent.py": agent_source, "speck.toml": toml}))
 
 
-def run(capsys, *arguments):
+def run(capsys: pytest.CaptureFixture[str], *arguments: str) -> tuple[int, str, str]:
+    """Run speck-loop with the arguments and return (exit code, stdout, stderr)."""
     exit_code = run_app(loop_command.app, list(arguments))
     captured = capsys.readouterr()
     return exit_code, captured.out, captured.err
 
 
-def test_loop_settings_defaults():
+def test_loop_settings_defaults() -> None:
     # verifies: REQ-LOOP-007.1@1
     settings = parse_config("[speck]\n").loop
     assert settings.agent == ("claude", "-p") and settings.verify == ("speck-check --strict",)
     assert (settings.max_iterations, settings.max_attempts, settings.approve) == (50, 3, "promises")
 
 
-def test_loop_runs_until_done(make_repo, capsys):
+def test_loop_runs_until_done(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-008.1@1
     root = loop_repo(make_repo, "- [ ] one (REQ-TASK-001)\n- [ ] two (REQ-TASK-007)\n", TICKING_AGENT)
     exit_code, out, _err = run(capsys, "--root", str(root))
     assert exit_code == EXIT_OK and out.startswith("done after 3 agent run(s)")
 
 
-def test_loop_stops_on_questions_without_running_the_agent(make_repo, capsys):
+def test_loop_stops_on_questions_without_running_the_agent(
+    make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]
+) -> None:
     # verifies: REQ-LOOP-008.2@1
     root = loop_repo(make_repo, "- [x] done\n", TICKING_AGENT)
     (root / "speck/changes/2026-12-01-work/proposal.md").write_text("---\nid: CHG-2026-12-01-work\nstatus: done\n---\n")
@@ -69,7 +76,7 @@ def test_loop_stops_on_questions_without_running_the_agent(make_repo, capsys):
     assert not (root / ".speck/loop.jsonl").exists()
 
 
-def test_loop_dry_run_runs_nothing(make_repo, capsys):
+def test_loop_dry_run_runs_nothing(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-008.3@1
     root = loop_repo(make_repo, "- [ ] one (REQ-TASK-001)\n", TICKING_AGENT)
     before = (root / "speck/changes/2026-12-01-work/tasks.md").read_text()
@@ -78,7 +85,7 @@ def test_loop_dry_run_runs_nothing(make_repo, capsys):
     assert (root / "speck/changes/2026-12-01-work/tasks.md").read_text() == before
 
 
-def test_verify_failure_goes_into_the_next_prompt():
+def test_verify_failure_goes_into_the_next_prompt() -> None:
     # verifies: REQ-LOOP-009.1@1
     prompts: list[str] = []
     verify_results = [VerifyFailure("false", 1, "boom"), None, None]
@@ -95,7 +102,7 @@ def test_verify_failure_goes_into_the_next_prompt():
     assert "`false`" in prompts[1] and "boom" in prompts[1] and "Verify failed" not in prompts[0]
 
 
-def test_iteration_limit_stops_the_loop():
+def test_iteration_limit_stops_the_loop() -> None:
     ports = LoopPorts(
         next_work=lambda: WorkItem(TASK, "CHG-x"),
         run_agent=lambda prompt: 0,
@@ -107,7 +114,7 @@ def test_iteration_limit_stops_the_loop():
     assert (outcome.status, outcome.agent_runs) == (OUTCOME_LIMIT, 2)
 
 
-def test_stuck_task_becomes_a_question(make_repo, capsys):
+def test_stuck_task_becomes_a_question(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-010.1@1
     root = loop_repo(make_repo, "- [ ] one (REQ-TASK-001)\n", IDLE_AGENT, max_attempts=2)
     exit_code, out, _err = run(capsys, "--root", str(root))
@@ -119,7 +126,7 @@ def test_stuck_task_becomes_a_question(make_repo, capsys):
     assert next_work(load(root), lambda path: (root / path).read_text()).kind == "blocked"
 
 
-def test_journal_has_one_line_per_agent_run(make_repo, capsys):
+def test_journal_has_one_line_per_agent_run(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-011.1@1
     root = loop_repo(make_repo, "- [ ] one (REQ-TASK-001)\n", TICKING_AGENT)
     run(capsys, "--root", str(root))

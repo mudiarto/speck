@@ -15,6 +15,7 @@ follows it.
 - Every module carries `implements: <IDs>`; public functions too; non-obvious code
   gets a `# WHY:` comment: what and why in two or three plain lines, then the spec ID. Public code gets
   Google-style docstrings (CONV-CODE-002). Type hints, f-strings, small functions, ASCII (CONV-CODE-005).
+  These apply to production code; tests and helper scripts may follow them but need not.
 - Print only through `cli.Output` (CONV-CODE-003). Logic stays pure (CONV-CODE-004).
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 
@@ -28,6 +29,7 @@ say so and ask; do not quietly follow the personal one instead.
 
 ```sh
 uv run ruff format src tests && uv run ruff check src tests
+uv run pyrefly check
 uv run pytest
 uv run speck-check --strict
 ```

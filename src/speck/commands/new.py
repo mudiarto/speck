@@ -73,13 +73,16 @@ def new_command(
     root: RootOption = ".",
     json_output: JsonFlag = False,
 ) -> int:
-    """
+    """Create a new spec item from its template with the next free ID.
+
     Parameters
     ----------
     kind
         What to create: req, adr, change, design, derived, tp, conv or goal.
     words
         CAP or AREA first for req and conv, the design ID first for derived, then the title.
+
+    implements: REQ-CHANGE-004@1, REQ-DERIVED-011@1
     """
     output = Output("speck-new", json_output)
     needed = 2 if kind in _NEEDS_GROUP else 1
@@ -127,4 +130,8 @@ def new_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-CHANGE-004@1
+    """
     main_for(app)

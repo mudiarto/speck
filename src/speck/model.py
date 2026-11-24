@@ -16,7 +16,12 @@ from enum import Enum
 
 
 class Kind(str, Enum):
-    """Every kind of item speck knows. The value is the name used in JSON output."""
+    """Every kind of item speck knows.
+
+    The value is the name used in JSON output, so agents can rely on it.
+
+    implements: DES-domain-model
+    """
 
     REQUIREMENT = "requirement"
     SCENARIO = "scenario"
@@ -87,6 +92,12 @@ DEFAULT_STATUS = {
 def kind_of(item_id: str) -> Kind | None:
     """Return the kind of a well-formed ID, or None.
 
+    Args:
+        item_id: An ID such as ``REQ-TASK-007``, without a revision pin.
+
+    Returns:
+        The matching Kind, or None when the text is not a well-formed ID.
+
     >>> kind_of("REQ-TASK-007").value
     'requirement'
     >>> kind_of("REQ-TASK-007.2").value
@@ -110,6 +121,12 @@ def parent_id_of(item_id: str) -> str | None:
     """Return the parent of a scenario, test case or derived requirement, else None.
 
     implements: REQ-DERIVED-001@1
+
+    Args:
+        item_id: Any well-formed ID.
+
+    Returns:
+        The ID without its ``.n`` suffix for scenarios and test cases, else None.
 
     >>> parent_id_of("REQ-TASK-007.2")
     'REQ-TASK-007'
@@ -142,6 +159,12 @@ def owner_id_of(item_id: str) -> str:
 def split_pin(reference: str) -> tuple[str, int | None]:
     """Split "ID@rev" into its ID and revision.
 
+    Args:
+        reference: An ID with an optional ``@rev`` pin.
+
+    Returns:
+        The ID and the pinned revision, or None when there is no numeric pin.
+
     >>> split_pin("REQ-A-001@3")
     ('REQ-A-001', 3)
     >>> split_pin("DES-store")
@@ -154,6 +177,12 @@ def split_pin(reference: str) -> tuple[str, int | None]:
 def find_ids(text: str) -> Iterator[tuple[str, int | None]]:
     """Yield every (ID, pinned revision) found in free text.
 
+    Args:
+        text: Prose, a comment or a docstring.
+
+    Yields:
+        Each ID found, with its pinned revision or None.
+
     >>> list(find_ids("see REQ-A-001@2 and ADR-0004, not REQ-A-1"))
     [('REQ-A-001', 2), ('ADR-0004', None)]
     """
@@ -164,18 +193,40 @@ def find_ids(text: str) -> Iterator[tuple[str, int | None]]:
 
 @dataclass(frozen=True, order=True)
 class Source:
-    """Where something was written: a repo-relative path and a 1-based line."""
+    """Where something was written: a repo-relative path and a 1-based line.
+
+    Findings and links carry it so every message can point at the exact place.
+
+    Attributes:
+        path: Repo-relative file path.
+        line: 1-based line number, or 0 when the whole file is meant.
+    """
 
     path: str
     line: int = 0
 
     def __str__(self) -> str:
+        """Format as ``path:line``, or just the path when there is no line."""
         return f"{self.path}:{self.line}" if self.line else self.path
 
 
 @dataclass(frozen=True)
 class Item:
-    """One thing with a speck ID. See the domain model for kinds and statuses."""
+    """One thing with a speck ID. See the domain model for kinds and statuses.
+
+    Attributes:
+        id: The item's ID.
+        kind: What sort of item it is.
+        title: Human title.
+        status: Lifecycle status, such as ``active`` or ``removed``.
+        source: Where it is defined.
+        rev: Revision number; scenarios share their parent's.
+        parent_id: ID of the requirement or test plan that owns it, if any.
+        fields: Extra key/value lines from the item's status line or front matter.
+        sections: Level-2 headings, for file-level items.
+
+    implements: DES-domain-model
+    """
 
     id: str
     kind: Kind
@@ -191,12 +242,21 @@ class Item:
 
     @property
     def is_retired(self) -> bool:
+        """True when the status means the item no longer stands."""
         return self.status in RETIRED_STATUSES
 
 
 @dataclass(frozen=True)
 class Link:
-    """A reference to an ID. ``source_id`` is None for links from code and tests."""
+    """A reference to an ID. ``source_id`` is None for links from code and tests.
+
+    Attributes:
+        relation: The link kind, such as ``satisfies`` or ``implements``.
+        target_id: The ID that is pointed at.
+        source: Where the reference is written.
+        source_id: The item that holds the reference, or None for code and tests.
+        pinned_rev: The revision the reference was written against, if pinned.
+    """
 
     relation: str
     target_id: str
@@ -207,7 +267,14 @@ class Link:
 
 @dataclass(frozen=True)
 class Marker:
-    """Something in the docs that needs attention, such as NEEDS CLARIFICATION."""
+    """Something in the docs that needs attention, such as NEEDS CLARIFICATION.
+
+    Attributes:
+        kind: Marker name used as the finding rule.
+        text: The marker's text.
+        source: Where it is written.
+        item_id: The item whose section holds it, if any.
+    """
 
     kind: str
     text: str
@@ -217,6 +284,8 @@ class Marker:
 
 
 class Level(str, Enum):
+    """How serious a finding is: error, warning or info."""
+
     ERROR = "error"
     WARNING = "warning"
     INFO = "info"
@@ -227,7 +296,15 @@ _LEVEL_ORDER = {Level.ERROR: 0, Level.WARNING: 1, Level.INFO: 2}
 
 @dataclass(frozen=True)
 class Finding:
-    """One problem reported by a rule."""
+    """One problem reported by a rule.
+
+    Attributes:
+        rule: Name of the rule that raised it.
+        level: Severity.
+        message: What is wrong, in plain words.
+        source: Where the problem is.
+        item_id: The item it concerns, if any.
+    """
 
     rule: str
     level: Level
@@ -236,6 +313,7 @@ class Finding:
     item_id: str | None = None
 
     def sort_key(self) -> tuple[int, Source, str]:
+        """Sort key that puts the most severe findings first, then by place and rule."""
         return (_LEVEL_ORDER[self.level], self.source, self.rule)
 
 
@@ -255,19 +333,28 @@ class Repo:
     test_files: list[str] = field(default_factory=list)
 
     def add_item(self, item: Item) -> None:
+        """Record an item; the first definition wins and all sites are kept.
+
+        Args:
+            item: The item just parsed.
+        """
         self.definitions[item.id].append(item.source)
         self.items.setdefault(item.id, item)
 
     def item(self, item_id: str) -> Item | None:
+        """Return the item with this ID, or None."""
         return self.items.get(item_id)
 
     def links_to(self, item_id: str) -> list[Link]:
+        """Return every link that points at ``item_id``."""
         return [link for link in self.links if link.target_id == item_id]
 
     def links_from(self, item_id: str) -> list[Link]:
+        """Return every link written inside the item ``item_id``."""
         return [link for link in self.links if link.source_id == item_id]
 
     def children(self, item_id: str) -> list[Item]:
+        """Return the scenarios or test cases owned by ``item_id``, in file order."""
         return sorted(
             (item for item in self.items.values() if item.parent_id == item_id),
             key=lambda item: item.source,
@@ -278,6 +365,12 @@ class Repo:
 
         Scenarios and test cases have no revision of their own: they share their
         parent's (see the domain model, Revisions).
+
+        Args:
+            item_id: The pinned target.
+
+        Returns:
+            The current revision, or None when the item does not exist.
         """
         item = self.items.get(item_id)
         if item is None:
@@ -286,4 +379,5 @@ class Repo:
         return owner.rev
 
     def items_of(self, *kinds: Kind) -> list[Item]:
+        """Return the items of the given kinds, sorted by ID."""
         return sorted((item for item in self.items.values() if item.kind in kinds), key=lambda item: item.id)

@@ -27,6 +27,17 @@ app = make_app("speck-inbox", __doc__)
 
 @app.default
 def inbox_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> int:
+    """Print what waits on the user, one line per entry.
+
+    Args:
+        root: Repository root.
+        json_output: Print JSON Lines.
+
+    Returns:
+        The process exit code, always success.
+
+    implements: REQ-LOOP-003@1
+    """
     output = Output("speck-inbox", json_output)
     workspace = load_workspace(root)
     found = inbox(workspace.repo, workspace.read_text)
@@ -45,4 +56,8 @@ def inbox_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> i
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-LOOP-003@1
+    """
     main_for(app)

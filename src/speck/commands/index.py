@@ -54,6 +54,21 @@ def index_command(
     dry_run: DryRunFlag = False,
     json_output: JsonFlag = False,
 ) -> int:
+    """Write the item and link index, or print it.
+
+    The index is a cache for agents, rebuilt on every run.
+
+    Args:
+        root: Repository root.
+        print_records: Print records to stdout instead of writing.
+        dry_run: Report counts, write nothing.
+        json_output: Print JSON Lines.
+
+    Returns:
+        The process exit code.
+
+    implements: REQ-PARSE-006@1
+    """
     output = Output("speck-index", json_output)
     workspace = load_workspace(root)
     records = list(index_records(workspace.repo))
@@ -88,4 +103,8 @@ def index_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-PARSE-006@1
+    """
     main_for(app)

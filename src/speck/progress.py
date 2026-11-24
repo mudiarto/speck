@@ -52,6 +52,12 @@ _FENCE = re.compile(r"^\s*(```|~~~)")
 def _owner_id(item_id: str) -> str:
     """The ID a block applies to: a scenario's block is its requirement's.
 
+    Args:
+        item_id: Any item ID.
+
+    Returns:
+        The parent ID for a scenario or test case, else the ID itself.
+
     >>> _owner_id("REQ-A-001.2"), _owner_id("ADR-0001")
     ('REQ-A-001', 'ADR-0001')
     """
@@ -65,7 +71,17 @@ def _owner_id(item_id: str) -> str:
 
 @dataclass(frozen=True)
 class InboxItem:
-    """Something waiting on the user: a decision, an answer or an acceptance (REQ-LOOP-003)."""
+    """Something waiting on the user: a decision, an answer or an acceptance (REQ-LOOP-003).
+
+    Attributes:
+        kind: draft, decision, clarification, stuck or spec-gap.
+        text: What the user is asked.
+        source: Where it is written.
+        item_id: The item it concerns, if any.
+        blocks: IDs that this question holds up.
+
+    implements: REQ-LOOP-003@1
+    """
 
     kind: str  # "draft", "decision", "clarification" or "spec-gap"
     text: str
@@ -75,27 +91,44 @@ class InboxItem:
 
 
 def _open_decisions(repo: Repo) -> list[Item]:
+    """Return decisions that are still open or only proposed."""
     return [item for item in repo.items_of(Kind.DECISION) if item.status in _OPEN_DECISION_STATUSES]
 
 
 def _affected_ids(repo: Repo, decision: Item) -> tuple[str, ...]:
+    """Return the sorted requirement IDs a decision says it affects."""
     return tuple(
         sorted({_owner_id(link.target_id) for link in repo.links_from(decision.id) if link.relation == "affects"})
     )
 
 
 def draft_ids(repo: Repo) -> set[str]:
-    """Items written by an agent or the user that the user has not accepted yet."""
+    """Items written by an agent or the user that the user has not accepted yet.
+
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        The IDs whose status is ``draft``.
+
+    implements: REQ-LOOP-002@1
+    """
     return {item.id for item in repo.items_of(*_DRAFTABLE_KINDS) if item.status == "draft"}
 
 
 def blocked_ids(repo: Repo) -> set[str]:
     """IDs that an open question holds up.
 
-    implements: REQ-LOOP-002@1
-
     WHY per item and not global: the user wants the loop to keep building
     everything a question does not touch (ADR-0007).
+
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        IDs affected by an open decision or holding a clarification marker.
+
+    implements: REQ-LOOP-002@1
     """
     blocked: set[str] = set()
     for decision in _open_decisions(repo):
@@ -108,6 +141,13 @@ def blocked_ids(repo: Repo) -> set[str]:
 
 def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
     """The user's inbox: drafts, open decisions, markers, stuck tasks and spec gaps.
+
+    Args:
+        repo: The parsed repository.
+        read_text: Reads a repo-relative file, for stuck tasks.
+
+    Returns:
+        The entries, sorted by where they are written.
 
     implements: REQ-LOOP-003@1, REQ-DERIVED-010@1
     """
@@ -147,11 +187,17 @@ def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
 def requirement_states(repo: Repo) -> dict[str, str]:
     """The state of each active requirement (REQ-LOOP-001).
 
-    implements: REQ-LOOP-001@1
-
     WHY built from ``speck check`` findings: "stale", "not designed" and "not
     verified" then mean exactly what the checker reports, so the loop and the
     gate can never disagree.
+
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        Requirement ID to one of the STATES values.
+
+    implements: REQ-LOOP-001@1
     """
     findings_by_rule: dict[str, set[str]] = {}
     for finding in check(repo):
@@ -186,7 +232,17 @@ def requirement_states(repo: Repo) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class Task:
-    """One checklist line of a change's tasks.md."""
+    """One checklist line of a change's tasks.md.
+
+    Attributes:
+        change_id: The change that owns the file.
+        source: Where the line is.
+        text: The task text.
+        done: True when the box is ticked.
+        item_ids: IDs named in the text.
+
+    implements: REQ-LOOP-005@1
+    """
 
     change_id: str
     source: Source
@@ -196,16 +252,32 @@ class Task:
 
     @property
     def has_marker(self) -> bool:
+        """True when the task text holds an open clarification marker."""
         return _MARKER_TEXT in self.text
 
 
 def tasks_path(change: Item) -> str:
-    """tasks.md sits next to the change's proposal.md."""
+    """Return the path of tasks.md, which sits next to the change's proposal.md.
+
+    Args:
+        change: A change item.
+
+    Returns:
+        The repo-relative path of its tasks file.
+    """
     return posixpath.join(posixpath.dirname(change.source.path), "tasks.md")
 
 
 def read_tasks(change_id: str, path: str, text: str) -> list[Task]:
     """Checklist lines outside code fences, in file order.
+
+    Args:
+        change_id: The change that owns the file.
+        path: Repo-relative path of the tasks file.
+        text: The file contents.
+
+    Returns:
+        One Task per checklist line.
 
     >>> [t.item_ids for t in read_tasks("CHG-x", "t.md", "- [ ] build REQ-A-001.2\\n```\\n- [ ] no\\n```\\n- [x] d")]
     [('REQ-A-001.2',), ()]
@@ -232,12 +304,26 @@ def read_tasks(change_id: str, path: str, text: str) -> list[Task]:
 
 
 def open_changes(repo: Repo) -> list[Item]:
-    """Changes not yet done or dropped, oldest first (their IDs start with the date)."""
+    """Changes not yet done or dropped, oldest first (their IDs start with the date).
+
+    Args:
+        repo: The parsed repository.
+
+    Returns:
+        The open change items.
+    """
     return [change for change in repo.items_of(Kind.CHANGE) if change.status not in _CLOSED_CHANGE_STATUSES]
 
 
 def stuck_tasks(change: Item, read_text: ReadText) -> list[str]:
     """Task texts the build loop gave up on, from the change's ``stuck:`` front matter.
+
+    Args:
+        change: A change item.
+        read_text: Reads a repo-relative file.
+
+    Returns:
+        The stuck task texts; empty when the file cannot be read.
 
     implements: REQ-LOOP-010@1
     """
@@ -251,6 +337,7 @@ def stuck_tasks(change: Item, read_text: ReadText) -> list[str]:
 
 
 def _change_tasks(change: Item, read_text: ReadText) -> list[Task]:
+    """Return the tasks of a change, or none when it has no tasks.md."""
     path = tasks_path(change)
     try:
         text = read_text(path)
@@ -261,6 +348,14 @@ def _change_tasks(change: Item, read_text: ReadText) -> list[Task]:
 
 def task_is_blocked(task: Task, held_ids: set[str], stuck: list[str]) -> bool:
     """A task waits when it is stuck, holds a marker, or names an item held by a question.
+
+    Args:
+        task: The task to judge.
+        held_ids: IDs held by questions or drafts.
+        stuck: Task texts the loop gave up on.
+
+    Returns:
+        True when the task must not be started.
 
     implements: REQ-LOOP-005@1
     """
@@ -278,7 +373,17 @@ def task_is_blocked(task: Task, held_ids: set[str], stuck: list[str]) -> bool:
 
 @dataclass(frozen=True)
 class WorkItem:
-    """What the loop should do next (REQ-LOOP-005)."""
+    """What the loop should do next (REQ-LOOP-005).
+
+    Attributes:
+        kind: task, close-change, start-change, blocked or done.
+        change_id: The change involved, if any.
+        task: The task to do, for the task kind.
+        item_ids: IDs the work concerns.
+        question_count: How many questions wait, for the blocked kind.
+
+    implements: REQ-LOOP-005@1
+    """
 
     kind: str
     change_id: str | None = None
@@ -307,6 +412,13 @@ class WorkItem:
 
 def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
     """The single next thing to do, in the order REQ-LOOP-005 gives.
+
+    Args:
+        repo: The parsed repository.
+        read_text: Reads a repo-relative file.
+
+    Returns:
+        The next WorkItem; kind ``done`` when nothing is left.
 
     implements: REQ-LOOP-005@1
     """
@@ -352,7 +464,15 @@ def next_work(repo: Repo, read_text: ReadText) -> WorkItem:
 
 @dataclass(frozen=True)
 class Summary:
-    """How far along the spec is (REQ-LOOP-006)."""
+    """How far along the spec is (REQ-LOOP-006).
+
+    Attributes:
+        states: Requirement state to count.
+        question_count: Entries in the inbox.
+        open_change_count: Changes not yet done or dropped.
+
+    implements: REQ-LOOP-006@1
+    """
 
     states: dict[str, int] = field(default_factory=dict)
     question_count: int = 0
@@ -360,12 +480,23 @@ class Summary:
 
     @property
     def complete(self) -> bool:
+        """True when everything is verified and no question or change is open."""
         built = all(count == 0 for state, count in self.states.items() if state != VERIFIED)
         return built and self.question_count == 0 and self.open_change_count == 0
 
 
 def summary(repo: Repo, read_text: ReadText) -> Summary:
-    """implements: REQ-LOOP-006@1"""
+    """Count requirements by state and add the open questions and changes.
+
+    Args:
+        repo: The parsed repository.
+        read_text: Reads a repo-relative file.
+
+    Returns:
+        The Summary.
+
+    implements: REQ-LOOP-006@1
+    """
     counts = Counter(requirement_states(repo).values())
     return Summary(
         {state: counts.get(state, 0) for state in STATES}, len(inbox(repo, read_text)), len(open_changes(repo))

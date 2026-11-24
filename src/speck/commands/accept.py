@@ -40,11 +40,14 @@ app = make_app("speck-accept", __doc__)
 def accept_command(
     *item_ids: str, dry_run: DryRunFlag = False, root: RootOption = ".", json_output: JsonFlag = False
 ) -> int:
-    """
+    """Turn named drafts into active items by rewriting one status line each.
+
     Parameters
     ----------
     item_ids
         The draft IDs to accept.
+
+    implements: REQ-LOOP-004@1
     """
     output = Output("speck-accept", json_output)
     workspace = load_workspace(root)
@@ -70,4 +73,8 @@ def accept_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-LOOP-004@1
+    """
     main_for(app)

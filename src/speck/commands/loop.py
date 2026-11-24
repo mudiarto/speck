@@ -59,15 +59,31 @@ STDERR_FD = 2
 
 
 def _ports(workspace: Workspace, output: Output) -> LoopPorts:
+    """Wire the loop's effects to real processes, files and the repo on disk.
+
+    The effects live here, in the interface layer, so the loop logic stays pure
+    (CONV-CODE-004).
+
+    Args:
+        workspace: The repository parsed at the start of the run.
+        output: Where progress and errors are printed.
+
+    Returns:
+        The LoopPorts that ``run_loop`` calls.
+
+    implements: DES-loop
+    """
     root = workspace.root
     settings = workspace.config.loop
 
     def fresh_next_work() -> WorkItem:
+        """Re-parse the repo and return the next work item."""
         # WHY reload: the agent has changed the spec and the code since the last pass.
         current = load_workspace(str(root))
         return next_work(current.repo, current.read_text)
 
     def run_agent(prompt: str) -> int:
+        """Run the agent command with the prompt; return its exit code."""
         try:
             # WHY the agent's stdout goes to file descriptor 2 (stderr): speck's
             # stdout carries only its own results (CONV-CODE-003).
@@ -77,6 +93,7 @@ def _ports(workspace: Workspace, output: Output) -> LoopPorts:
             return EXIT_COMMAND_NOT_FOUND
 
     def run_verify() -> VerifyFailure | None:
+        """Run each verify command; return the first failure, or None when all pass."""
         for command in settings.verify:
             completed = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
             if completed.returncode != 0:
@@ -84,11 +101,13 @@ def _ports(workspace: Workspace, output: Output) -> LoopPorts:
         return None
 
     def mark_stuck(task: Task) -> None:
+        """List the task under ``stuck:`` in its change's front matter."""
         change = load_workspace(str(root)).repo.item(task.change_id)
         if change is not None:
             apply_writes(root, plan_mark_stuck(workspace.read_text, change, task))
 
     def journal(record: dict[str, object]) -> None:
+        """Append one timestamped record to the loop journal."""
         journal_path = root / INDEX_DIR / JOURNAL_FILE
         journal_path.parent.mkdir(parents=True, exist_ok=True)
         stamped = {"time": datetime.now(UTC).isoformat(timespec="seconds"), **record}
@@ -106,6 +125,19 @@ def loop_command(
     root: RootOption = ".",
     json_output: JsonFlag = False,
 ) -> int:
+    """Run the build loop until the spec is done, blocked, stuck or at its limit.
+
+    Args:
+        max_iterations: Stop after this many agent runs.
+        dry_run: Show the next work item and the agent command, run nothing.
+        root: Repository root.
+        json_output: Print JSON Lines.
+
+    Returns:
+        0 when done, 1 when the loop stopped early.
+
+    implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1
+    """
     output = Output("speck-loop", json_output)
     workspace = load_workspace(root)
     settings = workspace.config.loop
@@ -142,4 +174,8 @@ def loop_command(
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-LOOP-008@1
+    """
     main_for(app)

@@ -28,11 +28,14 @@ app = make_app("speck-context", __doc__)
 
 @app.default
 def context_command(*item_ids: str, root: RootOption = ".", json_output: JsonFlag = False) -> int:
-    """
+    """Print the spec text an agent needs for the given IDs.
+
     Parameters
     ----------
     item_ids
         One or more IDs.
+
+    implements: REQ-TRACE-002@2
     """
     output = Output("speck-context", json_output)
     workspace = load_workspace(root)
@@ -48,4 +51,8 @@ def context_command(*item_ids: str, root: RootOption = ".", json_output: JsonFla
 
 
 def main() -> None:
+    """Console-script entry point.
+
+    implements: REQ-TRACE-002@2
+    """
     main_for(app)
