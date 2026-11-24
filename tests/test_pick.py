@@ -298,4 +298,4 @@ def test_enter_on_a_group_opens_it_and_on_a_node_edits(
     assert pick_command.step("edit", "1-GOAL") == 0
     assert "reload(" in capsys.readouterr().out
     assert pick_command.step("edit", "GOAL-006") == 0
-    assert "become(" in capsys.readouterr().out
+    assert "execute(" in capsys.readouterr().out  # verifies: DES-pick.R4@1

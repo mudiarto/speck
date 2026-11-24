@@ -37,8 +37,8 @@ the editor. The picker never reads spec files (REQ-PICK-008).
   same tuple (REQ-PICK-006).
 - `speck-pick`: runs `speck-graph --json` once, saves it with the `State` in a temp
   directory, then starts `fzf` whose bindings call back into `speck-pick` with hidden
-  options (`--emit VIEW`, `--preview ID`, `--open ID`). fzf `reload` and `become`
-  need fzf 0.38 or newer. The temp directory is removed on exit.
+  options (`step`, `emit`, `preview`, `edit`). It needs a recent fzf (`transform`,
+  `reload`, `execute`); tested with 0.74.5. The temp directory is removed on exit.
 
 ## Behaviour
 
@@ -46,7 +46,8 @@ the editor. The picker never reads spec files (REQ-PICK-008).
   neighbors and sets `came_from` to that node (REQ-PICK-002). A node with no neighbors keeps
   the list and shows a message (REQ-PICK-002.3).
 - Left pops the stack; at the bottom it does nothing (REQ-PICK-003.3). `ctrl-g` clears the stack.
-- Enter runs `editor_command` with `become`, replacing fzf with the editor.
+- Enter on a node runs `editor_command` with fzf's `execute`, so fzf waits and comes back
+  to the same list and cursor when the editor quits (DES-pick.R4). Enter on a group opens it.
 - Before starting, check `fzf` on the PATH and `$EDITOR` set; otherwise error, exit 1
   (REQ-PICK-007). No fallback editor: a wrong guess would open something the user did not choose.
 
@@ -70,6 +71,13 @@ A spec edited in the editor shows up the next time the picker starts, not during
 IDs and paths are passed to the editor as separate arguments, never through a
 shell string, and the search pattern escapes quotes and backslashes, so a hostile
 title or filename cannot run a command.
+
+### DES-pick.R4: Quitting the editor returns to the same list
+`status: active` | `rev: 1` | `from: REQ-PICK-005`
+
+The editor runs as a child of fzf and fzf stays alive, so after the editor quits
+the user is on the same list, at the same item, with the same query. A spec edited
+in the editor shows up the next time the picker starts (DES-pick.R2).
 
 ## Trade-offs and limits
 

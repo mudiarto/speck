@@ -16,7 +16,7 @@ Work top to bottom: data, then logic, then interface. Tag every module with
 
 ## Interface
 - [x] `commands/graph.py` and the `speck-graph` script in pyproject.toml (REQ-GRAPH-001@1, DES-cli "Viewer commands")
-- [x] `commands/pick.py` and the `speck-pick` script: tool checks, graph once, fzf bindings and header from `KEYS`, `become` the editor (REQ-PICK-006@1, REQ-PICK-007@1, REQ-PICK-008@1, DES-pick.R2)
+- [x] `commands/pick.py` and the `speck-pick` script: tool checks, graph once, fzf bindings and header from `KEYS`, `execute` the editor (REQ-PICK-006@1, REQ-PICK-007@1, REQ-PICK-008@1, DES-pick.R2)
 - [x] `graph` and `pick` recipes in `bin/speck`
 
 ## Tests

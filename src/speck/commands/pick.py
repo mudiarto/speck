@@ -16,7 +16,7 @@ EXIT CODES
     1  fzf or EDITOR missing, or the spec has no items
     2  usage error
 """
-# implements: REQ-PICK-006@1, REQ-PICK-007@1, REQ-PICK-008@1, DES-pick, DES-pick.R2@1
+# implements: REQ-PICK-006@1, REQ-PICK-007@1, REQ-PICK-008@1, DES-pick, DES-pick.R2@1, DES-pick.R4@1
 
 from __future__ import annotations
 
@@ -163,8 +163,9 @@ def step(action: str, line_id: str) -> int:
     """Move on in the saved state and print the fzf action that redraws the list."""
     doc, state = _load()
     if action == "edit" and any(node["id"] == line_id for node in doc["nodes"]):
-        # WHY a transform and not a plain become: enter on a group has no file, so it opens the group like right (REQ-PICK-005).
-        _OUTPUT.result(f"become({_callback()} edit {shlex.quote(line_id)})")
+        # WHY execute and not become: fzf stays alive, so quitting the editor returns to the same list
+        # and place (DES-pick.R4). Enter on a group has no file, so it opens the group like right.
+        _OUTPUT.result(f"execute({_callback()} edit {shlex.quote(line_id)})")
         return EXIT_OK
     if action in ("right", "edit"):
         state = go_right(doc, state, line_id)
@@ -202,7 +203,7 @@ def preview(line_id: str, columns: Annotated[int, Parameter(show=False)] = 0) ->
 
 @app.command(show=False)
 def edit(line_id: str) -> int:
-    """Replace this process with the editor, opened on one node (REQ-PICK-005)."""
+    """Replace this process (fzf's child) with the editor, opened on one node (REQ-PICK-005)."""
     doc, state = _load()
     node = next((n for n in doc["nodes"] if n["id"] == line_id), None)
     if node is None:

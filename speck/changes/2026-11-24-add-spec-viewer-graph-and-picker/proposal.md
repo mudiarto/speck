@@ -37,7 +37,7 @@ whole graph or lets you walk it.
 - ADR-0014 (fzf) and ADR-0015 (keys) are `proposed`: they block REQ-PICK-001,
   -003, -006 and -007 until accepted.
 - Left and right arrows no longer move the cursor in fzf's search box (ADR-0015).
-- `become(...)` in fzf needs fzf 0.38 or newer; fzf here is 0.74.5.
+- Needs a recent fzf (`transform`, `execute`); tested with 0.74.5.
 - Defaults chosen without asking, to review: `speck-graph` and `speck-pick` as command
   names; `$EDITOR` unset is an error, not a fallback (REQ-PICK-007); a node's "came from"
   is the node the user last opened neighbors of.
