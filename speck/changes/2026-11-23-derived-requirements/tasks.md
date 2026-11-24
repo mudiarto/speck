@@ -26,6 +26,7 @@ building.
 - [ ] Templates: design file with a "Derived requirements" section and one example in a comment; requirement, convention and design templates use ` | ` between pairs (ADR-0009)
 - [ ] `speck-accept` writes ` | ` when it adds a pair to a status line (ADR-0009)
 - [ ] Skills: `speck-design` writes derived requirements; `speck-architect`, `speck-loop`, `speck-explainer` mention them; `speck-loop` says the agent may write active derived requirements (ADR-0008); `speck-author` shows ` | `
+- [ ] Skills: `speck-design` and `speck-author` carry the "Where to stop" test from ADR-0008 (what and why, never how; two implementations; testable); `speck-architect` and `speck-design` state the flat-slug rule from ADR-0010
 
 ## Tests
 - [ ] One test per scenario of REQ-DERIVED-001 to REQ-DERIVED-012, and REQ-PARSE-002.5

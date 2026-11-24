@@ -53,6 +53,17 @@ Chosen: **I1, P1, S2**, agreed with the user on 2026-11-24. `DES-parser` is
 `parser/flow.svg`. The design's own file stays the one with the front matter,
 and `speck-new` appends new derived requirements to it.
 
+Slugs are flat, one level only (agreed 2026-11-24). A part of a component gets
+a hyphenated slug at the same level: `components/parser-cache.md`, its folder
+`components/parser-cache/`, and IDs like `DES-parser-cache.R1`. A design is
+never nested inside another design's folder, because:
+
+- IDs stay flat and easy to grep; nested slugs would need a path inside the ID
+  or a rule for joining the parts.
+- Needing sub-designs usually means the component is really two components, and
+  the split should be visible at the top level.
+- Nesting is easy to add later and painful to remove, so start flat.
+
 S2 is the only canonical form. S3 was rejected because two shapes for the same
 thing make tools and readers check both. A stray `<slug>/index.md` with its own
 front matter would define a second item, and `duplicate-id` would catch it.
@@ -70,5 +81,5 @@ file or the folder.
 
 ## Confirmation
 
-Tests for REQ-DERIVED-011 and REQ-DERIVED-012; `speck-new design` creates only
+The `speck-architect` and `speck-design` skills state the flat-slug rule. Tests for REQ-DERIVED-011 and REQ-DERIVED-012; `speck-new design` creates only
 `<slug>.md`.

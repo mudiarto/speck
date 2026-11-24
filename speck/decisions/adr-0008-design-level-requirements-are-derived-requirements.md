@@ -51,6 +51,29 @@ aim is that almost every decision in the code traces back to an item that can be
 found, reviewed and changed later. The agent writes a draft only when it is
 unsure, and promoting one to a top-level `REQ-*` stays the user's call.
 
+## Where to stop
+
+Agreed with the user on 2026-11-24, so that derived requirements do not turn
+into pseudo code. A derived requirement states **what must stay true, and why**,
+never **how**.
+
+The test: could two different correct implementations both satisfy it? If yes,
+it is a requirement. If only one implementation fits, it is pseudo code, and it
+belongs in the code as a `# WHY:` comment (CONV-CODE-002).
+
+Write one when the choice:
+
+- shows at a boundary: formats, limits, timeouts, error behaviour, ordering,
+  invariants;
+- was a real trade-off with a plausible alternative someone may want later;
+- is something other parts depend on, or a test should lock in.
+
+Skip it for algorithm steps, internal structure, naming, and library choices
+with no visible effect. A library choice that matters is an ADR instead.
+
+Every derived requirement must be testable: if no test can check it, it is not
+one.
+
 ## Consequences
 
 - Good: design rules are tested by name and go stale like requirements do.

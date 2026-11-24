@@ -11,12 +11,17 @@ Track the rules a design adds on top of the user's requirements (ADR-0008), so
 that each one is built, tested by name, and goes stale in code and tests when it
 changes, without growing the main spec.
 
-A derived requirement lives in its design's folder, has an ID that starts with
+A derived requirement lives in its design's file or folder, has an ID that starts with
 its design's ID (`DES-store.R1`), keeps its number for life, and links up to the
 requirement, quality or decision it comes from. In the examples below the design
 `DES-store` is the file `speck/architecture/components/store.md`; when it
 grows, the folder `speck/architecture/components/store/` beside it holds more
 files such as `models.md`, diagrams and images (ADR-0010).
+
+A derived requirement says what must stay true and why, never how: two different
+correct implementations must both be able to satisfy it, and a test must be able
+to check it. Algorithm steps and internal structure stay in the code as
+`# WHY:` comments (ADR-0008, "Where to stop").
 
 ## Requirements
 
