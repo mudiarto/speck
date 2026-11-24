@@ -14,6 +14,9 @@ outgrows the current shape. The frequent per-change design work belongs to
 
 ## Before you start
 
+Get the latest copy before you write anything: follow "Before you write anything" in
+the repo's `AGENTS.md` (`git fetch origin`, rebase if behind).
+
 Run `speck check --quiet` and `speck matrix --gaps` to see which requirements
 have no design yet. Read `speck/product/principles.md` and `speck/conventions/`.
 

@@ -11,6 +11,9 @@ data and contracts, not function bodies. Your output is read by the coding agent
 
 ## Before you start
 
+Get the latest copy before you write anything: follow "Before you write anything" in
+the repo's `AGENTS.md` (`git fetch origin`, rebase if behind).
+
 1. Find the change: `speck/changes/<date>-<slug>/proposal.md`. If there is none,
    ask whether to create one (`speck new change "<Title>"`).
 2. Read the context for every ID it adds or modifies:

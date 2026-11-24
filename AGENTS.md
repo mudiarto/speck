@@ -3,6 +3,19 @@
 speck is specified with speck. The spec in `speck/` is the source of truth; code
 follows it.
 
+## Before you write anything
+
+Get the latest copy before any write to the repo: code, tests, spec, ADRs, changes
+or docs, including commands that write (`speck-new`, `speck-accept`, `speck-init`,
+`just install`). `speck-new` picks the next free ID from your local copy, so a stale
+copy hands out an ID someone else already took.
+
+- Run `git fetch origin`. On `main`, `git pull --ff-only`.
+- Start new work from the fresh `origin/main`. If your branch is behind it, rebase
+  before you edit.
+- Fetch again before you push or open a PR.
+- If you have uncommitted work, stash or commit it first; never discard it.
+
 ## Before you write code
 
 1. Read `speck/README.md`, `speck/product/principles.md` and `speck/conventions/coding.md`.
