@@ -45,6 +45,12 @@ errors. The ID names its design, so `rg 'DES-store\.R'` finds every one of them
 in any file. Where exactly the metadata is written and where design folders live
 are separate questions (ADR-0009, ADR-0010).
 
+Who writes them (agreed 2026-11-24): the build agent may add and revise active
+derived requirements without asking, like the rest of a design (ADR-0007). The
+aim is that almost every decision in the code traces back to an item that can be
+found, reviewed and changed later. The agent writes a draft only when it is
+unsure, and promoting one to a top-level `REQ-*` stays the user's call.
+
 ## Consequences
 
 - Good: design rules are tested by name and go stale like requirements do.

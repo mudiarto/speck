@@ -2,7 +2,7 @@
 id: CHG-2026-11-23-derived-requirements
 status: draft
 adds: [REQ-DERIVED-001, REQ-DERIVED-002, REQ-DERIVED-003, REQ-DERIVED-004, REQ-DERIVED-005, REQ-DERIVED-006, REQ-DERIVED-007, REQ-DERIVED-008, REQ-DERIVED-009, REQ-DERIVED-010, REQ-DERIVED-011, REQ-DERIVED-012]
-modifies: []
+modifies: [REQ-PARSE-002]
 removes: []
 decisions: [ADR-0008, ADR-0009, ADR-0010]
 ---
@@ -32,7 +32,12 @@ keep agreeing with the code (GOAL-002), without crowding the main spec
   another design relies on (`promote-candidate`).
 - Replacement keeps the old number: `status: superseded` with `superseded-by`.
 - `speck-trace`, `speck-context`, `speck-inbox`, `speck-accept` and `speck-new`
-  know the new kind; `speck-new design` creates a folder with `index.md`.
+  know the new kind. A design stays one file, `<slug>.md`; a folder `<slug>/`
+  beside it holds extra files and assets when it grows (ADR-0010).
+- Status lines may separate pairs with ` | ` (easy to type); `·` and a plain
+  space keep working (ADR-0009, draft scenario REQ-PARSE-002.5).
+- The build agent may write active derived requirements without asking, so
+  almost every decision in the code traces to an item (ADR-0008).
 - Skills: `speck-design` writes derived requirements while designing;
   `speck-architect`, `speck-loop` and `speck-explainer` mention them.
 
@@ -49,11 +54,6 @@ keep agreeing with the code (GOAL-002), without crowding the main spec
 
 ## Risks and open questions
 
-- ADR-0009 (open): status line versus attributes at the end of the heading, and
-  `superseded-by` versus `supersedes`. The scenarios use the recommended status
-  line and `superseded-by`.
-- ADR-0010 (open): design ID form and folder location. The scenarios use the
-  recommended `DES-<slug>` in `speck/architecture/components/<slug>/index.md`.
-- REQ-DERIVED-010 asks whether the build agent may write active derived
-  requirements without approval.
-- Moving speck's own designs into folders touches every design file once.
+- ADR-0009 and ADR-0010 were decided with the user on 2026-11-24; ADR-0008
+  records the agent's freedom to write derived requirements.
+- The requirements are drafts until the user runs `speck-accept`.

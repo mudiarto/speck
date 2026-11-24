@@ -1,9 +1,9 @@
 ---
 id: ADR-0009
-status: open
+status: accepted
 date: 2026-11-23
 area: tech
-affects: [REQ-DERIVED-002, REQ-DERIVED-007]
+affects: [REQ-DERIVED-002, REQ-DERIVED-007, REQ-PARSE-002]
 ---
 # How a derived requirement records its revision, origin and replacement
 
@@ -71,20 +71,49 @@ requirements cost almost no new parser or check code, and a reader who knows how
 a requirement looks already knows how a derived requirement looks. The anchor
 problem in B and C would break links into designs every time a rule changes.
 
+## Separator between pairs
+
+The user asked (2026-11-24) for something easier to type than `·`. There is no
+shared standard for "several key-value pairs on one line of Markdown". The
+nearest conventions separate pairs with a space: Go struct tags
+(`json:"id" db:"task_id"`) and Pandoc attributes (`{#id .class key=value}`).
+YAML flow mappings use commas inside braces. speck already reads only the
+backticked pairs and ignores whatever lies between them, so any separator
+works today. `:` is not a good separator because it already splits each key
+from its value.
+
 ## Decision
 
-<Open: waiting for the user.>
+Chosen: **A with R1**, agreed with the user on 2026-11-24. A derived requirement
+uses the same status line as a requirement, and a replaced one gets
+`status: superseded` with `superseded-by`.
+
+Separator: write ` | ` between pairs, because it is on every keyboard. A plain
+space and the older `·` keep working and existing files are not rewritten, so
+no file has to change. Templates, skills and the line `speck-accept` writes use
+` | ` from now on.
+
+```markdown
+### DES-store.R1: Cache expires after 5 minutes
+`status: active` | `rev: 2` | `from: REQ-TASK-007`
+```
 
 ## Consequences
 
-<Filled in when decided.>
+- Good: no new parser syntax; one metadata style for every heading-defined item.
+- Good: heading anchors never change when `rev` goes up.
+- Bad: speck's own files mix `·` and ` | ` until someone tidies them, which is
+  harmless because both parse the same way.
 
 ## Confirmation
 
-<Filled in when decided.>
+Tests for REQ-PARSE-002.5, REQ-DERIVED-002 and REQ-DERIVED-007; the requirement,
+convention and design templates use ` | `.
 
 ## Sources
 
 - Pandoc manual, extension `header_attributes`: https://pandoc.org/MANUAL.html#extension-header_attributes
 - mdit-py-plugins, attributes plugin: https://mdit-py-plugins.readthedocs.io/en/latest/#attributes
 - Go language specification, struct tags: https://go.dev/ref/spec#Struct_types
+- Go `reflect.StructTag` (the space-separated `key:"value"` convention): https://pkg.go.dev/reflect#StructTag
+- YAML 1.2, flow mappings: https://yaml.org/spec/1.2.2/#742-flow-mappings

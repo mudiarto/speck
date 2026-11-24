@@ -1,7 +1,7 @@
 ---
 id: ADR-0010
-status: open
-date: 2026-11-23
+status: accepted
+date: 2026-11-24
 area: tech
 affects: [REQ-DERIVED-011, REQ-DERIVED-012]
 ---
@@ -9,19 +9,19 @@ affects: [REQ-DERIVED-011, REQ-DERIVED-012]
 
 ## Context and problem
 
-The user agreed that every design is a folder with an `index.md`, so a design
-can grow extra files (`models.md`, diagrams, images) without a rename. Today
-speck's designs are flat files, `speck/architecture/components/<slug>.md`, with
-IDs `DES-<slug>` (for example `DES-parser`). The chat that agreed on folders used
-the example `DES-001/index.md`, which suggests a numbered ID and a new top-level
-folder. Three things to settle: the ID form, the parent folder, and the folder name.
+A design must be able to grow extra files (`models.md`, diagrams, images)
+without a rename. Today speck's designs are flat files,
+`speck/architecture/components/<slug>.md`, with IDs `DES-<slug>` (for example
+`DES-parser`). An earlier chat used the example `DES-001/index.md`, which suggests
+a numbered ID and a folder for every design. Three things to settle: the ID
+form, the parent folder, and the shape of a design on disk.
 
 ## Decision drivers
 
 - A derived requirement's ID starts with its design's ID, so the design ID shows
   up in every code and test pin (`implements: DES-parser.R2@1`).
 - Kebab-case file and folder names (the user's convention).
-- Few moves of existing files; `speck/README.md` maps folders to item kinds.
+- Small designs stay one file; few moves of existing files.
 - Finding things with `rg` stays easy.
 
 ## Options
@@ -33,36 +33,42 @@ ID form:
 - I2. Numbered `DES-<NNN>` (`DES-001.R2`). Good: never needs renaming, like
   `REQ-*`. Bad: a pin tells you nothing without a lookup.
 
-Both forms already match speck's ID pattern, so this is a convention, not a
-parser change.
-
 Parent folder:
 
-- P1. `speck/architecture/components/<name>/index.md`: same tree as today, each
-  flat file becomes a folder.
-- P2. `speck/designs/<name>/index.md`: a new top-level folder; `architecture/`
-  keeps the overview and the domain model.
+- P1. `speck/architecture/components/`: same tree as today.
+- P2. `speck/designs/`: a new top-level folder.
 
-Folder name:
+Shape on disk:
 
-- N1. The slug (`parser/`): kebab-case, like every other speck path.
-- N2. The ID (`DES-parser/`): the path itself is greppable by ID.
-
-Recommended: **I1, P1, N1**, so `DES-parser` lives in
-`speck/architecture/components/parser/index.md`. It keeps every existing ID and
-pin, moves each design file one level down instead of across the tree, and keeps
-the README's map. Finding a design by ID does not need the ID in the path:
-`rg -l '^id: DES-parser$' speck` finds its index, and `rg 'DES-parser\.R'`
-finds its derived requirements in any file.
+- S1. Always a folder: `<slug>/index.md`. Every existing design moves.
+- S2. A file `<slug>.md`, plus an optional folder `<slug>/` beside it for extra
+  Markdown files and assets.
+- S3. Either S1 or S2, the author's choice.
 
 ## Decision
 
-<Open: waiting for the user.>
+Chosen: **I1, P1, S2**, agreed with the user on 2026-11-24. `DES-parser` is
+`speck/architecture/components/parser.md`. When it grows, extra files go in
+`speck/architecture/components/parser/`, for example `parser/models.md` or
+`parser/flow.svg`. The design's own file stays the one with the front matter,
+and `speck-new` appends new derived requirements to it.
+
+S2 is the only canonical form. S3 was rejected because two shapes for the same
+thing make tools and readers check both. A stray `<slug>/index.md` with its own
+front matter would define a second item, and `duplicate-id` would catch it.
+
+Finding by ID does not need the ID in the path: `rg -l '^id: DES-parser$' speck`
+finds the file, and `rg 'DES-parser\.R'` finds every derived requirement in the
+file or the folder.
 
 ## Consequences
 
-<Filled in when decided.>
+- Good: no existing design moves; small designs stay one file.
+- Good: the folder sits next to its file, so related files are listed together.
+- Bad: a design's content can be in two places (the file and the folder).
+  `speck-trace` shows where each derived requirement lives.
 
 ## Confirmation
 
-<Filled in when decided.>
+Tests for REQ-DERIVED-011 and REQ-DERIVED-012; `speck-new design` creates only
+`<slug>.md`.
