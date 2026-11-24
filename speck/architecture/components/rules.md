@@ -1,8 +1,8 @@
 ---
 id: DES-rules
 status: active
-satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1]
-decisions: [ADR-0003]
+satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
+decisions: [ADR-0003, ADR-0008]
 code: [src/speck/rules.py]
 ---
 # Integrity rules
@@ -30,9 +30,29 @@ so a new rule is one function plus one line.
 | `stale-pin` | error | REQ-CHECK-008 |
 | `needs-clarification`, `open-decision`, `spec-gap` | info | REQ-CHECK-009 |
 | `untraced-code` | warning | REQ-CHECK-010 |
+| `untraced-derived` | error | REQ-DERIVED-003 |
+| `orphan-derived` | error | REQ-DERIVED-004 |
+| `not-built` | warning | REQ-DERIVED-005 |
+| `not-verified` (derived) | warning | REQ-DERIVED-006 |
+| `incomplete-supersede` | error | REQ-DERIVED-007 |
+| `promote-candidate` | info | REQ-DERIVED-008 |
+
+Derived requirements are judged by their own status and revision, never their
+design's (`owner_id_of`). A `retired-link` to a superseded item names its
+`superseded-by` replacement (REQ-DERIVED-007).
 
 Links from retired items are ignored by `retired-link` and `stale-pin`: history may
 point at history.
+
+## Derived requirements
+
+### DES-rules.R1: Only spec promises count as sharing
+`status: active` | `rev: 1` | `from: REQ-DERIVED-008`
+
+`promote-candidate` counts links from requirements, scenarios, designs and
+derived requirements of another design. Links from decisions, changes, test
+plans and code do not count: a decision may discuss a rule and a change lists
+what it touches without anyone relying on the rule.
 
 ## Trade-offs and limits
 

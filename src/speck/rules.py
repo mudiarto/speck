@@ -3,14 +3,14 @@
 Logic layer. One function per rule, registered in RULES, so adding a rule is one
 function plus one line (DES-rules).
 
-implements: DES-rules, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1
+implements: DES-rules, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-rules.R1@1
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 
-from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Finding, Item, Kind, Level, Link, Repo, Source
+from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Finding, Item, Kind, Level, Link, Repo, Source, owner_id_of
 
 Rule = Callable[[Repo], Iterator[Finding]]
 
@@ -19,6 +19,11 @@ Rule = Callable[[Repo], Iterator[Finding]]
 # prose may talk about history (REQ-CHECK-003).
 _HISTORY_RELATIONS = frozenset({"removes", "superseded-by", MENTIONS})
 _DONE_CHANGE_STATUSES = frozenset({"done", "dropped"})
+# WHY: a derived requirement must serve a promise or a decision, not a goal or a
+# design, so every design rule can be traced to something the user agreed to (REQ-DERIVED-003).
+_DERIVED_ORIGIN_KINDS = frozenset({Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.DECISION})
+# WHY: only promises rely on a rule; decisions, changes and code may discuss it (DES-rules.R1).
+_SHARING_KINDS = frozenset({Kind.REQUIREMENT, Kind.SCENARIO, Kind.DESIGN, Kind.DERIVED})
 
 
 def _source_item(repo: Repo, link: Link) -> Item | None:
@@ -73,12 +78,15 @@ def retired_links(repo: Repo) -> Iterator[Finding]:
         if target is None or link.relation in _HISTORY_RELATIONS or _link_is_historical(repo, link):
             continue
         # WHY: a scenario has no status of its own; it retires with its requirement.
-        owner = repo.item(target.parent_id) if target.parent_id else target
+        owner = repo.item(owner_id_of(target.id))
         if owner is not None and owner.is_retired:
+            replacements = [found.target_id for found in repo.links_from(owner.id) if found.relation == "superseded-by"]
+            # WHY name the replacement: whoever fixes the link needs to know what to point at (REQ-DERIVED-007).
+            replaced_by = f" (replaced by {', '.join(replacements)})" if replacements else ""
             yield Finding(
                 "retired-link",
                 Level.ERROR,
-                f"{link.relation} {link.target_id}, which is {owner.status}",
+                f"{link.relation} {link.target_id}, which is {owner.status}{replaced_by}",
                 link.source,
                 link.target_id,
             )
@@ -111,14 +119,8 @@ def undesigned_requirements(repo: Repo) -> Iterator[Finding]:
 
 def unverified_scenarios(repo: Repo) -> Iterator[Finding]:
     """implements: REQ-CHECK-006@2"""
-    test_files = set(repo.test_files)
-    verified_ids = {
-        link.target_id for link in repo.links if link.relation == VERIFIES and link.source.path in test_files
-    }
     # WHY: a test case that covers a scenario counts once the test case itself is verified.
-    for link in repo.links:
-        if link.relation == "covers" and link.source_id in verified_ids:
-            verified_ids.add(link.target_id)
+    verified_ids = _verified_ids(repo)
     for scenario in repo.items_of(Kind.SCENARIO):
         # WHY skip drafts: a draft scenario is a proposal the user has not
         # accepted yet, so nothing is owed for it (REQ-CHECK-006).
@@ -132,6 +134,121 @@ def unverified_scenarios(repo: Repo) -> Iterator[Finding]:
                 scenario.source,
                 scenario.id,
             )
+
+
+def _verified_ids(repo: Repo) -> set[str]:
+    """IDs named by a ``verifies`` tag in a test file, plus what verified test cases cover."""
+    test_files = set(repo.test_files)
+    verified_ids = {
+        link.target_id for link in repo.links if link.relation == VERIFIES and link.source.path in test_files
+    }
+    for link in repo.links:
+        if link.relation == "covers" and link.source_id in verified_ids:
+            verified_ids.add(link.target_id)
+    return verified_ids
+
+
+def unverified_derived(repo: Repo) -> Iterator[Finding]:
+    """implements: REQ-DERIVED-006@1"""
+    verified_ids = _verified_ids(repo)
+    for derived in repo.items_of(Kind.DERIVED):
+        if _is_active(derived) and derived.id not in verified_ids:
+            yield Finding(
+                "not-verified", Level.WARNING, f"{derived.id} is not verified by any test", derived.source, derived.id
+            )
+
+
+def unbuilt_derived(repo: Repo) -> Iterator[Finding]:
+    """implements: REQ-DERIVED-005@1"""
+    code_files = set(repo.code_files)
+    built_ids = {
+        link.target_id for link in repo.links if link.relation == IMPLEMENTS and link.source.path in code_files
+    }
+    for derived in repo.items_of(Kind.DERIVED):
+        if _is_active(derived) and derived.id not in built_ids:
+            yield Finding(
+                "not-built", Level.WARNING, f"{derived.id} is not implemented by any code", derived.source, derived.id
+            )
+
+
+def untraced_derived(repo: Repo) -> Iterator[Finding]:
+    """implements: REQ-DERIVED-003@1"""
+    for derived in repo.items_of(Kind.DERIVED):
+        if not _is_active(derived):
+            continue
+        origins = [
+            target
+            for link in repo.links_from(derived.id)
+            if link.relation == "from" and (target := repo.item(link.target_id)) is not None
+        ]
+        if not any(origin.kind in _DERIVED_ORIGIN_KINDS for origin in origins):
+            yield Finding(
+                "untraced-derived",
+                Level.ERROR,
+                f"{derived.id} names no requirement, scenario, quality or decision in `from`",
+                derived.source,
+                derived.id,
+            )
+
+
+def orphan_derived(repo: Repo) -> Iterator[Finding]:
+    """implements: REQ-DERIVED-004@1"""
+    for derived in repo.items_of(Kind.DERIVED):
+        design = repo.item(derived.parent_id or "")
+        if design is None or design.kind is not Kind.DESIGN:
+            yield Finding(
+                "orphan-derived",
+                Level.ERROR,
+                f"{derived.id} belongs to {derived.parent_id}, which is not a defined design",
+                derived.source,
+                derived.id,
+            )
+
+
+def incomplete_supersedes(repo: Repo) -> Iterator[Finding]:
+    """implements: REQ-DERIVED-007@1"""
+    for derived in repo.items_of(Kind.DERIVED):
+        if derived.status != "superseded":
+            continue
+        if not any(link.relation == "superseded-by" for link in repo.links_from(derived.id)):
+            yield Finding(
+                "incomplete-supersede",
+                Level.ERROR,
+                f"{derived.id} is superseded but names no superseded-by",
+                derived.source,
+                derived.id,
+            )
+
+
+def _design_of(item: Item) -> str | None:
+    """The design an item belongs to: itself for a design, its parent for a derived requirement."""
+    if item.kind is Kind.DESIGN:
+        return item.id
+    if item.kind is Kind.DERIVED:
+        return item.parent_id
+    return None
+
+
+def promotion_candidates(repo: Repo) -> Iterator[Finding]:
+    """implements: REQ-DERIVED-008@1, DES-rules.R1@1"""
+    reported: set[tuple[str, str]] = set()
+    for link in repo.links:
+        target = repo.item(link.target_id)
+        source_item = _source_item(repo, link)
+        if target is None or target.kind is not Kind.DERIVED or source_item is None:
+            continue
+        if source_item.kind not in _SHARING_KINDS or source_item.is_retired:
+            continue
+        if _design_of(source_item) == target.parent_id or (target.id, source_item.id) in reported:
+            continue
+        reported.add((target.id, source_item.id))
+        yield Finding(
+            "promote-candidate",
+            Level.INFO,
+            f"{target.id} is relied on by {source_item.id}, outside its design; consider promoting it to a requirement",
+            link.source,
+            target.id,
+        )
 
 
 def incomplete_decisions(repo: Repo) -> Iterator[Finding]:
@@ -218,6 +335,12 @@ RULES: tuple[Rule, ...] = (
     stale_pins,
     open_items,
     untraced_code,
+    untraced_derived,
+    orphan_derived,
+    unbuilt_derived,
+    unverified_derived,
+    incomplete_supersedes,
+    promotion_candidates,
 )
 
 

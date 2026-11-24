@@ -30,3 +30,15 @@ building.
 
 ## Tests
 - [ ] One test per scenario of REQ-DERIVED-001 to REQ-DERIVED-012, and REQ-PARSE-002.5
+
+## Impact (2026-11-24)
+
+Re-check each file, update it, then move its pin to the current revision.
+
+- [x] [data] `src/speck/parse.py:6` implements REQ-PARSE-002@2 -> @3 (stale-pin)
+- [x] [data] `src/speck/parse.py:252` implements REQ-PARSE-002@2 -> @3 (stale-pin)
+- [x] [data] `src/speck/parse.py:302` implements REQ-PARSE-002@2 -> @3 (stale-pin)
+- [x] [test] `tests/test_parse.py:47` verifies REQ-PARSE-002.1@2 -> @3 (stale-pin)
+- [x] [test] `tests/test_parse.py:53` verifies REQ-PARSE-002.2@2 -> @3 (stale-pin)
+- [x] [test] `tests/test_parse.py:59` verifies REQ-PARSE-002.4@2 -> @3 (stale-pin)
+- [x] [spec] `speck/tests/tp-0001-parser-edge-cases.md:24` covers REQ-PARSE-002.3@2 -> @3 (stale-pin)

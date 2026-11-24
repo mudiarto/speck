@@ -72,7 +72,8 @@ def trace_command(item_id: str, /, *, root: RootOption = ".", json_output: JsonF
     ]
     if result.children:
         lines.append("children:")
-        lines += [f"  {child.id}: {child.title}" for child in result.children]
+        # WHY the location: a design's derived requirements may live in several files (REQ-DERIVED-009).
+        lines += [f"  {child.id}: {child.title}  ({child.source})" for child in result.children]
     if result.outgoing:
         lines.append("links from it:")
         lines += [f"  {link.relation} {link.target_id}{_pin(link)}  ({link.source})" for link in result.outgoing]

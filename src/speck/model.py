@@ -3,7 +3,7 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1
+implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1, REQ-DERIVED-001@1, REQ-DERIVED-002@1, DES-model.R1@1
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ class Kind(str, Enum):
     TEST_PLAN = "test-plan"
     TEST_CASE = "test-case"
     GOAL = "goal"
+    DERIVED = "derived"
 
 
 # WHY one ordered table: the same patterns serve kind detection, ID search in
@@ -40,6 +41,9 @@ _KIND_PATTERNS: tuple[tuple[Kind, str], ...] = (
     (Kind.GOAL, r"GOAL-\d{3,}"),
     (Kind.CONVENTION, r"CONV-[A-Z][A-Z0-9]*-\d{3,}"),
     (Kind.DECISION, r"ADR-\d{4,}"),
+    # WHY before DESIGN: "DES-store.R1" must never be read as a mention of
+    # "DES-store" followed by text (DES-model.R1).
+    (Kind.DERIVED, r"DES-[a-z0-9]+(?:-[a-z0-9]+)*\.R\d+"),
     (Kind.DESIGN, r"DES-[a-z0-9]+(?:-[a-z0-9]+)*"),
     (Kind.CHANGE, r"CHG-\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*"),
     (Kind.TEST_CASE, r"TP-\d{4,}\.\d+"),
@@ -98,17 +102,41 @@ def kind_of(item_id: str) -> Kind | None:
     return None
 
 
+# Kinds whose items have no status or revision of their own: they share their parent's.
+INHERITING_KINDS = frozenset({Kind.SCENARIO, Kind.TEST_CASE})
+
+
 def parent_id_of(item_id: str) -> str | None:
-    """Return the parent of a scenario or test case, else None.
+    """Return the parent of a scenario, test case or derived requirement, else None.
+
+    implements: REQ-DERIVED-001@1
 
     >>> parent_id_of("REQ-TASK-007.2")
     'REQ-TASK-007'
+    >>> parent_id_of("DES-store.R1")
+    'DES-store'
     >>> parent_id_of("REQ-TASK-007") is None
     True
     """
-    if kind_of(item_id) in (Kind.SCENARIO, Kind.TEST_CASE):
+    if kind_of(item_id) in (Kind.SCENARIO, Kind.TEST_CASE, Kind.DERIVED):
         return item_id.rsplit(".", 1)[0]
     return None
+
+
+def owner_id_of(item_id: str) -> str:
+    """The ID whose status and revision count for ``item_id``.
+
+    implements: REQ-DERIVED-002@1
+
+    WHY not the parent for derived requirements: a derived requirement is a
+    promise of its own with its own ``rev``; its design only holds it.
+
+    >>> owner_id_of("REQ-A-001.2"), owner_id_of("DES-store.R1"), owner_id_of("ADR-0001")
+    ('REQ-A-001', 'DES-store.R1', 'ADR-0001')
+    """
+    if kind_of(item_id) in INHERITING_KINDS:
+        return item_id.rsplit(".", 1)[0]
+    return item_id
 
 
 def split_pin(reference: str) -> tuple[str, int | None]:
@@ -254,9 +282,8 @@ class Repo:
         item = self.items.get(item_id)
         if item is None:
             return None
-        if item.parent_id and item.parent_id in self.items:
-            return self.items[item.parent_id].rev
-        return item.rev
+        owner = self.items.get(owner_id_of(item_id), item)
+        return owner.rev
 
     def items_of(self, *kinds: Kind) -> list[Item]:
         return sorted((item for item in self.items.values() if item.kind in kinds), key=lambda item: item.id)

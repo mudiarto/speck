@@ -1,7 +1,7 @@
 ---
 id: DES-scaffold
 status: active
-satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@1, REQ-LOOP-010@1, QUAL-003@2]
+satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@1, REQ-LOOP-010@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1]
 code: [src/speck/scaffold.py, src/speck/templates/]
 ---
 # Scaffolding
@@ -17,9 +17,16 @@ records (path, action, content). Only `apply_writes` touches the disk, so
 - `next_requirement_id(repo, capability)`, `next_number(repo, kind)`.
 - `plan_new_requirement`, `plan_new_adr`, `plan_new_change`, `plan_new_test_plan`,
   `plan_init`, `plan_impact_tasks` -> `list[PlannedWrite]`.
+- `plan_new_design` writes one file `components/<slug>.md` and never a folder
+  (REQ-DERIVED-012, ADR-0010).
+- `plan_new_derived(repo, config, design_id, title) -> (list[PlannedWrite], str | None)`:
+  appends the next `DES-<slug>.R<n>` to the design's own file; the number counts
+  every definition, removed ones too (REQ-DERIVED-011). The second value is a
+  refusal message.
 - `plan_accept(repo, read_text, ids) -> (list[PlannedWrite], list[str])`: rewrites
   `status: draft` to `status: active` in each named heading item's status line;
-  returns the IDs it refused (unknown, not a draft, or file-level). Any refusal
+  returns the IDs it refused (unknown, not a draft, or file-level). Derived
+  requirements are accepted like requirements (REQ-DERIVED-010). Any refusal
   means no writes (REQ-LOOP-004).
 - `plan_mark_stuck(read_text, change, task) -> list[PlannedWrite]`: adds the task's
   text to the `stuck:` list in the change's front matter (REQ-LOOP-010).
@@ -34,3 +41,17 @@ Templates are Markdown files shipped in the package, filled with `string.Templat
 (REQ-CHANGE-006); a file there replaces the built-in template with the same
 relative path. The commands set it from the environment
 (`config.personal_template_dir`), so planning stays free of environment reads.
+
+## Derived requirements
+
+### DES-scaffold.R1: An unknown design gets no derived requirement
+`status: active` | `rev: 1` | `from: REQ-DERIVED-011`
+
+`speck-new derived` with an ID that is not a defined design writes nothing,
+says why on stderr and exits 1, so a typo never creates a heading no design owns.
+
+### DES-scaffold.R2: Added status pairs use the pipe separator
+`status: active` | `rev: 1` | `from: ADR-0009`
+
+When speck adds a pair to an existing status line (a raised `rev`), it joins it
+with ` | `, and templates write ` | ` between pairs.

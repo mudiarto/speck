@@ -1,7 +1,7 @@
 ---
 id: DES-progress
 status: active
-satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1]
+satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-DERIVED-010@1]
 decisions: [ADR-0004, ADR-0007]
 code: [src/speck/progress.py]
 ---
@@ -20,7 +20,8 @@ commands print the results and the loop acts on them.
   its requirement).
 - `requirement_states(repo) -> dict[str, str]`: state of each active requirement
   (REQ-LOOP-001).
-- `inbox(repo, read_text) -> list[InboxItem]`: what waits on the user (REQ-LOOP-003).
+- `inbox(repo, read_text) -> list[InboxItem]`: what waits on the user (REQ-LOOP-003);
+  draft derived requirements are drafts like any other (REQ-DERIVED-010).
 - `read_tasks(change, text) -> list[Task]`: `- [ ]` and `- [x]` lines outside code
   fences, with the IDs each names.
 - `next_work(repo, read_text) -> WorkItem` (REQ-LOOP-005).
