@@ -106,14 +106,11 @@ next *args:
 loop *args:
     speck-loop "$@"
 
-# Close a change: fail if anything it touched is still stale, then run the full check
+# Close a change: fail if anything it touched is still stale or the check fails, then set status: done
 [group("change")]
-[script]
-done change_id:
-    stale=$(speck-impact "{{ change_id }}")
-    if [[ -n $stale ]]; then echo "$stale"; echo "still stale: re-check these and move their pins" >&2; exit 1; fi
-    speck-check --strict --quiet
-    echo "{{ change_id }} is ready: set its status to done"
+[positional-arguments]
+done *args:
+    speck-done "$@"
 
 # Scaffold speck/, AGENTS.md and speck.toml in this repo (never overwrites)
 [group("setup")]

@@ -4,7 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@1, REQ-LOOP-010@1, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1, DES-scaffold.R1@1, DES-scaffold.R2@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@1, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1, DES-scaffold.R1@1, DES-scaffold.R2@1
 """
 
 from __future__ import annotations
@@ -48,6 +48,8 @@ _INIT_FILES: tuple[tuple[str, str], ...] = (
     ("{spec}/architecture/domain-model.md", "domain-model.md"),
     ("{spec}/conventions/coding.md", "coding.md"),
 )
+# Group 1: "status:" and its spacing; 2: the value; 3: any comment and the line end.
+_STATUS_VALUE = re.compile(r"^(status:[ \t]*)([^\s#]*)(.*)$", re.DOTALL)
 _INIT_DIRS = ("specs", "architecture/components", "decisions", "tests", "changes")
 
 
@@ -580,11 +582,41 @@ def plan_mark_stuck(read_text: ReadText, change: Item, task: Task) -> list[Plann
     return [PlannedWrite(change.source.path, UPDATE, "".join(lines), change.id)]
 
 
+def plan_close_change(read_text: ReadText, change: Item) -> tuple[list[PlannedWrite], str | None]:
+    """Set ``status: done`` in a change's front matter and touch no other character.
+
+    WHY only the value: speck may change metadata but never the text people and
+    agents wrote, so the trailing comment on the status line stays (QUAL-003).
+
+    Args:
+        read_text: Reads a repo-relative file.
+        change: The change to close.
+
+    Returns:
+        ``(writes, None)`` with one UPDATE, or ``([], refusal)`` when the change is
+        already done or its front matter has no ``status:`` line.
+
+    implements: REQ-CHANGE-007@1, QUAL-003@2
+    """
+    if change.status == "done":
+        return [], f"{change.id} is already done"
+    lines = read_text(change.source.path).splitlines(keepends=True)
+    closing = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
+    if not lines or lines[0].strip() != "---" or closing is None:
+        return [], f"{change.source.path} has no front matter"
+    for index in range(1, closing):
+        match = _STATUS_VALUE.match(lines[index])
+        if match:
+            lines[index] = f"{match.group(1)}done{match.group(3)}"
+            return [PlannedWrite(change.source.path, UPDATE, "".join(lines), change.id)], None
+    return [], f"{change.source.path} has no status line in its front matter"
+
+
 def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     """Carry out a plan. Never overwrites: a CREATE whose file now exists becomes SKIP.
 
     An UPDATE replaces a file whose plan changed only metadata: a status line
-    or front matter (``plan_accept``, ``plan_mark_stuck``).
+    or front matter (``plan_accept``, ``plan_mark_stuck``, ``plan_close_change``).
 
     Args:
         root: The repository root.
@@ -596,7 +628,7 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     Raises:
         OSError: If a file cannot be written.
 
-    implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1
+    implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-007@1
     """
     done: list[PlannedWrite] = []
     for write in writes:

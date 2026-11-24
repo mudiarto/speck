@@ -21,6 +21,7 @@ speck-init = "speck.commands.init:main"
 speck-next = "speck.commands.next:main"
 speck-inbox = "speck.commands.inbox:main"
 speck-accept = "speck.commands.accept:main"
+speck-done = "speck.commands.done:main"
 speck-status = "speck.commands.status:main"
 speck-loop = "speck.commands.loop:main"
 

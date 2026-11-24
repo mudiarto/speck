@@ -1,7 +1,7 @@
 ---
 id: DES-cli
 status: active
-satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHECK-011@1, REQ-PARSE-006@1]
+satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-PARSE-006@1]
 decisions: [ADR-0002]
 code: [src/speck/cli.py, src/speck/commands/, bin/speck]
 ---
@@ -20,3 +20,12 @@ The interface layer: argument parsing, printing and exit codes. No logic.
 - One module per command in `speck/commands/`, exposed as `speck-<name>` console scripts.
 - `bin/speck` justlet (put `bin/` on PATH): one recipe per command plus chains such as
   `speck verify` (index, check, matrix).
+
+## Close command
+
+`speck-done CHG-...` (REQ-CHANGE-007) runs in this order and stops at the first
+failure, exit 1: the change exists and has a `proposal.md`; `plan_close_change`
+accepts it (not already done, has a `status:` line); `queries.impact` is empty (the stale items are printed); `rules.check` with
+strict has no failure; then `apply_writes` carries out the planned edit.
+`--dry-run` stops before `apply_writes`. Its help names the status edit (QUAL-003).
+`bin/speck done` calls it, so the recipe and the command cannot drift apart.

@@ -203,7 +203,7 @@ before finishing.
 | `speck context ID...` | The spec text an agent needs, as Markdown |
 | `speck matrix [--gaps]` | Requirements against designs, tests and code |
 | `speck impact CHG-... [--write]` | Files a change makes stale, ordered data → logic → interface → tests |
-| `speck done CHG-...` | Fails until nothing is stale and the strict check passes |
+| `speck done CHG-...` | Fails until nothing is stale and the strict check passes, then sets the change's `status: done` |
 | `speck status` | Active requirements per state (blocked, stale, not designed, not built, not verified, verified), inbox items, open changes, complete or not |
 | `speck inbox` | What waits on you: drafts, open ADRs, `NEEDS CLARIFICATION` markers, stuck tasks and spec gaps, each with what it blocks |
 | `speck accept ID...` | Turn drafts into active items |
