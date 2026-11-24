@@ -12,15 +12,33 @@ Modules SHALL import only from their own layer or lower ones:
 Why: the data model stays stable and reusable when the interface changes.
 
 ### CONV-CODE-002: Every module names its spec
-`status: active` · `from: ADR-0001` · `check: speck-check`
+`status: active` · `from: ADR-0001, ADR-0008` · `check: speck-check`
 
 Every module docstring SHALL carry an `implements:` tag naming the design and
-requirements it delivers, and every public function SHOULD carry one too. Any
-part whose reason is not obvious SHALL have a `# WHY:` comment that gives the
-reason in plain words and then cites the spec ID (requirement, decision or
-convention) that explains it when one exists, for example
+requirements it delivers, and every public function SHOULD carry one too. Public
+modules, classes, functions and methods SHALL have a Google-style docstring: a first
+line, then the purpose and why, then `Args:`, `Returns:` and `Raises:` where they
+apply, with the `implements:` line last. Short pure helpers may keep a one-line
+docstring plus tag.
+
+Any part whose reason is not obvious SHALL have a `# WHY:` comment in two or three
+plain lines: what the code does, why it is needed, and the spec ID (requirement,
+decision or convention) that explains it when one exists, for example
 `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
-Why: the owner reviews the spec, not the code; tags make each part traceable.
+Why: the owner reviews the spec, not the code; tags make each part traceable, and
+docstrings that explain purpose keep the code readable without the spec open.
+
+### CONV-CODE-005: Python style
+`status: active` · `from: ADR-0008` · `check: review`
+
+New and changed code SHALL target Python 3.11+ and use modern idioms, with type hints
+on every function, f-strings for formatting, and small functions that each do one
+thing. Code that takes input from users, files or the environment SHALL validate it at
+that boundary and fail with a clear error; it SHALL NOT hardcode secrets. Code
+comments and docs use plain ASCII (no emoji or arrows) except for foreign text. Prefer
+data classes and pure functions to class hierarchies (CONV-CODE-004).
+Why: one predictable style for the owner and for agents, with the safety habits the
+owner asks for in every project.
 
 ### CONV-CODE-003: One Output object
 `status: active` · `from: ADR-0002` · `check: tests/test_cli.py`
