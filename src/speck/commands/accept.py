@@ -1,10 +1,17 @@
-"""Accept drafts: change their status line from draft to active.
+"""Accept what waits on the user: drafts, draft changes and decisions an agent made.
 
-Works on requirements, qualities, goals and conventions. An ADR is accepted by
-writing its Decision section, not with this command.
+- A draft requirement, scenario, quality, goal, convention or derived
+  requirement becomes `status: active`.
+- A draft change (CHG-...) becomes `status: approved`, so it can be built.
+- A decision with `decided-by: agent` becomes `decided-by: user` (ADR-0018).
+
+An open ADR is answered by writing its Decision section, not with this command.
+`speck-inbox` lists everything this command can accept.
 
 EXAMPLES
     speck-accept REQ-TASK-008
+    speck-accept CHG-2026-12-10-late-completion
+    speck-accept ADR-0018
     speck-accept REQ-TASK-008 REQ-TASK-009 --dry-run
 
 IO CONTRACT
@@ -13,10 +20,10 @@ IO CONTRACT
 
 EXIT CODES
     0  every ID accepted
-    1  an ID is unknown or not a draft; no file was changed
+    1  an ID is unknown or cannot be accepted; no file was changed
     2  usage error
 """
-# implements: REQ-LOOP-004@1, DES-cli
+# implements: REQ-LOOP-004@2, DES-cli
 
 from __future__ import annotations
 
@@ -40,20 +47,20 @@ app = make_app("speck-accept", __doc__)
 def accept_command(
     *item_ids: str, dry_run: DryRunFlag = False, root: RootOption = ".", json_output: JsonFlag = False
 ) -> int:
-    """Turn named drafts into active items by rewriting one status line each.
+    """Accept drafts, draft changes and agent decisions by rewriting one line each.
 
     Parameters
     ----------
     item_ids
-        The draft IDs to accept.
+        The IDs to accept.
 
-    implements: REQ-LOOP-004@1
+    implements: REQ-LOOP-004@2
     """
     output = Output("speck-accept", json_output)
     workspace = load_workspace(root)
     writes, refusals = plan_accept(workspace.repo, workspace.read_text, list(item_ids))
     if refusals or not item_ids:
-        for refusal in refusals or ["name at least one draft ID"]:
+        for refusal in refusals or ["name at least one ID to accept"]:
             output.error(refusal)
         return EXIT_FAILURE
     try:
@@ -75,6 +82,6 @@ def accept_command(
 def main() -> None:
     """Console-script entry point.
 
-    implements: REQ-LOOP-004@1
+    implements: REQ-LOOP-004@2
     """
     main_for(app)

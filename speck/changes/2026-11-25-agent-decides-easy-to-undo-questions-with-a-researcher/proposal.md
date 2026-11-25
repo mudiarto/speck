@@ -1,6 +1,6 @@
 ---
 id: CHG-2026-11-25-agent-decides-easy-to-undo-questions-with-a-researcher
-status: draft         # draft | approved | in-progress | done | dropped
+status: done      # draft | approved | in-progress | done | dropped
 adds: [REQ-LOOP-003.2, REQ-LOOP-003.3, REQ-LOOP-004.4, REQ-LOOP-004.5]
 modifies: [REQ-LOOP-003, REQ-LOOP-004]
 removes: []
