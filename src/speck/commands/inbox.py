@@ -1,7 +1,8 @@
-"""List what waits on the user: drafts to accept, open decisions, clarifications, stuck tasks, spec gaps.
+"""List what waits on the user: drafts, changes to approve, decisions, clarifications, stuck tasks, spec gaps.
 
 Each line names what the question blocks, so the user can answer the most
-blocking ones first.
+blocking ones first. Accept drafts, approve changes and confirm decisions an
+agent made with `speck-accept <ID>`.
 
 EXAMPLES
     speck-inbox
@@ -15,7 +16,7 @@ EXIT CODES
     0  success, empty or not
     2  usage error
 """
-# implements: REQ-LOOP-003@1, DES-cli
+# implements: REQ-LOOP-003@2, DES-cli
 
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ def inbox_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> i
     Returns:
         The process exit code, always success.
 
-    implements: REQ-LOOP-003@1
+    implements: REQ-LOOP-003@2
     """
     output = Output("speck-inbox", json_output)
     workspace = load_workspace(root)
@@ -44,7 +45,7 @@ def inbox_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> i
     for entry in found:
         blocks = f"  [blocks: {', '.join(entry.blocks)}]" if entry.blocks else ""
         output.result(
-            f"{entry.kind:<13} {entry.source}  {entry.text}{blocks}",
+            f"{entry.kind:<14} {entry.source}  {entry.text}{blocks}",
             kind=entry.kind,
             source=str(entry.source),
             item_id=entry.item_id,
@@ -58,6 +59,6 @@ def inbox_command(*, root: RootOption = ".", json_output: JsonFlag = False) -> i
 def main() -> None:
     """Console-script entry point.
 
-    implements: REQ-LOOP-003@1
+    implements: REQ-LOOP-003@2
     """
     main_for(app)

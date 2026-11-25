@@ -18,7 +18,9 @@ every part of the code is tied to the spec.
    on modified ones. Open an ADR for any real choice (`speck-architect`).
 4. Show the user the spec diff and the proposal. The spec diff is what they review.
    Offer `speck-review spec` for a fresh-context review first.
-   In a conversation, wait for their approval before writing code. In an
+   In a conversation, wait for their approval before writing code. The change
+   shows in `speck inbox` while its status is `draft`; the user approves it with
+   `speck accept <CHG-ID>`, which sets `status: approved`. Tell them both commands. In an
    unattended build loop (`speck-loop`), follow the approval policy instead: new
    or changed promises stay `draft` or become open ADRs, and you build only
    `active` requirements (ADR-0007).

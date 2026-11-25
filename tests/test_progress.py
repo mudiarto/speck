@@ -116,7 +116,7 @@ def test_marker_in_scenario_blocks_its_requirement(make_repo: MakeRepo) -> None:
 
 
 def test_questions_list_drafts_and_open_decisions(make_repo: MakeRepo) -> None:
-    # verifies: REQ-LOOP-003.1@1
+    # verifies: REQ-LOOP-003.1@2
     root = make_repo(
         built_repo(
             **{
@@ -256,3 +256,50 @@ def test_speck_next_reads_the_review_gates_from_speck_toml(
     assert capsys.readouterr().out.strip() == "review CHG-2026-12-01-work gate design"
     assert run_app(next_command.app, ["--root", str(root), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["gate"] == "design"
+
+
+AGENT_ADR = """
+---
+id: ADR-0005
+status: accepted
+decided-by: agent
+---
+# Cache the parsed spec
+"""
+USER_ADR = AGENT_ADR.replace("ADR-0005", "ADR-0004").replace("decided-by: agent\n", "")
+
+
+def change_proposal(change_id: str, status: str) -> str:
+    """A minimal proposal.md for ``change_id`` with the given status."""
+    return f"---\nid: {change_id}\nstatus: {status}\n---\n# {change_id}\n"
+
+
+def test_inbox_lists_agent_decisions_that_block_nothing(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-003.2@2
+    root = make_repo(
+        built_repo(
+            **{
+                "speck/decisions/adr-0005-cache.md": AGENT_ADR,
+                "speck/decisions/adr-0004-cache.md": USER_ADR,
+            }
+        )
+    )
+    found = {entry.item_id: entry for entry in inbox(load(root), lambda path: (root / path).read_text())}
+    assert found["ADR-0005"].kind == "agent-decision" and found["ADR-0005"].blocks == ()
+    assert "ADR-0004" not in found
+
+
+def test_inbox_lists_changes_waiting_for_approval(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-003.3@2
+    waiting, approved = "CHG-2026-11-25-late-completion", "CHG-2026-11-20-tags"
+    root = make_repo(
+        built_repo(
+            **{
+                "speck/changes/2026-11-25-late-completion/proposal.md": change_proposal(waiting, "draft"),
+                "speck/changes/2026-11-20-tags/proposal.md": change_proposal(approved, "approved"),
+            }
+        )
+    )
+    found = {entry.item_id: entry for entry in inbox(load(root), lambda path: (root / path).read_text())}
+    assert found[waiting].kind == "change"
+    assert approved not in found

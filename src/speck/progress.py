@@ -3,7 +3,7 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-progress).
 
-implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@1, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
+implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@2, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, owner_id_of
+from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, is_agent_decision, owner_id_of
 from speck.parse import parse_front_matter
 from speck.rules import check
 
@@ -81,7 +81,7 @@ class InboxItem:
         item_id: The item it concerns, if any.
         blocks: IDs that this question holds up.
 
-    implements: REQ-LOOP-003@1
+    implements: REQ-LOOP-003@2
     """
 
     kind: str  # "draft", "decision", "clarification" or "spec-gap"
@@ -141,7 +141,7 @@ def blocked_ids(repo: Repo) -> set[str]:
 
 
 def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
-    """The user's inbox: drafts, open decisions, markers, stuck tasks and spec gaps.
+    """The user's inbox: drafts, changes to approve, decisions, markers, stuck tasks and spec gaps.
 
     Args:
         repo: The parsed repository.
@@ -150,12 +150,29 @@ def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
     Returns:
         The entries, sorted by where they are written.
 
-    implements: REQ-LOOP-003@1, REQ-DERIVED-010@1
+    implements: REQ-LOOP-003@2, REQ-DERIVED-010@1
     """
     found: list[InboxItem] = []
     for item in repo.items_of(*_DRAFTABLE_KINDS):
         if item.status == "draft":
             found.append(InboxItem("draft", f"{item.id} is a draft: {item.title}", item.source, item.id, (item.id,)))
+    for change in repo.items_of(Kind.CHANGE):
+        if change.status == "draft":
+            found.append(
+                InboxItem("change", f"{change.id} waits for approval: {change.title}", change.source, change.id)
+            )
+    for decision in repo.items_of(Kind.DECISION):
+        # WHY no blocks: an agent's decision is already in force; the entry only
+        # asks the user to confirm or overturn it (ADR-0018).
+        if is_agent_decision(decision):
+            found.append(
+                InboxItem(
+                    "agent-decision",
+                    f"{decision.id} was decided by an agent: {decision.title}",
+                    decision.source,
+                    decision.id,
+                )
+            )
     for decision in _open_decisions(repo):
         found.append(
             InboxItem(

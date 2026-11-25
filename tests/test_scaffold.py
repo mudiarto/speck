@@ -23,7 +23,7 @@ from speck.scaffold import (
     plan_new_goal,
     plan_new_requirement,
 )
-from test_progress import DRAFT_REQUIREMENT
+from test_progress import AGENT_ADR, DRAFT_REQUIREMENT, OPEN_ADR, change_proposal
 
 TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
 
@@ -76,7 +76,7 @@ def test_init_keeps_existing_files(make_repo: MakeRepo) -> None:
 
 
 def test_accept_turns_draft_active(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
-    # verifies: REQ-LOOP-004.1@1
+    # verifies: REQ-LOOP-004.1@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})
     before = (root / "speck/specs/tasks.md").read_text()
     assert run_app(accept.app, ["REQ-TASK-008", "--root", str(root)]) == EXIT_OK
@@ -88,7 +88,7 @@ def test_accept_turns_draft_active(make_repo: MakeRepo, capsys: pytest.CaptureFi
 def test_accepting_draft_scenario_raises_requirement_rev(
     make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # verifies: REQ-LOOP-004.3@1
+    # verifies: REQ-LOOP-004.3@2
     spec = TASK_SPEC + "\n#### REQ-TASK-007.3: Holidays\n`status: draft`\n- GIVEN a holiday\n"
     root = make_repo({"speck/specs/tasks.md": spec})
     assert run_app(accept.app, ["REQ-TASK-007.3", "--root", str(root)]) == EXIT_OK
@@ -98,7 +98,7 @@ def test_accepting_draft_scenario_raises_requirement_rev(
 
 
 def test_accept_refuses_non_drafts_and_changes_nothing(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
-    # verifies: REQ-LOOP-004.2@1
+    # verifies: REQ-LOOP-004.2@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC + DRAFT_REQUIREMENT})
     before = (root / "speck/specs/tasks.md").read_text()
     assert run_app(accept.app, ["REQ-TASK-008", "REQ-TASK-001", "--root", str(root)]) == EXIT_FAILURE
@@ -127,3 +127,34 @@ def test_no_personal_folder_uses_built_in_starters(
     root = make_repo({"README.md": "app\n"})
     apply_writes(root, plan_init(root, Config(template_dir=str(missing))))
     assert "CONV-CODE-001: Code links to the spec" in (root / "speck/conventions/coding.md").read_text()
+
+
+def test_accept_confirms_an_agent_decision(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
+    # verifies: REQ-LOOP-004.4@2
+    root = make_repo({"speck/decisions/adr-0005-cache.md": AGENT_ADR})
+    path = root / "speck/decisions/adr-0005-cache.md"
+    before = path.read_text()
+    assert run_app(accept.app, ["ADR-0005", "--root", str(root)]) == EXIT_OK
+    assert path.read_text() == before.replace("decided-by: agent", "decided-by: user")
+    assert load(root).item("ADR-0005").status == "accepted"  # pyrefly: ignore[missing-attribute]  # WHY: a missing item makes the test fail either way
+
+
+def test_accept_refuses_an_open_decision(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
+    # verifies: REQ-LOOP-004.2@2
+    root = make_repo({"speck/decisions/adr-0002-weekday.md": OPEN_ADR})
+    before = (root / "speck/decisions/adr-0002-weekday.md").read_text()
+    assert run_app(accept.app, ["ADR-0002", "--root", str(root)]) == EXIT_FAILURE
+    assert (root / "speck/decisions/adr-0002-weekday.md").read_text() == before
+    assert "writing its Decision" in capsys.readouterr().err
+
+
+def test_accept_approves_a_draft_change(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
+    # verifies: REQ-LOOP-004.5@2
+    change_id = "CHG-2026-11-25-late-completion"
+    # WHY a trailing comment: approving must change only the value (QUAL-003).
+    proposal = change_proposal(change_id, "draft   # draft | approved | done")
+    root = make_repo({"speck/changes/2026-11-25-late-completion/proposal.md": proposal})
+    path = root / "speck/changes/2026-11-25-late-completion/proposal.md"
+    before = path.read_text()
+    assert run_app(accept.app, [change_id, "--root", str(root)]) == EXIT_OK
+    assert path.read_text() == before.replace("status: draft ", "status: approved ")

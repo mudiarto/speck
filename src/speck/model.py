@@ -83,6 +83,32 @@ IMPLEMENTS = "implements"
 VERIFIES = "verifies"
 MENTIONS = "mentions"
 
+# Who settled a decision, as an ADR's front matter records it (ADR-0018). An
+# agent's decision stays in the user's inbox until they confirm it, which turns
+# the value into DECIDED_BY_USER. A missing key means the user decided.
+DECIDED_BY = "decided-by"
+DECIDED_BY_AGENT = "agent"
+DECIDED_BY_USER = "user"
+
+
+def is_agent_decision(item: Item) -> bool:
+    """Tell whether an agent settled this decision and the user has not confirmed it yet.
+
+    Args:
+        item: Any item; only accepted decisions can qualify.
+
+    Returns:
+        True for an accepted ADR whose front matter says ``decided-by: agent``.
+
+    implements: REQ-LOOP-003@2, REQ-LOOP-004@2
+    """
+    return (
+        item.kind is Kind.DECISION
+        and item.status == "accepted"
+        and item.fields.get(DECIDED_BY, "").strip().lower() == DECIDED_BY_AGENT
+    )
+
+
 DEFAULT_STATUS = {
     Kind.DECISION: "open",
     Kind.CHANGE: "draft",

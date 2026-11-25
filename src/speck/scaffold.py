@@ -4,7 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-scaffold, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@1, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1, DES-scaffold.R1@1, DES-scaffold.R2@1
+implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1, DES-scaffold.R1@1, DES-scaffold.R2@1
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 from string import Template
 
 from speck.config import Config
-from speck.model import Item, Kind, Repo
+from speck.model import DECIDED_BY, DECIDED_BY_USER, Item, Kind, Repo, is_agent_decision
 from speck.progress import STUCK_KEY, Task
 from speck.queries import ImpactEntry
 
@@ -49,7 +49,6 @@ _INIT_FILES: tuple[tuple[str, str], ...] = (
     ("{spec}/conventions/coding.md", "coding.md"),
 )
 # Group 1: "status:" and its spacing; 2: the value; 3: any comment and the line end.
-_STATUS_VALUE = re.compile(r"^(status:[ \t]*)([^\s#]*)(.*)$", re.DOTALL)
 _INIT_DIRS = ("specs", "architecture/components", "decisions", "tests", "changes")
 
 
@@ -481,22 +480,106 @@ def _raise_rev(lines: list[str], heading_line: int) -> bool:
     return True
 
 
-def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[list[PlannedWrite], list[str]]:
-    """Turn named drafts into active items by rewriting one status line each.
+def _accept_one(item: Item, lines: list[str]) -> str | None:
+    """Apply the accept edit that fits this kind of item to its file's lines.
 
-    An accepted scenario of an active requirement refines that promise, so the
-    requirement's ``rev`` goes up by one and older pins become stale (ADR-0003).
+    Edits ``lines`` in place.
+
+    Args:
+        item: The item to accept.
+        lines: The lines of the file that defines it.
+
+    Returns:
+        None when accepted, else why it cannot be.
+    """
+    if item.kind is Kind.CHANGE:
+        return _approve_change(item, lines)
+    if item.kind is Kind.DECISION:
+        return _confirm_agent_decision(item, lines)
+    if item.kind in _ACCEPTABLE_KINDS:
+        return _activate_draft(item, lines)
+    return "only drafts, draft changes and decisions an agent made can be accepted"
+
+
+def _activate_draft(item: Item, lines: list[str]) -> str | None:
+    """Turn the ``status: draft`` line under the item's heading into ``status: active``.
+
+    Args:
+        item: A requirement, scenario, quality, goal, convention or derived requirement.
+        lines: The lines of the file that defines it; edited in place.
+
+    Returns:
+        None when accepted, else why it cannot be.
+    """
+    if item.status != "draft":
+        return f"status is {item.status}, not draft"
+    index = _status_line_index(lines, item.source.line)
+    if index is None:
+        return "no `status: draft` line under its heading"
+    lines[index] = lines[index].replace(_DRAFT_STATUS, _ACTIVE_STATUS, 1)
+    return None
+
+
+def _approve_change(item: Item, lines: list[str]) -> str | None:
+    """Set ``status: approved`` in a draft change's front matter (REQ-LOOP-004.5).
+
+    Args:
+        item: A change.
+        lines: The lines of its ``proposal.md``; edited in place.
+
+    Returns:
+        None when approved, else why it cannot be.
+    """
+    if item.status != "draft":
+        return f"status is {item.status}, not draft"
+    if not _set_front_matter_value(lines, "status", "approved"):
+        return "no status line in its front matter"
+    return None
+
+
+def _confirm_agent_decision(item: Item, lines: list[str]) -> str | None:
+    """Record that the user confirmed a decision an agent made (REQ-LOOP-004.4, ADR-0018).
+
+    Args:
+        item: A decision.
+        lines: The lines of its ADR file; edited in place.
+
+    Returns:
+        None when confirmed, else why it cannot be.
+    """
+    if item.status in ("open", "proposed"):
+        # WHY this hint: an open ADR is answered by writing its Decision, not by accepting it (ADR-0004).
+        return f"status is {item.status}; answer it by writing its Decision"
+    if not is_agent_decision(item):
+        return f"status is {item.status} and no agent decided it, so there is nothing to confirm"
+    if not _set_front_matter_value(lines, DECIDED_BY, DECIDED_BY_USER):
+        return f"no `{DECIDED_BY}:` line in its front matter"
+    return None
+
+
+def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[list[PlannedWrite], list[str]]:
+    """Accept what waits on the user, by rewriting one line per named ID.
+
+    Three things can be accepted, each with its own edit:
+
+    - a draft item (requirement, scenario, quality, goal, convention, derived
+      requirement): its status line becomes ``status: active``. An accepted
+      scenario of an active requirement refines that promise, so the
+      requirement's ``rev`` goes up by one and older pins become stale (ADR-0003);
+    - a draft change: its front matter becomes ``status: approved``;
+    - a decision an agent made: its front matter becomes ``decided-by: user``
+      (ADR-0018).
 
     Args:
         repo: The parsed repository.
         read_text: Reads a repo-relative file.
-        item_ids: IDs of the drafts to accept.
+        item_ids: IDs of the items to accept.
 
     Returns:
         (writes, refusals). Any refusal means no writes at all, so a typo in one
         ID never leaves the spec half accepted.
 
-    implements: REQ-LOOP-004@1, QUAL-003@2, REQ-DERIVED-010@1
+    implements: REQ-LOOP-004@2, QUAL-003@2, REQ-DERIVED-010@1
     """
     refusals: list[str] = []
     edited: dict[str, list[str]] = {}
@@ -506,21 +589,12 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
         if item is None:
             refusals.append(f"{item_id}: no such item")
             continue
-        if item.kind not in _ACCEPTABLE_KINDS:
-            refusals.append(
-                f"{item_id}: only requirements, scenarios, qualities, goals, conventions and derived requirements can be accepted"
-            )
-            continue
-        if item.status != "draft":
-            refusals.append(f"{item_id}: status is {item.status}, not draft")
-            continue
         path = item.source.path
         lines = edited.setdefault(path, read_text(path).splitlines(keepends=True))
-        index = _status_line_index(lines, item.source.line)
-        if index is None:
-            refusals.append(f"{item_id}: no `status: draft` line under its heading")
+        refusal = _accept_one(item, lines)
+        if refusal:
+            refusals.append(f"{item_id}: {refusal}")
             continue
-        lines[index] = lines[index].replace(_DRAFT_STATUS, _ACTIVE_STATUS, 1)
         accepted_in.setdefault(path, []).append(item_id)
     refined_ids = sorted(
         {
@@ -565,9 +639,7 @@ def plan_mark_stuck(read_text: ReadText, change: Item, task: Task) -> list[Plann
     implements: REQ-LOOP-010@1, QUAL-003@2
     """
     lines = read_text(change.source.path).splitlines(keepends=True)
-    if not lines or lines[0].strip() != "---":
-        return []
-    closing = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
+    closing = _front_matter_end(lines)
     if closing is None:
         return []
     entry = f'  - "{task.text}"\n'
@@ -601,15 +673,56 @@ def plan_close_change(read_text: ReadText, change: Item) -> tuple[list[PlannedWr
     if change.status == "done":
         return [], f"{change.id} is already done"
     lines = read_text(change.source.path).splitlines(keepends=True)
-    closing = next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
-    if not lines or lines[0].strip() != "---" or closing is None:
+    if _front_matter_end(lines) is None:
         return [], f"{change.source.path} has no front matter"
-    for index in range(1, closing):
-        match = _STATUS_VALUE.match(lines[index])
+    if not _set_front_matter_value(lines, "status", "done"):
+        return [], f"{change.source.path} has no status line in its front matter"
+    return [PlannedWrite(change.source.path, UPDATE, "".join(lines), change.id)], None
+
+
+def _front_matter_end(lines: list[str]) -> int | None:
+    """Find the closing ``---`` of a file's YAML front matter.
+
+    Args:
+        lines: The file's lines.
+
+    Returns:
+        The 0-based index of the closing line, or None when the file does not
+        start with front matter.
+    """
+    if not lines or lines[0].strip() != "---":
+        return None
+    return next((index for index in range(1, len(lines)) if lines[index].strip() == "---"), None)
+
+
+def _set_front_matter_value(lines: list[str], key: str, value: str) -> bool:
+    """Replace the value of one front-matter key, keeping everything else byte for byte.
+
+    WHY only the value: speck may change metadata but never the text people and
+    agents wrote, so a trailing comment on the line stays (QUAL-003).
+
+    Edits ``lines`` in place.
+
+    Args:
+        lines: The file's lines.
+        key: The front-matter key, such as ``status``.
+        value: The new value.
+
+    Returns:
+        False when there is no front matter or the key is not in it, else True.
+    """
+    end = _front_matter_end(lines)
+    if end is None:
+        return False
+    # Groups: the key and the spaces after it, the old value, then the rest
+    # of the line (a comment and the line ending).
+    key_line = re.compile(rf"^({re.escape(key)}:[ \t]*)([^\s#]*)(.*)$", re.DOTALL)
+    for index in range(1, end):
+        match = key_line.match(lines[index])
         if match:
-            lines[index] = f"{match.group(1)}done{match.group(3)}"
-            return [PlannedWrite(change.source.path, UPDATE, "".join(lines), change.id)], None
-    return [], f"{change.source.path} has no status line in its front matter"
+            lines[index] = f"{match.group(1)}{value}{match.group(3)}"
+            return True
+    return False
 
 
 def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
