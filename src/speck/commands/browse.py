@@ -5,7 +5,7 @@ the groups, enter opens the editor at the item's file and line. The keys are sho
 the header. Needs fzf on the PATH and EDITOR set.
 
 EXAMPLES
-    speck-pick
+    speck-browse
 
 IO CONTRACT
     stdout  nothing (fzf and the editor use the terminal).
@@ -16,7 +16,7 @@ EXIT CODES
     1  fzf or EDITOR missing, or the spec has no items
     2  usage error
 """
-# implements: REQ-PICK-006@1, REQ-PICK-007@1, REQ-PICK-008@1, DES-pick, DES-pick.R2@1, DES-pick.R4@1
+# implements: REQ-PICK-006@1, REQ-PICK-007@2, REQ-PICK-008@2, DES-pick, DES-pick.R2@1, DES-pick.R4@1
 
 from __future__ import annotations
 
@@ -50,9 +50,9 @@ from speck.pick import (
     state_to_dict,
 )
 
-app = make_app("speck-pick", __doc__)
+app = make_app("speck-browse", __doc__)
 DIR_ENV = "SPECK_PICK_DIR"
-_OUTPUT = Output("speck-pick")
+_OUTPUT = Output("speck-browse")
 
 
 def _python_module(module: str) -> list[str]:
@@ -90,7 +90,7 @@ def _state_dir() -> Path:
     """Return the per-run folder named by the environment, set by the parent run."""
     value = os.environ.get(DIR_ENV)
     if not value:
-        raise RuntimeError("this command is used by speck-pick itself")
+        raise RuntimeError("this command is used by speck-browse itself")
     return Path(value)
 
 
@@ -108,7 +108,7 @@ def _save(state: State) -> None:
 
 def _callback() -> str:
     """Return the shell-quoted prefix fzf runs to call back into this command."""
-    return shlex.join(_python_module("speck.commands.pick"))
+    return shlex.join(_python_module("speck.commands.browse"))
 
 
 @app.default
@@ -121,7 +121,7 @@ def pick_command(*, root: RootOption = ".") -> int:
     Returns:
         The process exit code.
 
-    implements: REQ-PICK-001@1, REQ-PICK-007@1
+    implements: REQ-PICK-001@2, REQ-PICK-007@2
     """
     if shutil.which("fzf") is None:
         _OUTPUT.error("fzf was not found on the PATH; install it first")
@@ -137,7 +137,7 @@ def pick_command(*, root: RootOption = ".") -> int:
     if not doc["nodes"]:
         _OUTPUT.error("the spec has no items")
         return EXIT_FAILURE
-    with tempfile.TemporaryDirectory(prefix="speck-pick-") as folder:
+    with tempfile.TemporaryDirectory(prefix="speck-browse-") as folder:
         (Path(folder) / "graph.json").write_text(json.dumps(doc), encoding="utf-8")
         (Path(folder) / "state.json").write_text(json.dumps(state_to_dict(State())), encoding="utf-8")
         callback = _callback()
@@ -216,7 +216,7 @@ def edit(line_id: str) -> int:
 def main() -> None:
     """Console-script entry point.
 
-    implements: REQ-PICK-007@1
+    implements: REQ-PICK-007@2
     """
     main_for(app)
 

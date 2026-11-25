@@ -1,16 +1,16 @@
 ---
 id: DES-pick
 status: active
-satisfies: [REQ-PICK-001@1, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-007@1, REQ-PICK-008@1]
+satisfies: [REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-007@2, REQ-PICK-008@2]
 decisions: [ADR-0014, ADR-0015]
-code: [src/speck/pick.py, src/speck/commands/pick.py]
+code: [src/speck/pick.py, src/speck/commands/browse.py]
 ---
 # Picker
 
 ## Responsibility
 
 Browse the graph (DES-graph) with fzf and open items in the editor. All list, preview and
-editor-command building is pure code in `pick.py`; `commands/pick.py` starts fzf and
+editor-command building is pure code in `pick.py`; `commands/browse.py` starts fzf and
 the editor. The picker never reads spec files (REQ-PICK-008).
 
 ## Data model
@@ -35,8 +35,8 @@ the editor. The picker never reads spec files (REQ-PICK-008).
   so an ID cannot inject an editor command.
 - `KEYS: tuple[Key, ...]` and `header(keys) -> str`; fzf `--bind` arguments are built from the
   same tuple (REQ-PICK-006).
-- `speck-pick`: runs `speck-graph --json` once, saves it with the `State` in a temp
-  directory, then starts `fzf` whose bindings call back into `speck-pick` with hidden
+- `speck-browse`: runs `speck-graph --json` once, saves it with the `State` in a temp
+  directory, then starts `fzf` whose bindings call back into `speck-browse` with hidden
   options (`step`, `emit`, `preview`, `edit`). It needs a recent fzf (`transform`,
   `reload`, `execute`); tested with 0.74.5. The temp directory is removed on exit.
 

@@ -30,7 +30,7 @@ copy hands out an ID someone else already took.
   Google-style docstrings (CONV-CODE-002). Type hints, f-strings, small functions, ASCII (CONV-CODE-005).
   These apply to production code; tests and helper scripts may follow them but need not.
 - Print only through `cli.Output` (CONV-CODE-003). Logic stays pure (CONV-CODE-004).
-- Interactive commands (`speck-pick`): unit-test first, then run once end to end in a
+- Interactive commands (`speck-browse`): unit-test first, then run once end to end in a
   separate terminal; check the tool is installed first (CONV-TEST-001).
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 

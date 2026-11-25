@@ -6,7 +6,7 @@ Standing rules for how speck's code is tested. Each one comes from a decision.
 `status: active` · `check: review`
 
 An interactive command (one that reads keystrokes and redraws the screen, such as
-`speck-pick`) SHALL be tested at two levels, in this order:
+`speck-browse`) SHALL be tested at two levels, in this order:
 
 1. Unit level first. If the UI library ships its own test driver (for example
    Textual's `Pilot`), the tests SHALL use it. Where there is no such driver, the

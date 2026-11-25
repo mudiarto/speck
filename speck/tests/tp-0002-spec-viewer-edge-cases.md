@@ -49,7 +49,7 @@ origin: Cases the scenarios of REQ-GRAPH and REQ-PICK do not spell out (DES-grap
 - THEN the order is `1-GOAL` to `9-CHG`
 
 ## TP-0002.7: A title with a tab does not break a line
-- covers: REQ-PICK-001.2@1
+- covers: REQ-PICK-001.2@2
 - level: unit
 - GIVEN a node titled `Add<TAB>a task`
 - WHEN the list lines are built
@@ -70,15 +70,15 @@ origin: Cases the scenarios of REQ-GRAPH and REQ-PICK do not spell out (DES-grap
 - THEN the first two arguments are `nvim` and `-u NONE` split as words, then the line and file
 
 ## TP-0002.10: Empty graph
-- covers: REQ-PICK-001.1@1
+- covers: REQ-PICK-001.1@2
 - level: unit
 - GIVEN a graph with no nodes
 - WHEN the groups list is built
-- THEN the list is empty and `speck-pick` exits 1 with a message that the spec has no items
+- THEN the list is empty and `speck-browse` exits 1 with a message that the spec has no items
 
 ## TP-0002.11: Missing tool errors go to stderr
-- covers: REQ-PICK-007.1@1
+- covers: REQ-PICK-007.1@2
 - level: unit
 - GIVEN neither `fzf` nor `$EDITOR`
-- WHEN `speck-pick` runs
+- WHEN `speck-browse` runs
 - THEN the first error names `fzf`, nothing is printed to stdout, the exit code is 1

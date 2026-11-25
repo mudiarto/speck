@@ -1,10 +1,10 @@
-"""Lists, previews, navigation state and editor commands for ``speck-pick``.
+"""Lists, previews, navigation state and editor commands for ``speck-browse``.
 
 Logic layer. Pure: every function takes the graph document that ``speck-graph
 --json`` gives and returns text or data; the command runs fzf and the editor.
 It never reads spec files (REQ-PICK-008).
 
-implements: DES-pick, REQ-PICK-001@1, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-008@1, DES-pick.R1@1, DES-pick.R3@1
+implements: DES-pick, REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-008@2, DES-pick.R1@1, DES-pick.R3@1
 """
 
 from __future__ import annotations
@@ -156,7 +156,7 @@ def lines_for(doc: GraphDoc, view: View) -> list[str]:
     Returns:
         ``id<TAB>display`` lines in group order (REQ-PICK-001, REQ-PICK-002).
 
-    implements: REQ-PICK-001@1, REQ-PICK-002@1
+    implements: REQ-PICK-001@2, REQ-PICK-002@1
     """
     if view.kind == GROUPS:
         counts = Counter(node["group"] for node in doc["nodes"])
@@ -204,7 +204,7 @@ def go_right(doc: GraphDoc, state: State, line_id: str) -> State:
     Returns:
         The new state; unchanged except for a notice when the node has no links.
 
-    implements: REQ-PICK-001@1, REQ-PICK-002@1
+    implements: REQ-PICK-001@2, REQ-PICK-002@1
     """
     if not line_id:
         return State(state.view, state.stack, "nothing selected")
@@ -261,7 +261,7 @@ def bind_args(keys: tuple[Key, ...], callback: str) -> list[str]:
 
     Args:
         keys: The key table.
-        callback: The shell-quoted command prefix that calls back into speck-pick.
+        callback: The shell-quoted command prefix that calls back into speck-browse.
 
     Returns:
         Alternating ``--bind`` flags and values.
