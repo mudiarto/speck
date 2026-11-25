@@ -5,9 +5,10 @@
 
 ## Interface
 - [ ] `speck-inbox` help names open changes (REQ-LOOP-003@3)
+- [ ] `speck-inbox` prints each entry as a labelled block after a divider; JSON unchanged (REQ-LOOP-003@3)
 
 ## Tests
-- [ ] REQ-LOOP-003.4; move the other REQ-LOOP-003 pins to rev 3
+- [ ] REQ-LOOP-003.4 and REQ-LOOP-003.5; move the other REQ-LOOP-003 pins to rev 3
 
 ## Impact (2026-11-25)
 
