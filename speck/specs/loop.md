@@ -56,10 +56,11 @@ whose status is `open` or `proposed`, and each item whose section holds a
 `status: active` · `rev: 2` · `priority: must`
 
 WHEN the user runs `speck-inbox`, speck SHALL list every draft requirement,
-scenario, quality, goal and convention, every decision with status `open` or `proposed`,
-every accepted decision with `decided-by: agent` (ADR-0018), every
-`NEEDS CLARIFICATION` marker, every stuck task of an open change and every
-test case with `covers: none`, each with its location and the IDs it blocks.
+scenario, quality, goal and convention, every change with status `draft`, every
+decision with status `open` or `proposed`, every accepted decision with
+`decided-by: agent` (ADR-0018), every `NEEDS CLARIFICATION` marker, every stuck
+task of an open change and every test case with `covers: none`, each with its
+location and the IDs it blocks.
 
 #### REQ-LOOP-003.1: Drafts and open decisions
 - GIVEN a draft `REQ-TASK-008` and an open `ADR-0002` that affects `REQ-TASK-007`
@@ -71,16 +72,21 @@ test case with `covers: none`, each with its location and the IDs it blocks.
 - WHEN the user runs `speck-inbox`
 - THEN `ADR-0005` is listed as an agent decision that blocks nothing, and `ADR-0004` is not listed
 
-### REQ-LOOP-004: Accept drafts
+#### REQ-LOOP-003.3: Change waiting for approval
+- GIVEN `CHG-2026-11-25-late-completion` with `status: draft` and `CHG-2026-11-20-tags` with `status: approved`
+- WHEN the user runs `speck-inbox`
+- THEN `CHG-2026-11-25-late-completion` is listed as a change waiting for approval, and `CHG-2026-11-20-tags` is not listed
+
+### REQ-LOOP-004: Accept what waits on the user
 `status: active` · `rev: 2` · `priority: must`
 
 WHEN the user runs `speck-accept <ID>...`, speck SHALL change each named draft's
 status line from `status: draft` to `status: active`, and for an accepted scenario
 of an active requirement raise that requirement's `rev` by one; for each named
+change with `status: draft` it SHALL set `status: approved`; for each named
 decision with `decided-by: agent` it SHALL change that line to `decided-by: user`
-(ADR-0018); and it SHALL change nothing else. IF any named ID is neither a draft
-defined by a heading nor a decision with `decided-by: agent`, THEN speck SHALL
-change no file and exit 1.
+(ADR-0018); and it SHALL change nothing else. IF any named ID is none of these,
+THEN speck SHALL change no file and exit 1.
 
 #### REQ-LOOP-004.1: Draft becomes active
 - GIVEN `REQ-TASK-008` with `status: draft`
@@ -96,6 +102,11 @@ change no file and exit 1.
 - GIVEN `ADR-0005` with `status: accepted` and `decided-by: agent`
 - WHEN the user runs `speck-accept ADR-0005`
 - THEN its front matter reads `decided-by: user`, its status stays `accepted` and the rest of the file is unchanged
+
+#### REQ-LOOP-004.5: Approve a change
+- GIVEN `CHG-2026-11-25-late-completion` with `status: draft`
+- WHEN the user runs `speck-accept CHG-2026-11-25-late-completion`
+- THEN its `proposal.md` reads `status: approved` and the rest of the file is unchanged
 
 #### REQ-LOOP-004.2: Not a draft
 - GIVEN a draft `REQ-TASK-008` and an active `REQ-TASK-001`

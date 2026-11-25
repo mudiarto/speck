@@ -1,7 +1,7 @@
 ---
 id: CHG-2026-11-25-agent-decides-easy-to-undo-questions-with-a-researcher
 status: draft         # draft | approved | in-progress | done | dropped
-adds: [REQ-LOOP-003.2, REQ-LOOP-004.4]
+adds: [REQ-LOOP-003.2, REQ-LOOP-003.3, REQ-LOOP-004.4, REQ-LOOP-004.5]
 modifies: [REQ-LOOP-003, REQ-LOOP-004]
 removes: []
 decisions: [ADR-0018]
@@ -12,7 +12,8 @@ decisions: [ADR-0018]
 
 Every real choice waits for the user and blocks the work it affects, even when
 it is cheap to change later. The user wants to decide only what is expensive to
-get wrong: architecture, data formats, migrations.
+get wrong: architecture, data formats, migrations. And a draft change waiting
+for approval does not show in `speck-inbox`, so the user cannot see it there.
 
 ## What changes
 
@@ -25,6 +26,9 @@ get wrong: architecture, data formats, migrations.
 - `speck-accept ADR-NNNN` confirms an agent decision by setting
   `decided-by: user` (REQ-LOOP-004 rev 2). To overturn one, the user edits or
   supersedes the ADR as today.
+- `speck-inbox` lists changes with `status: draft` as waiting for approval, and
+  `speck-accept CHG-...` approves one (`status: approved`), so a change is
+  reviewed and approved with speck, not by telling the agent in chat.
 - `speck-architect`, `speck-loop` and `speck-change` send real choices to the
   researcher before asking the user.
 

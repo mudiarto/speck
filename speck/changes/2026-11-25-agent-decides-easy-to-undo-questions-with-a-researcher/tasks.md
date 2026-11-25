@@ -2,15 +2,18 @@
 
 ## Logic
 - [ ] `progress.inbox`: list accepted decisions with `decided-by: agent` as kind `agent-decision`, blocking nothing (REQ-LOOP-003@2)
+- [ ] `progress.inbox`: list changes with `status: draft` as kind `change` (REQ-LOOP-003@2)
 - [ ] `scaffold.plan_accept`: accept a decision with `decided-by: agent` by rewriting that front-matter line to `decided-by: user`; refuse any other decision (REQ-LOOP-004@2)
+- [ ] `scaffold.plan_accept`: accept a change with `status: draft` by setting `status: approved` in its `proposal.md` (REQ-LOOP-004@2)
 
 ## Interface
-- [ ] `speck-inbox` and `speck-accept` help text name the new case (REQ-LOOP-003@2, REQ-LOOP-004@2)
+- [ ] `speck-inbox` and `speck-accept` help text name the new cases (REQ-LOOP-003@2, REQ-LOOP-004@2)
+- [ ] `speck-change` step 4: the user approves with `speck accept CHG-...`, seen in `speck inbox` (REQ-LOOP-004@2)
 - [x] `agents/speck-researcher.md` (ADR-0018)
 - [x] `speck-architect`, `speck-loop`, `speck-change` hand real choices to the researcher; README lists it (ADR-0018)
 
 ## Tests
-- [ ] REQ-LOOP-003.2 and REQ-LOOP-004.4; move REQ-LOOP-003.1 and REQ-LOOP-004.1..3 pins to rev 2
+- [ ] REQ-LOOP-003.2, REQ-LOOP-003.3, REQ-LOOP-004.4 and REQ-LOOP-004.5; move REQ-LOOP-003.1 and REQ-LOOP-004.1..3 pins to rev 2
 
 ## Impact (2026-11-25)
 
