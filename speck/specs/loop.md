@@ -82,6 +82,11 @@ case with `covers: none`, each with its location and the IDs it blocks.
 - WHEN the user runs `speck-inbox`
 - THEN `CHG-2026-11-20-tags` is listed as an open change that is in progress and blocks nothing, and `CHG-2026-11-10-search` is not listed
 
+#### REQ-LOOP-003.5: One block per entry
+- GIVEN an open `ADR-0002` that affects `REQ-TASK-007`
+- WHEN the user runs `speck-inbox`
+- THEN the entry is a block of labelled lines in the order `kind`, `id`, `source`, `text`, `blocks`, with a divider line before each entry; with `--json` each entry is still one JSON line
+
 ### REQ-LOOP-004: Accept what waits on the user
 `status: active` · `rev: 2` · `priority: must`
 
