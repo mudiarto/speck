@@ -61,8 +61,8 @@ graph *args:
 # Browse the spec graph with fzf and open items in $EDITOR
 [group("explore")]
 [positional-arguments]
-pick *args:
-    speck-pick "$@"
+browse *args:
+    speck-browse "$@"
 
 # Spec text an agent needs for one or more IDs
 [group("explore")]

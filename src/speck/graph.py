@@ -1,7 +1,7 @@
 """The spec as a graph of nodes and typed edges, for terminal viewers.
 
 Logic layer. Pure: turns a Repo plus the requirement flags into one document
-that ``speck-pick`` and later viewers read instead of parsing spec files.
+that ``speck-browse`` and later viewers read instead of parsing spec files.
 
 implements: DES-graph, REQ-GRAPH-001@1, REQ-GRAPH-002@1, REQ-GRAPH-003@1, REQ-GRAPH-004@1, REQ-GRAPH-005@1, REQ-GRAPH-006@1, REQ-GRAPH-007@1, DES-graph.R1@1, DES-graph.R2@1, DES-graph.R3@1
 """

@@ -29,7 +29,7 @@ reason for each). Which tool draws the first picker?
 ## Decision
 
 Chosen: A. fzf gives fuzzy search, a preview pane and key bindings with a few
-flags, and it adds no Python dependency. `speck-pick` checks that `fzf` is on the
+flags, and it adds no Python dependency. `speck-browse` checks that `fzf` is on the
 PATH and says so if not (REQ-PICK-007). Not chosen: B, because it means writing
 and testing a picker that fzf already is; C, because the TUI needs the graph
 first, and Textual is a decision of its own (an ADR when the TUI is specified).
@@ -38,7 +38,7 @@ first, and Textual is a decision of its own (an ADR when the TUI is specified).
 
 - Good: no new Python dependency; a small amount of code; fuzzy search for free.
 - Bad: fzf must be installed separately; its state lives in the shell command
-  strings it runs, so navigation history is kept in a temporary file by `speck-pick`.
+  strings it runs, so navigation history is kept in a temporary file by `speck-browse`.
 - Bad: fzf's look cannot be changed much; a richer UI waits for the TUI.
 
 ## Confirmation

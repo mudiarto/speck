@@ -9,7 +9,7 @@ serves: [GOAL-006]
 
 One machine-readable picture of the whole spec as a graph: every item, every code
 and test file, and every typed link between them. It is the shared base for the
-terminal viewers (`speck-pick` now, a TUI later), so they never parse spec files
+terminal viewers (`speck-browse` now, a TUI later), so they never parse spec files
 themselves.
 
 ## Requirements

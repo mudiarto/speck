@@ -14,15 +14,15 @@ editor. The picker only shows what `speck-graph` gives it.
 ## Requirements
 
 ### REQ-PICK-001: Start at the groups
-`status: active` | `rev: 1` | `priority: must`
+`status: active` | `rev: 2` | `priority: must`
 
-WHEN the user runs `speck-pick`, speck SHALL show the list of groups in the graph,
+WHEN the user runs `speck-browse`, speck SHALL show the list of groups in the graph,
 in group order, each with its number of nodes, and WHEN the user opens a group,
 speck SHALL list the nodes of that group.
 
 #### REQ-PICK-001.1: Groups first
 - GIVEN a spec with 5 goals and 20 requirements
-- WHEN the user runs `speck-pick`
+- WHEN the user runs `speck-browse`
 - THEN the first two lines are `1-GOAL (5)` and `2-REQ (20)`
 
 #### REQ-PICK-001.2: Open a group
@@ -127,26 +127,26 @@ table, so they cannot disagree.
 - THEN `ctrl-o` goes back and the header says so, with no other change
 
 ### REQ-PICK-007: Missing tools
-`status: active` | `rev: 1` | `priority: must`
+`status: active` | `rev: 2` | `priority: must`
 
-IF `fzf` is not on the PATH or `$EDITOR` is not set, THEN `speck-pick` SHALL print
+IF `fzf` is not on the PATH or `$EDITOR` is not set, THEN `speck-browse` SHALL print
 an error that names the missing tool or variable to stderr and exit with code 1,
 and SHALL NOT guess a replacement.
 
 #### REQ-PICK-007.1: No fzf
 - GIVEN `fzf` is not on the PATH
-- WHEN the user runs `speck-pick`
+- WHEN the user runs `speck-browse`
 - THEN stderr says `fzf` was not found and the exit code is 1
 
 #### REQ-PICK-007.2: No editor
 - GIVEN `$EDITOR` is not set
-- WHEN the user runs `speck-pick`
+- WHEN the user runs `speck-browse`
 - THEN stderr says `EDITOR` is not set and the exit code is 1
 
 ### REQ-PICK-008: Only the graph
-`status: active` | `rev: 1` | `priority: must`
+`status: active` | `rev: 2` | `priority: must`
 
-The system SHALL build every list and preview of `speck-pick` from the document
+The system SHALL build every list and preview of `speck-browse` from the document
 `speck-graph --json` gives, and SHALL NOT read spec files itself, so the viewer
 holds no spec logic.
 

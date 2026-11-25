@@ -9,7 +9,7 @@ affects: [REQ-PICK-003, REQ-PICK-006]
 
 ## Context and problem
 
-`speck-pick` needs keys to open a node's neighbors, go back, jump to the groups
+`speck-browse` needs keys to open a node's neighbors, go back, jump to the groups
 list and open the editor. fzf uses the arrow keys for the search box cursor, so
 binding them costs something. Which keys, and how do we make them easy to change?
 

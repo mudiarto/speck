@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from speck.cli import EXIT_FAILURE, run_app
-from speck.commands import pick as pick_command
+from speck.commands import browse as pick_command
 from speck.pick import (
     GROUP,
     GROUPS,
@@ -70,12 +70,12 @@ DOC = {
 
 
 def test_groups_first_with_counts() -> None:
-    # verifies: REQ-PICK-001.1@1
+    # verifies: REQ-PICK-001.1@2
     assert lines_for(DOC, View())[:2] == ["1-GOAL\t1-GOAL (1)", "2-REQ\t2-REQ (2)"]
 
 
 def test_a_group_lists_its_nodes_with_titles() -> None:
-    # verifies: REQ-PICK-001.2@1
+    # verifies: REQ-PICK-001.2@2
     state = go_right(DOC, State(), "2-REQ")
     assert state.view == View(GROUP, "2-REQ")
     assert [line.split("\t")[0] for line in lines_for(DOC, state.view)] == ["REQ-GRAPH-001", "REQ-PICK-001"]
@@ -178,7 +178,7 @@ def test_one_table_moves_binding_and_header_together() -> None:
 def test_missing_fzf_is_an_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # verifies: REQ-PICK-007.1@1
+    # verifies: REQ-PICK-007.1@2
     # verifies: TP-0002.11@1
     monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.delenv("EDITOR", raising=False)
@@ -190,7 +190,7 @@ def test_missing_fzf_is_an_error(
 def test_missing_editor_is_an_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # verifies: REQ-PICK-007.2@1
+    # verifies: REQ-PICK-007.2@2
     fake = tmp_path / "fzf"
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)
@@ -201,7 +201,7 @@ def test_missing_editor_is_an_error(
 
 
 def test_a_new_node_in_the_graph_shows_up_unchanged() -> None:
-    # verifies: REQ-PICK-008.1@1
+    # verifies: REQ-PICK-008.1@2
     doc = {"nodes": [*DOC["nodes"], n("GOAL-099", "1-GOAL", "Extra")], "edges": DOC["edges"]}
     assert "GOAL-099" in "".join(lines_for(doc, View(GROUP, "1-GOAL")))
 
@@ -268,7 +268,7 @@ def test_edit_replaces_itself_with_the_editor(tmp_path: Path) -> None:
     (tmp_path / "state.json").write_text(json.dumps(state_to_dict(State())))
     env = {**os.environ, "SPECK_PICK_DIR": str(tmp_path), "EDITOR": "echo"}
     done = subprocess.run(
-        [sys.executable, "-m", "speck.commands.pick", "edit", "GOAL-006"],
+        [sys.executable, "-m", "speck.commands.browse", "edit", "GOAL-006"],
         check=False,
         env=env,
         capture_output=True,
