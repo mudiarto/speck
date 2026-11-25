@@ -12,6 +12,7 @@ import pytest
 
 from conftest import IMPLEMENTS, STORE_DESIGN, TASK_SPEC, VERIFIES, MakeRepo, load
 from speck.cli import run_app
+from speck.commands import inbox as inbox_command
 from speck.commands import next as next_command
 from speck.progress import (
     BLOCKED,
@@ -116,7 +117,7 @@ def test_marker_in_scenario_blocks_its_requirement(make_repo: MakeRepo) -> None:
 
 
 def test_questions_list_drafts_and_open_decisions(make_repo: MakeRepo) -> None:
-    # verifies: REQ-LOOP-003.1@2
+    # verifies: REQ-LOOP-003.1@3
     root = make_repo(
         built_repo(
             **{
@@ -275,7 +276,7 @@ def change_proposal(change_id: str, status: str) -> str:
 
 
 def test_inbox_lists_agent_decisions_that_block_nothing(make_repo: MakeRepo) -> None:
-    # verifies: REQ-LOOP-003.2@2
+    # verifies: REQ-LOOP-003.2@3
     root = make_repo(
         built_repo(
             **{
@@ -290,7 +291,7 @@ def test_inbox_lists_agent_decisions_that_block_nothing(make_repo: MakeRepo) -> 
 
 
 def test_inbox_lists_changes_waiting_for_approval(make_repo: MakeRepo) -> None:
-    # verifies: REQ-LOOP-003.3@2
+    # verifies: REQ-LOOP-003.3@3
     waiting, approved = "CHG-2026-11-25-late-completion", "CHG-2026-11-20-tags"
     root = make_repo(
         built_repo(
@@ -302,4 +303,35 @@ def test_inbox_lists_changes_waiting_for_approval(make_repo: MakeRepo) -> None:
     )
     found = {entry.item_id: entry for entry in inbox(load(root), lambda path: (root / path).read_text())}
     assert found[waiting].kind == "change"
-    assert approved not in found
+    assert found[approved].kind == "open-change"
+
+
+def test_inbox_lists_open_changes_that_block_nothing(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-003.4@3
+    in_flight, finished = "CHG-2026-11-20-tags", "CHG-2026-11-10-search"
+    root = make_repo(
+        built_repo(
+            **{
+                "speck/changes/2026-11-20-tags/proposal.md": change_proposal(in_flight, "in-progress"),
+                "speck/changes/2026-11-10-search/proposal.md": change_proposal(finished, "done"),
+            }
+        )
+    )
+    found = {entry.item_id: entry for entry in inbox(load(root), lambda path: (root / path).read_text())}
+    assert found[in_flight].kind == "open-change" and found[in_flight].blocks == ()
+    assert "in-progress" in found[in_flight].text
+    assert finished not in found
+
+
+def test_inbox_prints_one_labelled_block_per_entry(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
+    # verifies: REQ-LOOP-003.5@3
+    root = make_repo(built_repo(**{"speck/decisions/adr-0002-weekday.md": OPEN_ADR}))
+    assert run_app(inbox_command.app, ["--root", str(root)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith("-" * 64) and lines[0].endswith("1 of 1")
+    assert [line.split()[0] for line in lines[1:]] == ["kind", "id", "source", "text", "blocks"]
+    assert lines[2].split() == ["id", "ADR-0002"] and lines[5].split() == ["blocks", "REQ-TASK-007"]
+
+    assert run_app(inbox_command.app, ["--root", str(root), "--json"]) == 0
+    json_lines = capsys.readouterr().out.splitlines()
+    assert len(json_lines) == 1 and json.loads(json_lines[0])["item_id"] == "ADR-0002"

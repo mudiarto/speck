@@ -1,6 +1,6 @@
 ---
 id: CHG-2026-11-25-list-open-changes-in-speck-inbox
-status: draft         # draft | approved | in-progress | done | dropped
+status: done         # draft | approved | in-progress | done | dropped
 adds: [REQ-LOOP-003.4, REQ-LOOP-003.5]
 modifies: [REQ-LOOP-003]
 removes: []

@@ -3,7 +3,7 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-progress).
 
-implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@2, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
+implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ class InboxItem:
         item_id: The item it concerns, if any.
         blocks: IDs that this question holds up.
 
-    implements: REQ-LOOP-003@2
+    implements: REQ-LOOP-003@3
     """
 
     kind: str  # "draft", "decision", "clarification" or "spec-gap"
@@ -141,7 +141,7 @@ def blocked_ids(repo: Repo) -> set[str]:
 
 
 def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
-    """The user's inbox: drafts, changes to approve, decisions, markers, stuck tasks and spec gaps.
+    """The user's inbox: drafts, open changes, decisions, markers, stuck tasks and spec gaps.
 
     Args:
         repo: The parsed repository.
@@ -150,16 +150,22 @@ def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
     Returns:
         The entries, sorted by where they are written.
 
-    implements: REQ-LOOP-003@2, REQ-DERIVED-010@1
+    implements: REQ-LOOP-003@3, REQ-DERIVED-010@1
     """
     found: list[InboxItem] = []
     for item in repo.items_of(*_DRAFTABLE_KINDS):
         if item.status == "draft":
             found.append(InboxItem("draft", f"{item.id} is a draft: {item.title}", item.source, item.id, (item.id,)))
-    for change in repo.items_of(Kind.CHANGE):
+    for change in open_changes(repo):
         if change.status == "draft":
             found.append(
                 InboxItem("change", f"{change.id} waits for approval: {change.title}", change.source, change.id)
+            )
+        else:
+            # WHY listed although it blocks nothing: the user should see which changes
+            # are in flight or were never closed, not only how many (REQ-LOOP-003.4).
+            found.append(
+                InboxItem("open-change", f"{change.id} is {change.status}: {change.title}", change.source, change.id)
             )
     for decision in repo.items_of(Kind.DECISION):
         # WHY no blocks: an agent's decision is already in force; the entry only
