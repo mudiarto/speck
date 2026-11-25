@@ -36,10 +36,36 @@ If any of these is missing, find it in the change folder before you start.
    understand and change" below).
 5. Write or update the tests for each scenario the task delivers. Each test names
    what it proves: `# verifies: REQ-TASK-007.2@2`.
-6. When you re-check an existing file against a revised requirement, move its pin
-   to the new revision, even if nothing else changed.
+6. Keep the spec links in every file you touch alive (see "Keep spec links
+   alive" below).
 7. Run the fast checks on what you touched (the linter and the tests for those
    files). Leave the full suite to speck-tester.
+
+## Keep spec links alive
+
+The `implements:`, `verifies:` and `# WHY: ... (ID)` links are how a reader
+gets from code to the reason for it. A link that is missing, out of date or
+wrong is worse than none: it sends the reader to the wrong promise. You own the
+links in every file you touch, not only the lines you add.
+
+- **Add:** new code that delivers a requirement, derived requirement or decision
+  names it. A function that keeps a rule gets its own `implements:`; a module's
+  `implements:` lists what its functions deliver.
+- **Update:** when you re-check code against a revised item, move its pin to the
+  new revision, even if the code did not change. That records "checked".
+- **Move with the code:** when you move, split, merge or rename code, its links
+  go with it. Leave none behind on code that no longer does the work.
+- **Remove:** when code stops delivering an item (the behaviour moved elsewhere,
+  was deleted, or the item was removed), drop that ID from its links. When an
+  item is superseded, point to the item that replaced it, after checking the
+  code meets the new one.
+- **Stay true:** a link claims that this code keeps that promise. Never add an
+  ID because it is related, and never leave one that is no longer true.
+
+`speck check` finds stale revisions, links to removed items and untagged code.
+It cannot find a link on code that no longer does what the ID says, or new
+behaviour hiding in an already tagged module. Before you report, read the links
+in your diff and ask of each one: does this code still do that?
 
 ## Write code that is easy to understand and change
 
