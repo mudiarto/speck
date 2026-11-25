@@ -29,7 +29,13 @@ scenarios, design and decisions before reading code.
    `# WHY:` comment that gives the reason in plain words and cites a spec ID. `speck check --strict` is clean.
 4. **Tests:** each test really proves its scenario (not only that code runs),
    with the scenario's concrete values.
-5. **Basics:** errors handled, no secrets, no obvious security or data-loss risk,
+5. **Readability:** a stranger could understand and change the code without
+   this conversation: each function has one clear purpose and a name that says
+   it, names are domain words, the algorithm is the plainest one that works,
+   comments give reasons, and no knowledge is duplicated that could have one
+   home (see "Write code that is easy to understand and change" in
+   `speck-coder`). Name the line and the clearer alternative.
+6. **Basics:** errors handled, no secrets, no obvious security or data-loss risk,
    layering respected (data does not import logic or interface).
 
 ## Report
