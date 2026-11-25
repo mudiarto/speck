@@ -44,6 +44,13 @@ Skip what is already answered; return to earlier topics when an answer changes t
 6. **Constraints:** budget, platform, privacy and data, offline use, deadlines,
    existing systems it must work with.
 7. **Risks:** what is most likely to make this fail or be abandoned.
+8. **Proof it works:** how an agent will check, with no person watching, that the
+   product works for its user end to end: drive a browser, start the services in
+   containers, type into a real terminal, call the API. Ask what the user
+   expects; do not pick the tool here. Record the answer as an open ADR
+   (`speck new adr "End-to-end test mechanism"`) and hand it to
+   `speck-architect`, which researches the options and gets the user's
+   agreement (ADR-0017).
 
 ## Offer alternatives at every real fork
 

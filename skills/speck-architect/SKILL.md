@@ -62,6 +62,31 @@ design system), create an ADR with `speck new adr "<Question>"`:
 - A quality the user can notice (speed, accessibility, screen width) is a `QUAL-*`,
   not a convention.
 
+## End-to-end test mechanism
+
+Every project needs one way an agent can prove, unattended, that the product
+works for its user (ADR-0017). Settle it with the first components, because
+tests, fixtures and CI grow around it and it is expensive to change later.
+
+1. If `speck/conventions/testing.md` has no end-to-end rule, open or pick up the
+   ADR "End-to-end test mechanism".
+2. Research the options that fit the app shape, with current docs, and give each
+   one's setup cost, speed, flakiness, whether it runs headless in CI, and what
+   it cannot see. Typical shapes:
+   - Web UI: a browser driver such as Playwright, headless in CI.
+   - Services or a stack with a database: Docker Compose, then tests against
+     the running containers.
+   - CLI or TUI: a terminal multiplexer the agent can type into and read
+     (`zmx`, `tmux`), as in this repo's CONV-TEST-001.
+   - API: an HTTP client against a started server.
+   - Mobile or desktop: a simulator or emulator driver.
+3. Recommend one and ask the user to agree. Do not accept this ADR without them.
+4. Record it as a `CONV-TEST-*` convention (`speck new conv TEST "<Rule>"`,
+   `from: ADR-NNNN`) that says: the tool and how to install it, the exact
+   commands an agent runs, how to check the tool is there first (and to say so
+   when it is missing, never skip silently), and whether the run is part of
+   `[loop] verify` and CI or a manual check.
+
 ## Coding conventions
 
 If `speck/conventions/coding.md` holds only the starter rule, ask the user how
