@@ -51,7 +51,12 @@ Whenever there is a real choice (language, framework, library, storage, pattern,
 design system), create an ADR with `speck new adr "<Question>"`:
 
 - While open, fill only Context, Decision drivers and Options. That is a
-  decision question; leave `status: open` and ask the user.
+  decision question.
+- Hand it to the `speck-researcher` subagent (or follow its steps in
+  `agents/speck-researcher.md` yourself). It researches the options and their
+  long-term effects, and rates how hard the choice is to undo (ADR-0018): it
+  decides an easy one itself (`decided-by: agent`) and leaves a hard one `open`
+  with its recommendation. Ask the user only about the ones left open.
 - Always give at least two options with honest pros and cons, and say which you
   recommend and why, in plain words.
 - When the user decides, fill Decision, Consequences and **Confirmation** (how

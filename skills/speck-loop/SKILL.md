@@ -41,7 +41,10 @@ The prompt names it (`approve`, from `speck.toml`). Under `promises`, the defaul
   markers. Each one gives the options and your recommendation, in plain words,
   so the user can decide in a minute.
 - **Real alternatives go in an open ADR** whose `affects` names the draft or
-  requirement. Answering the ADR then settles both.
+  requirement. Answering the ADR then settles both. Then research it as
+  `agents/speck-researcher.md` says (ADR-0018): an easy-to-undo question you
+  decide yourself (`decided-by: agent`) and carry on; a hard-to-undo one stays
+  `open` with your recommendation and blocks only what it affects.
 - **Never change the promise of an `active` requirement** (no `rev` bump, no new
   meaning). Write a draft replacement or an open ADR instead.
 - Designs, tasks, code, tests, typo fixes and pin moves need no approval. That

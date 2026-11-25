@@ -100,7 +100,7 @@ one you recommend. The user accepts with `speck accept <ID>`, or answers the ADR
 | --- | --- |
 | A missing case of an active requirement (an edge case, an error) | A draft scenario under it: `#### REQ-X-001.4: ...` then `` `status: draft` `` |
 | New behaviour nobody asked for yet | A draft requirement (`speck new req`) |
-| A choice between real options | An open ADR (`speck new adr`) whose `affects` names the item |
+| A choice between real options | An open ADR (`speck new adr`) whose `affects` names the item, then researched by `speck-researcher`, which decides it only if it is easy to undo (ADR-0018) |
 | Unclear wording in an active requirement | A `[NEEDS CLARIFICATION: ...]` marker in that requirement |
 | A test of an implementation detail | Nothing to propose: a test case with `covers: test-only` |
 
