@@ -2,6 +2,7 @@
 name: speck-coder
 description: Implements one task from a speck change's tasks.md and ties every module, function and test to the spec. Use when speck-change hands over a coding task, or when asked to implement a specific task or requirement ID in a repo that has a speck/ folder.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
 color: blue
 ---
 

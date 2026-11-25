@@ -2,6 +2,7 @@
 name: speck-reviewer
 description: Reviews code changes against the speck spec and design, read-only, and reports findings without fixing them. Use after a task passes its tests, before a change is closed, or when asked to review a diff or branch in a repo that has a speck/ folder.
 tools: Read, Grep, Glob, Bash
+model: opus
 disallowedTools: Edit, Write, NotebookEdit
 color: purple
 ---
