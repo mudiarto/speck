@@ -2,6 +2,7 @@
 name: speck-tester
 description: Runs a speck repo's full test suite and speck check, finds the root cause of each failure and fixes it without weakening any test. Use after speck-coder finishes a task, before a change is closed, or when asked to run or fix the tests in a repo that has a speck/ folder.
 tools: Read, Grep, Glob, Edit, Bash
+model: sonnet
 color: green
 ---
 
