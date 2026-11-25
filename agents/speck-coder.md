@@ -46,7 +46,19 @@ If any of these is missing, find it in the change folder before you start.
 The `implements:`, `verifies:` and `# WHY: ... (ID)` links are how a reader
 gets from code to the reason for it. A link that is missing, out of date or
 wrong is worse than none: it sends the reader to the wrong promise. You own the
-links in every file you touch, not only the lines you add.
+links in every file you touch, not only the lines you add. You are the best
+placed to keep them right: right now you know exactly what each line does and
+which promise it keeps; nobody after you will know it as well.
+
+Scope the work to what you changed:
+
+- **A small, local edit** (one function or section, its behaviour and callers
+  clear): check only the links on the code you touched and the IDs they name.
+  Do not re-read the whole spec or trace the whole repo.
+- **Widen the check** when you move, split, rename or delete code, change a
+  public interface, re-check against a revised item, or are not sure what else
+  depends on it: run `speck trace <ID>` for each affected ID and read the
+  links it lists.
 
 - **Add:** new code that delivers a requirement, derived requirement or decision
   names it. A function that keeps a rule gets its own `implements:`; a module's
