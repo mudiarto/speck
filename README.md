@@ -153,14 +153,16 @@ it ("use speck-guide to start a spec for my app") or by typing `/speck-guide`.
 
 ### Subagents (Claude Code)
 
-Three [subagents](https://code.claude.com/docs/en/sub-agents) in
-[`agents/`](agents/) do the building, each in its own context:
+Four [subagents](https://code.claude.com/docs/en/sub-agents) in
+[`agents/`](agents/) do the building, each in its own context. Agents that follow
+a brief run on `sonnet`, agents that judge on `opus` (ADR-0016):
 
-| Agent | Does | Tools |
-| --- | --- | --- |
-| `speck-coder` | Implements one task from `tasks.md`, tagged to the spec | read, edit, shell |
-| `speck-tester` | Runs the full suite and `speck check`; fixes root causes, never weakens a test | read, edit, shell |
-| `speck-reviewer` | Checks the diff against spec and design; reports, never edits | read, shell |
+| Agent | Does | Tools | Model |
+| --- | --- | --- | --- |
+| `speck-coder` | Implements one task from `tasks.md`, tagged to the spec | read, edit, shell | sonnet |
+| `speck-tester` | Runs the full suite, `speck check` and the end-to-end check; fixes root causes, never weakens a test | read, edit, shell | sonnet |
+| `speck-reviewer` | Checks the diff against spec and design; reports, never edits | read, shell | opus |
+| `speck-researcher` | Researches an open ADR; decides it if easy to undo, else leaves it open with a recommendation (ADR-0018) | read, edit, shell, web | opus |
 
 You do not call them one by one. Ask the main session to build a change ("build
 CHG-2026-12-10-late-completion" or `/speck-change CHG-...`); the speck-change
