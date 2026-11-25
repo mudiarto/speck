@@ -1,6 +1,6 @@
 ---
 id: CHG-2026-11-24-add-spec-viewer-graph-and-picker
-status: approved         # draft | approved | in-progress | done | dropped
+status: done         # draft | approved | in-progress | done | dropped
 adds: [REQ-GRAPH-001, REQ-GRAPH-002, REQ-GRAPH-003, REQ-GRAPH-004, REQ-GRAPH-005, REQ-GRAPH-006, REQ-GRAPH-007, REQ-PICK-001, REQ-PICK-002, REQ-PICK-003, REQ-PICK-004, REQ-PICK-005, REQ-PICK-006, REQ-PICK-007, REQ-PICK-008]
 modifies: []
 removes: []
