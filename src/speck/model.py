@@ -100,7 +100,7 @@ def is_agent_decision(item: Item) -> bool:
     Returns:
         True for an accepted ADR whose front matter says ``decided-by: agent``.
 
-    implements: REQ-LOOP-003@2, REQ-LOOP-004@2
+    implements: REQ-LOOP-003@3, REQ-LOOP-004@2
     """
     return (
         item.kind is Kind.DECISION
