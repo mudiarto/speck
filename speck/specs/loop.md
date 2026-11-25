@@ -145,17 +145,22 @@ its change lists it under `stuck:`.
 - THEN the work item is `blocked`
 
 ### REQ-LOOP-006: Progress summary
-`status: active` · `rev: 1` · `priority: should`
+`status: active` · `rev: 2` · `priority: should`
 
 WHEN the user runs `speck-status`, speck SHALL print how many active
-requirements are in each state, how many questions and open changes remain, and
-whether the spec is complete: every active requirement verified, no question and
-no open change.
+requirements are in each state, how many questions and open changes remain, each
+open change's ID, status and title, oldest first, and whether the spec is
+complete: every active requirement verified, no question and no open change.
 
 #### REQ-LOOP-006.1: Counts
 - GIVEN one `verified` and one `not-built` requirement and no question
 - WHEN the user runs `speck-status`
 - THEN it reports 1 verified, 1 not-built and `complete: no`
+
+#### REQ-LOOP-006.2: Open changes by name
+- GIVEN `CHG-2026-11-20-tags` with `status: in-progress`, `CHG-2026-11-25-late-completion` with `status: draft` and `CHG-2026-11-10-search` with `status: done`
+- WHEN the user runs `speck-status`
+- THEN it reports 2 open changes and lists `CHG-2026-11-20-tags` (in-progress) and then `CHG-2026-11-25-late-completion` (draft), each with its title, and not `CHG-2026-11-10-search`
 
 ### REQ-LOOP-007: Loop settings
 `status: active` · `rev: 1` · `priority: must`
