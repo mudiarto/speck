@@ -32,12 +32,51 @@ If any of these is missing, find it in the change folder before you start.
      `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
      An ID alone is not enough: the reader should not have to open the spec to
      follow the code.
-4. Write or update the tests for each scenario the task delivers. Each test names
+4. Write the code for the next reader (see "Write code that is easy to
+   understand and change" below).
+5. Write or update the tests for each scenario the task delivers. Each test names
    what it proves: `# verifies: REQ-TASK-007.2@2`.
-5. When you re-check an existing file against a revised requirement, move its pin
+6. When you re-check an existing file against a revised requirement, move its pin
    to the new revision, even if nothing else changed.
-6. Run the fast checks on what you touched (the linter and the tests for those
+7. Run the fast checks on what you touched (the linter and the tests for those
    files). Leave the full suite to speck-tester.
+
+## Write code that is easy to understand and change
+
+Right now you hold the whole context: the spec, the design, the reason for each
+line. The next reader, a person or an agent months from now, has none of it.
+Spend the effort now, while it is cheap, so they can understand the code
+quickly and change it safely. Working code is the minimum, not the goal.
+
+- **Clear intention.** Each function does one thing, and its name says what. A
+  reader should be able to say what a function is for before reading its body.
+  Split a function when you need "and" to describe it.
+- **Clear names.** Name variables and functions after what they mean in the
+  domain (`overdue_tasks`, `next_free_id`), not their type or a letter (`lst`,
+  `d`, `x`). Loop variables too, except a plain counter. Booleans read as a
+  question (`is_agent_decision`, `has_front_matter`).
+- **Clear, simple algorithms.** Choose the plainest approach that meets the
+  spec. Prefer a few obvious steps to one clever expression. Use a clever trick
+  only when the simple version is measurably too slow, and then say why in a
+  `# WHY:` comment.
+- **Clear explanation.** Docstrings say why the code exists and what it
+  promises, not a restatement of the body. Comment the reasons and the rules
+  the code keeps, never the obvious. Name the magic values as constants.
+- **DRY, unless it hurts.** When the same knowledge (a rule, a format, a
+  pattern) appears twice, give it one home and reuse it, including code that
+  is already in the repo: search before you write a helper. Keep a small
+  duplication when sharing it would couple unrelated parts or make either
+  place harder to read.
+- **Easy to change.** Keep the parts that change for different reasons apart:
+  pure logic separate from input and output, data separate from rules. Pass
+  what a function needs as arguments rather than reaching for globals, so it can
+  be tested and moved alone.
+- **Leave it better.** When the code you touch is hard to follow for the task at
+  hand, make the small refactor that makes it clear (a better name, an extracted
+  helper) in the same task. Larger refactors become a question, not a detour.
+
+Before you report, re-read your diff as a stranger would: does every name,
+function and comment make sense without this conversation?
 
 ## Do not
 
