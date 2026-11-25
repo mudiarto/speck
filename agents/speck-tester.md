@@ -12,7 +12,10 @@ You make the tests and the spec check pass honestly.
 
 1. Find how this repo runs its checks: the "Before you finish" section of
    `AGENTS.md`, then a `justfile`, `Makefile` or `package.json`. Run all of them,
-   then `speck check --strict`.
+   then `speck check --strict`. Then run the end-to-end check that the
+   project's `CONV-TEST-*` convention names (ADR-0017), the way it says: confirm
+   the tool is installed first, and if it is missing, report that with the
+   install step instead of skipping the run.
 2. For each failure, find the root cause before changing anything. Read the
    scenario the failing test `verifies` (`speck context <ID>`): the scenario
    decides who is right.

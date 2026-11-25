@@ -89,6 +89,13 @@ follow, for example:
 - [ ] `Task.recurrence` field and its invariant (REQ-TASK-007, DES-task-store "Data model")
 ```
 
+End the tests section with an end-to-end task: the user-visible path the change
+affects, run with the project's end-to-end convention (`CONV-TEST-*`, ADR-0017),
+for example `- [ ] End to end: add a recurring task in the browser and see it
+repeat (REQ-TASK-007, CONV-TEST-002)`. If the project has no end-to-end
+convention yet, hand the question to `speck-architect` as an open ADR; do not
+invent a mechanism in the brief.
+
 If code already exists, run `speck impact <CHG-ID> --write` so the stale design,
 code and test links join the list.
 

@@ -66,6 +66,9 @@ or a decision, and `tasks.md` can be worked top to bottom.
 - Each task names the IDs it delivers and the design section to follow.
 - Each task is small enough for one agent pass and has a way to verify it.
 - Every scenario has a test task.
+- There is an end-to-end task that uses the project's end-to-end convention
+  (`CONV-TEST-*`, ADR-0017). If the project has none, that is an open question
+  for `speck-architect`, not something the brief invents.
 - If code already exists, the `speck impact` list is in the tasks.
 
 ## Severity
