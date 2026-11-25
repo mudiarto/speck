@@ -53,14 +53,14 @@ whose status is `open` or `proposed`, and each item whose section holds a
 - THEN `REQ-TASK-007` is `blocked`
 
 ### REQ-LOOP-003: The user's inbox
-`status: active` · `rev: 2` · `priority: must`
+`status: active` · `rev: 3` · `priority: must`
 
 WHEN the user runs `speck-inbox`, speck SHALL list every draft requirement,
 scenario, quality, goal and convention, every change with status `draft`, every
-decision with status `open` or `proposed`, every accepted decision with
-`decided-by: agent` (ADR-0018), every `NEEDS CLARIFICATION` marker, every stuck
-task of an open change and every test case with `covers: none`, each with its
-location and the IDs it blocks.
+other open change with its status, every decision with status `open` or
+`proposed`, every accepted decision with `decided-by: agent` (ADR-0018), every
+`NEEDS CLARIFICATION` marker, every stuck task of an open change and every test
+case with `covers: none`, each with its location and the IDs it blocks.
 
 #### REQ-LOOP-003.1: Drafts and open decisions
 - GIVEN a draft `REQ-TASK-008` and an open `ADR-0002` that affects `REQ-TASK-007`
@@ -75,7 +75,12 @@ location and the IDs it blocks.
 #### REQ-LOOP-003.3: Change waiting for approval
 - GIVEN `CHG-2026-11-25-late-completion` with `status: draft` and `CHG-2026-11-20-tags` with `status: approved`
 - WHEN the user runs `speck-inbox`
-- THEN `CHG-2026-11-25-late-completion` is listed as a change waiting for approval, and `CHG-2026-11-20-tags` is not listed
+- THEN `CHG-2026-11-25-late-completion` is listed as a change waiting for approval, and `CHG-2026-11-20-tags` is listed only as an open change, not as waiting for approval
+
+#### REQ-LOOP-003.4: Open changes in flight
+- GIVEN `CHG-2026-11-20-tags` with `status: in-progress` and `CHG-2026-11-10-search` with `status: done`
+- WHEN the user runs `speck-inbox`
+- THEN `CHG-2026-11-20-tags` is listed as an open change that is in progress and blocks nothing, and `CHG-2026-11-10-search` is not listed
 
 ### REQ-LOOP-004: Accept what waits on the user
 `status: active` · `rev: 2` · `priority: must`
@@ -145,22 +150,17 @@ its change lists it under `stuck:`.
 - THEN the work item is `blocked`
 
 ### REQ-LOOP-006: Progress summary
-`status: active` · `rev: 2` · `priority: should`
+`status: active` · `rev: 1` · `priority: should`
 
 WHEN the user runs `speck-status`, speck SHALL print how many active
-requirements are in each state, how many questions and open changes remain, each
-open change's ID, status and title, oldest first, and whether the spec is
-complete: every active requirement verified, no question and no open change.
+requirements are in each state, how many questions and open changes remain, and
+whether the spec is complete: every active requirement verified, no question and
+no open change.
 
 #### REQ-LOOP-006.1: Counts
 - GIVEN one `verified` and one `not-built` requirement and no question
 - WHEN the user runs `speck-status`
 - THEN it reports 1 verified, 1 not-built and `complete: no`
-
-#### REQ-LOOP-006.2: Open changes by name
-- GIVEN `CHG-2026-11-20-tags` with `status: in-progress`, `CHG-2026-11-25-late-completion` with `status: draft` and `CHG-2026-11-10-search` with `status: done`
-- WHEN the user runs `speck-status`
-- THEN it reports 2 open changes and lists `CHG-2026-11-20-tags` (in-progress) and then `CHG-2026-11-25-late-completion` (draft), each with its title, and not `CHG-2026-11-10-search`
 
 ### REQ-LOOP-007: Loop settings
 `status: active` · `rev: 1` · `priority: must`
