@@ -282,3 +282,7 @@ just fmt                    # format the code and the justfile
 just selftest               # install, link and uninstall in a throwaway home
 bin/speck selftest          # the speck front end
 ```
+
+## License
+
+[MIT](LICENSE)
