@@ -77,6 +77,10 @@ looks like a fact.
 
 - One row per (symbol, ID) pair (decided 2026-12-02): a function that implements
   three requirements has three lines, so updates and diffs touch one line each.
+- `symbol` is a plain path, `<file>::<qualified name>` (decided 2026-12-02), not a
+  SCIP symbol, which exists only where the repo builds. Tie-breaker: when a symbol
+  disappears and a new one has the same hash, it is the same code moved or renamed,
+  so the row is updated, not re-inferred.
 - `relation`: `implements`, `verifies` or `changed-for`.
 - `by`: `task` (automatic, from your own work), `inferred` (model) or `user`
   (confirmed by you).
