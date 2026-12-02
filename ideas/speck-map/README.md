@@ -90,6 +90,13 @@ looks like a fact.
   (decided 2026-12-02), so doc-only edits trigger no re-inference. Cost: a comment
   fix that changes meaning goes unnoticed.
 
+## File layout
+
+One JSONL file per source file, mirroring its path, such as
+`map/src/speck/parse.py.jsonl` (decided 2026-12-02). Updates are driven by code
+changes, so an upstream change to one source file touches one map file, and a
+moved source file moves one map file.
+
 ## Granularity: one row per function, not per line
 
 - Rows are per function (symbol). A line lookup finds the function that encloses
@@ -133,7 +140,6 @@ repos often do not do easily.
 
 ## Open questions
 
-- One map file per source file, or one per spec capability?
 - Which analyzer layer first? Probably tree-sitter for anchors, SCIP for references.
 - Are qualified names (or SCIP symbols) stable enough across commits to join on?
 - References:
