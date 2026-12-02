@@ -66,6 +66,28 @@ Callers of a changed symbol may change behaviour too; codebase-memory-mcp's
 Keep them as two relations (`changed-for` and `implements`), so a guess never
 looks like a fact.
 
+## Granularity: one row per function, not per line
+
+- Rows are per function (symbol). A line lookup finds the function that encloses
+  the line at query time; nothing is stored per line, and blame output is not stored.
+- Code that is not a function (top-level code, config, SQL, templates, generated
+  code, closures, very large functions) gets a class, file or line-range row.
+
+## Code you did not write (brownfield)
+
+Hooks only see your own work. Upstream commits arrive with no task attached, so:
+
+1. On pull: diff old upstream against new, find functions whose hash changed.
+2. Mark their rows stale.
+3. Re-infer only those, using the function's history as evidence
+   (`git log -L :<function>:<file>` lists the commits that touched one function;
+   their messages often name a PR or issue).
+
+| Who wrote it | How the row is made | Trust |
+| --- | --- | --- |
+| You, through speck | Automatically from the current task | Provenance high, meaning needs a check |
+| Upstream, anyone | Stale on pull, then re-inferred | Inferred, with evidence |
+
 ## Analyzer: what gives us symbols and references
 
 Three layers, cheapest first:
