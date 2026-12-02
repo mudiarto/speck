@@ -1,0 +1,95 @@
+# speck-map: from a piece of code to the spec behind it
+
+- Status: exploring
+- Started: 2026-12-02
+- Question: can speck keep a committed, text-based map from code symbols to spec
+  IDs, kept current from git history, that people and agents can query?
+- Decides it: a working `at FILE:LINE` lookup on speck itself and on one adopted
+  repo, with rows that survive a few upstream commits without manual fixing.
+- Related: [speck-adopt](../speck-adopt/README.md) fills a map;
+  [speck-clean](../speck-clean/README.md) relies on one.
+
+## Idea
+
+- **A map row is just another source of `Link`s.** Code tags (`implements:`,
+  `verifies:`) already become `Link` objects in `parse_source`. A map file is a
+  second source of the same links. Owned repos: tags in code, map derivable from
+  them. Adopted repos: the map is the only source.
+- **Anchor = qualified symbol name + content hash**, plus the commit it was checked
+  at. Lines are looked up at that commit, never stored as truth.
+- **The hash ignores speck comments**, or adding or removing tags would make every
+  row stale (and break speck-clean).
+
+## Maintenance from git
+
+Per new commit, for each row:
+
+- hash unchanged: update its line range silently;
+- hash changed: mark stale;
+- symbol gone: try git rename detection (`git diff -M`), then a symbol with the same
+  hash elsewhere, then ask.
+
+Callers of a changed symbol may change behaviour too; codebase-memory-mcp's
+`detect_changes` can list them.
+
+## "Which spec caused this code?"
+
+1. The map row (main route).
+2. `git blame` then commit then change ID. Fallback only: just 7 of speck's last 33
+   commit subjects name an ID. It becomes useful only if commits must name their
+   change.
+
+## Storage
+
+- Source of truth: JSONL, committed (decided 2026-12-02: the map is for machines,
+  not people). It departs from principle 1, so it needs an ADR before code.
+- Fast search: a rebuildable cache, like `.speck/index.jsonl` (REQ-PARSE-006).
+  SQLite (`sqlite3`, standard library, no new dependency) only once search is
+  measurably slow.
+
+## Interfaces
+
+- People: an `at FILE:LINE` view in `speck-browse`.
+- Agents: `speck-map at FILE:LINE --json`; an MCP server as a thin wrapper over the
+  CLI, so the logic lives in one place.
+
+## Filling the map automatically: two kinds of row
+
+- **Provenance (automatic, complete):** "this code was last changed while working
+  on REQ-X". speck-loop already knows the current work item, so after a task passes
+  verify it can diff the task's commit and write a row for each changed symbol, with
+  no help from the agent. Combined with blame, every line gets one.
+  Noise: refactors and helper fixes done during a task get the task's ID.
+- **Meaning (judged, partial):** "this code implements REQ-X". Needs a person or a
+  model to confirm. Provenance rows are the candidates it starts from.
+
+Keep them as two relations (`changed-for` and `implements`), so a guess never
+looks like a fact.
+
+## Analyzer: what gives us symbols and references
+
+Three layers, cheapest first:
+
+- **tree-sitter:** syntax only. Symbols and line ranges, no build setup needed.
+  Enough for anchors and hashes.
+- **SCIP indexers** (scip-python, scip-typescript, scip-java, ...): one batch run
+  per commit, writes definitions and references with global symbol strings
+  (scheme, package, descriptors). Batch per commit fits a map better than a live
+  server, and the symbol strings may answer "are names stable?".
+- **LSP via a client library** such as multilspy (Microsoft, Python): starts real
+  language servers and asks them (definitions, references, call hierarchy).
+  Most precise, but slow to start and needs the project's dependencies installed.
+
+Also already installed: codebase-memory-mcp (symbols, calls, `detect_changes`).
+Every layer except tree-sitter needs the target repo to build, which adopted
+repos often do not do easily.
+
+## Open questions
+
+- One map file per source file, or one per spec capability?
+- Which analyzer layer first? Probably tree-sitter for anchors, SCIP for references.
+- Are qualified names (or SCIP symbols) stable enough across commits to join on?
+- References:
+  [multilspy](https://pypi.org/project/multilspy/),
+  [SCIP](https://github.com/sourcegraph/scip),
+  [SCIP symbol format (Rust crate)](https://docs.rs/crate/scip/0.8.0/source/src/symbol.rs).
