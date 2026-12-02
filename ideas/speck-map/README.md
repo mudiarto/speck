@@ -140,8 +140,26 @@ repos often do not do easily.
 
 ## Open questions
 
-- Which analyzer layer first? Probably tree-sitter for anchors, SCIP for references.
-- Are qualified names (or SCIP symbols) stable enough across commits to join on?
+- Tie-breaker for identical code: apply it only when exactly one new symbol has the
+  hash (small identical functions, such as getters, share one), else mark stale?
+- Which analyzer first? Leaning: tree-sitter for symbols and ranges, SCIP for
+  references only where the repo builds.
+- Qualified names: how are nested functions, overloads, closures and anonymous
+  functions named?
+- Code that is not a function: exact row format for class, file and line-range rows.
+- Hash normalization: removing comments needs a parser per language (tree-sitter?).
+- Should a change to a function also mark its callers stale (codebase-memory-mcp
+  `detect_changes` lists them), or only the function itself?
+- Background re-inference: what runs it (speck-loop, cron, a queue), and how does a
+  lookup present a stale row?
+- ADR for JSONL as a source, against principle 1.
+- Where the map folder lives: in the repo, or in the overlay (speck-clean)?
+- Parser: how map rows become `Link`s next to code tags. In owned repos, is the
+  map derived from tags, or do both exist?
+- Fast search: when does SQLite earn its place, and what does it index?
+- Interfaces: `at FILE:LINE` in `speck-browse`, a `--json` CLI, an MCP wrapper.
+  Which first?
+- Does `git log -L :<function>:<file>` find functions in the languages we care about?
 - References:
   [multilspy](https://pypi.org/project/multilspy/),
   [SCIP](https://github.com/sourcegraph/scip),

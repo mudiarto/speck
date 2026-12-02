@@ -14,10 +14,9 @@ full verification; evidence is the trust signal instead.
 
 ## Current direction
 
-- **No tags in the code.** A map links code to the spec: one Markdown map file per
-  source file, one row per symbol, with ID, relation, the commit it was checked at,
-  a content hash and the evidence. Code stays untouched, so upstream rebases do not
-  conflict.
+- **No tags in the code.** A map links code to the spec; its format is decided in
+  [speck-map](../speck-map/README.md) (JSONL, one file per source file, one row per
+  symbol and ID). Code stays untouched, so upstream rebases do not conflict.
 - **Spec lives beside the code on a branch that only adds files** (`speck/`,
   `speck.toml`, the map). A jj mega merge is needed only if we also carry patches.
 - **One command, `speck-adopt`, on the same data model**, with subcommands
@@ -70,6 +69,26 @@ a tool for the map and keep speck data in our Markdown map, joined by qualified 
 Experiment on a stripped copy of speck (no `speck/`, changes, tags, git history or
 docs that quote the spec): hand-write one map file for `parse.py`, let a local model
 extract claims, and compare them with the real `REQ-PARSE-*`.
+
+## Open questions
+
+- Where does the spec live: a branch in the upstream repo that only adds files, or
+  the private overlay from [speck-clean](../speck-clean/README.md)?
+- Command layout: `speck-adopt` with subcommands departs from ADR-0002 (one thin
+  command per job). Write an ADR, or split into separate commands?
+- Does a new `inferred` status really skip the check rules and the inbox? Not tested.
+- Renumbering: derived requirements are "never renumbered" (REQ-DERIVED-007). Write
+  an exception for inferred specs? When are IDs frozen?
+- Grouping: use temporary claim keys until capabilities are settled, then assign IDs?
+- Level of detail: what becomes a `REQ-*` (public behaviour) and what a `DES-*`
+  (internals)?
+- Which local model and agent CLI run steps 3 and 4? How is the 10% false-claim
+  rate measured (sample size, who judges)?
+- Experiment: how to strip the speck copy so nothing leaks the answer (git
+  history, docs that quote the spec, skills)?
+- Sandbox for reading untrusted repos and running their tests: what tool?
+- Vision: add a goal for understanding code you did not write, or keep adopt
+  outside speck's scope?
 
 ## Side findings
 
