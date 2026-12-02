@@ -3,6 +3,9 @@
 speck is specified with speck. The spec in `speck/` is the source of truth; code
 follows it.
 
+`ideas/` holds undecided research (see `ideas/README.md`). It is not spec: do not
+build from it or cite it as a requirement.
+
 ## Before you write anything
 
 Get the latest copy before any write to the repo: code, tests, spec, ADRs, changes
