@@ -66,6 +66,26 @@ Callers of a changed symbol may change behaviour too; codebase-memory-mcp's
 Keep them as two relations (`changed-for` and `implements`), so a guess never
 looks like a fact.
 
+## Row shape (draft)
+
+```json
+{"symbol": "src/speck/parse.py::parse_source", "kind": "function",
+ "hash": "9f31c2", "commit": "cec8b82",
+ "relation": "implements", "id": "REQ-PARSE-004", "rev": 1,
+ "by": "inferred", "evidence": ["code", "test"], "status": "current"}
+```
+
+- One row per (symbol, ID) pair (decided 2026-12-02): a function that implements
+  three requirements has three lines, so updates and diffs touch one line each.
+- `relation`: `implements`, `verifies` or `changed-for`.
+- `by`: `task` (automatic, from your own work), `inferred` (model) or `user`
+  (confirmed by you).
+- `status`: `current` or `stale`. A stale row keeps its ID until re-inferred, so
+  lookups still answer, with a warning.
+- The hash covers the symbol's text with comments and whitespace removed
+  (decided 2026-12-02), so doc-only edits trigger no re-inference. Cost: a comment
+  fix that changes meaning goes unnoticed.
+
 ## Granularity: one row per function, not per line
 
 - Rows are per function (symbol). A line lookup finds the function that encloses
