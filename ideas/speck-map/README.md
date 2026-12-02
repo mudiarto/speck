@@ -79,7 +79,8 @@ Hooks only see your own work. Upstream commits arrive with no task attached, so:
 
 1. On pull: diff old upstream against new, find functions whose hash changed.
 2. Mark their rows stale.
-3. Re-infer only those, using the function's history as evidence
+3. Re-infer only those in a background batch (decided 2026-12-02), so a pull stays
+   fast and the cost lands on the idle local model. Use the function's history as evidence
    (`git log -L :<function>:<file>` lists the commits that touched one function;
    their messages often name a PR or issue).
 
