@@ -44,6 +44,22 @@ the map itself.
   tests after.
 - The map hash must ignore speck comments, or stripping marks every row stale.
 
+## Open questions
+
+- Overlay location: a folder inside the code repo hidden by `.git/info/exclude`
+  (with its own nested git repo), a sibling folder, or a jj workspace?
+- Config discovery: an environment variable, or a config file inside the overlay?
+- Map mode: how do the skills (speck-coder, speck-loop) switch from writing tags to
+  writing map rows?
+- Guard or strip: is `speck-clean --check` enough, or do we also need a command
+  that moves tags into the map?
+- Agent instructions are artifacts too: where do speck's AGENTS.md lines and skills
+  live (`CLAUDE.local.md`, user-level settings)?
+- Commit messages: who keeps spec IDs out of them, and is the commit-to-task link
+  kept in `git notes` or in the overlay?
+- Tests you write with speck merge upstream: their `verifies` links live only in
+  the map. Enough?
+
 ## Gaps
 
 - speck reads `speck.toml` only from the repo root, and that file is itself an
