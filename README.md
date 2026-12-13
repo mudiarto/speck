@@ -16,7 +16,8 @@ and tests and tie every part back to the spec; `speck check` proves they agree.
 
 **Read the guide: [mudiarto.github.io/speck](https://mudiarto.github.io/speck/)**
 (source in [docs/](docs/README.md)). It explains [why speck exists](docs/why.md),
-[how to install it](docs/install.md), [the IDs](docs/ids.md),
+[how to install it](docs/install.md),
+[how to work with your agent](docs/agent-workflow.md), [the IDs](docs/ids.md),
 [a change from start to end](docs/workflow.md), [the commands](docs/commands.md),
 [the checks](docs/checks.md), [the skills and agents](docs/skills.md),
 [the settings](docs/settings.md) and [format versions](docs/formats.md).
