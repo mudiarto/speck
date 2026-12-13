@@ -47,6 +47,9 @@ Shape on disk:
 
 ## Decision
 
+The ID form (I1) is replaced by ADR-0019 (2026-12-12): designs are `DES-PARSER`
+and their rules `DES-PARSER-002`. The folder and file layout below still stands.
+
 Chosen: **I1, P1, S2**, agreed with the user on 2026-11-24. `DES-parser` is
 `speck/architecture/components/parser.md`. When it grows, extra files go in
 `speck/architecture/components/parser/`, for example `parser/models.md` or
