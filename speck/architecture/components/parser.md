@@ -1,7 +1,7 @@
 ---
 id: DES-PARSER
 status: active
-satisfies: [REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
+satisfies: [REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
 decisions: [ADR-0001, ADR-0002, ADR-0005]
 code: [src/speck/parse.py]
 ---
@@ -24,6 +24,10 @@ Never judges: problems are found by DES-RULES.
   `queries.section_text` both use it, so they agree on where a section ends.
 - `parse_source(path, text, relation_kind) -> list[Link]`: `implements:` and
   `verifies:` tags in code and tests.
+- `find_wrapped_tags(path, text) -> list[Source]`: lines right after a tag that
+  hold only IDs; `build_repo` keeps them in `Repo.wrapped_tags` for the
+  `wrapped-tag` rule (REQ-CHECK-012). Not markers: a marker is a question that
+  blocks work, and this is a typo to fix.
 - `build_repo(root, config) -> Repo`.
 
 ## Behaviour

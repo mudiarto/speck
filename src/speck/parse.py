@@ -17,6 +17,7 @@ from markdown_it import MarkdownIt
 from speck.config import Config
 from speck.model import (
     DEFAULT_STATUS,
+    ID_PATTERN,
     IMPLEMENTS,
     LINK_KEYS,
     MENTIONS,
@@ -484,6 +485,40 @@ def parse_source(path: str, text: str) -> list[Link]:
     return links
 
 
+def find_wrapped_tags(path: str, text: str) -> list[Source]:
+    """Find lines right after a tag that hold nothing but IDs.
+
+    Such a line is a tag wrapped by hand; ``parse_source`` reads only the tag's own
+    line, so its IDs would be lost without a word.
+
+    Args:
+        path: Repo-relative path, used in sources.
+        text: The file contents.
+
+    Returns:
+        The source of each wrapped line.
+
+    implements: REQ-CHECK-012@1
+
+    >>> tag = "implements" + ":"  # split so this file is not tagged
+    >>> find_wrapped_tags("a.py", f"{tag} REQ-A-001@1,\\nREQ-A-002@1\\n")
+    [Source(path='a.py', line=2)]
+    >>> find_wrapped_tags("a.py", f"{tag} REQ-A-001@1\\nStores tasks (see REQ-A-002).\\n")
+    []
+    """
+    lines = text.splitlines()
+    wrapped: list[Source] = []
+    for index in range(1, len(lines)):
+        if not _TAG.search(lines[index - 1]):
+            continue
+        # WHY strip comment marks and commas: what is left must be empty for the
+        # line to hold only IDs; any prose means it is not a wrapped tag.
+        leftover = ID_PATTERN.sub("", lines[index]).replace(",", "").strip(" \t#/*;-")
+        if not leftover and ID_PATTERN.search(lines[index]):
+            wrapped.append(Source(path, index + 1))
+    return wrapped
+
+
 # =============================================================================
 # Whole repository
 # =============================================================================
@@ -514,7 +549,7 @@ def build_repo(root: Path, config: Config) -> Repo:
     Returns:
         The parsed Repo.
 
-    implements: REQ-PARSE-001@3, REQ-PARSE-004@1
+    implements: REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-CHECK-012@1
     """
     repo = Repo()
     spec_root = root / config.spec_dir
@@ -530,5 +565,7 @@ def build_repo(root: Path, config: Config) -> Repo:
     test_file_set = set(repo.test_files)
     repo.code_files = [path for path in _glob_files(root, config.code_globs) if path not in test_file_set]
     for source_path in repo.code_files + repo.test_files:
-        repo.links.extend(parse_source(source_path, _read(root / source_path)))
+        text = _read(root / source_path)
+        repo.links.extend(parse_source(source_path, text))
+        repo.wrapped_tags.extend(find_wrapped_tags(source_path, text))
     return repo

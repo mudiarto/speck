@@ -26,7 +26,7 @@ EXIT CODES
     1  a file could not be written, or the design for derived is unknown
     2  usage error (unknown kind, missing title)
 """
-# implements: REQ-CHANGE-004@2, REQ-DERIVED-011@2, DES-CLI, DES-SCAFFOLD-001@1
+# implements: REQ-CHANGE-004@3, REQ-DERIVED-011@2, DES-CLI, DES-SCAFFOLD-001@1
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def new_command(
     words
         CAP or AREA first for req and conv, the design ID first for derived, then the title.
 
-    implements: REQ-CHANGE-004@2, REQ-DERIVED-011@2
+    implements: REQ-CHANGE-004@3, REQ-DERIVED-011@2
     """
     output = Output("speck-new", json_output)
     needed = 2 if kind in _NEEDS_GROUP else 1
@@ -135,6 +135,6 @@ def new_command(
 def main() -> None:
     """Console-script entry point.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     main_for(app)

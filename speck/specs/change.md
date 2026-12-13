@@ -48,7 +48,7 @@ list as unchecked tasks to the change's `tasks.md`, unless `--dry-run` is given.
 - THEN `tasks.md` ends with an `## Impact` section of `- [ ]` items
 
 ### REQ-CHANGE-004: New items with the next free ID
-`status: active` · `rev: 2` · `priority: must`
+`status: active` · `rev: 3` · `priority: must`
 
 WHEN the user runs `speck-new <kind> ...`, speck SHALL create the item from its
 template with the next unused ID, and SHALL NOT overwrite an existing file. A
@@ -80,6 +80,11 @@ lower-case with `-` between words, and a change folder starts with the date.
 - GIVEN today is 2026-12-10
 - WHEN the user runs `speck-new change "Late completion"`
 - THEN `speck/changes/2026-12-10-late-completion/proposal.md` is created with `id: CHG-LATE_COMPLETION-20261210`
+
+#### REQ-CHANGE-004.6: Convention joins its area's file
+- GIVEN `speck/conventions/coding.md` holding `CONV-CODE-001`
+- WHEN the user runs `speck-new conv CODE "Small functions"`
+- THEN `### CONV-CODE-002: Small functions` is appended to `speck/conventions/coding.md`, and no other file is created
 
 ### REQ-CHANGE-005: Scaffold a repo
 `status: active` · `rev: 1` · `priority: must`

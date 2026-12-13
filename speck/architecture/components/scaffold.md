@@ -1,7 +1,7 @@
 ---
 id: DES-SCAFFOLD
 status: active
-satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@2, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@2, REQ-DERIVED-012@1]
+satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@2, REQ-DERIVED-012@1]
 code: [src/speck/scaffold.py, src/speck/templates/]
 ---
 # Scaffolding
@@ -23,6 +23,9 @@ records (path, action, content). Only `apply_writes` touches the disk, so
   (REQ-CHANGE-004, ADR-0019).
 - `plan_new_change` names the folder `<YYYY-MM-DD>-<slug>` and the ID
   `CHG-<NAME>-<YYYYMMDD>`, so folders sort by date and IDs follow ADR-0019.
+- `plan_new_convention` appends to the file that already defines the area's
+  conventions, and creates `conventions/<area>.md` only for a new area
+  (REQ-CHANGE-004.6), as `plan_new_requirement` does for capabilities.
 - `plan_new_derived(repo, config, design_id, title) -> (list[PlannedWrite], str | None)`:
   appends the next `DES-<NAME>-<NNN>` to the design's own file; the number counts
   every definition, removed ones too (REQ-DERIVED-011). The second value is a

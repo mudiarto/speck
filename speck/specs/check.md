@@ -139,6 +139,24 @@ report a warning, so every module stays tied to the spec.
 - WHEN the user runs `speck-check`
 - THEN a warning `untraced-code` names the file
 
+### REQ-CHECK-012: Wrapped tags
+`status: active` · `rev: 1` · `priority: should`
+
+IF a line in a file matched by the code or test globs directly follows an
+`implements:` or `verifies:` tag and holds nothing but IDs, THEN speck SHALL report
+a warning `wrapped-tag` naming that line, because speck reads only the tag's own
+line (REQ-PARSE-004) and the IDs on it would be lost.
+
+#### REQ-CHECK-012.1: IDs wrapped onto the next line
+- GIVEN `src/app/store.py` with a docstring line `implements: REQ-A-001@1,` followed by `REQ-A-002@1`
+- WHEN the user runs `speck-check`
+- THEN a warning `wrapped-tag` names `src/app/store.py` and the line holding `REQ-A-002@1`
+
+#### REQ-CHECK-012.2: Prose after a tag
+- GIVEN `src/app/store.py` with `implements: REQ-A-001@1` followed by the line `Stores tasks (see REQ-A-002).`
+- WHEN the user runs `speck-check`
+- THEN no `wrapped-tag` warning is reported
+
 ### REQ-CHECK-011: Exit status
 `status: active` · `rev: 1` · `priority: must`
 
