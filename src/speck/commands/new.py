@@ -14,7 +14,7 @@ EXAMPLES
     speck-new req TASK "Recurring tasks"
     speck-new adr "Sync strategy"
     speck-new goal "Fast feedback"
-    speck-new derived DES-store "Cache expires after 5 minutes"
+    speck-new derived DES-STORE "Cache expires after 5 minutes"
     speck-new change "Late completion" --dry-run
 
 IO CONTRACT
@@ -26,7 +26,7 @@ EXIT CODES
     1  a file could not be written, or the design for derived is unknown
     2  usage error (unknown kind, missing title)
 """
-# implements: REQ-CHANGE-004@1, REQ-DERIVED-011@1, DES-cli, DES-scaffold.R1@1
+# implements: REQ-CHANGE-004@2, REQ-DERIVED-011@2, DES-CLI, DES-SCAFFOLD-001@1
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def new_command(
     words
         CAP or AREA first for req and conv, the design ID first for derived, then the title.
 
-    implements: REQ-CHANGE-004@1, REQ-DERIVED-011@1
+    implements: REQ-CHANGE-004@2, REQ-DERIVED-011@2
     """
     output = Output("speck-new", json_output)
     needed = 2 if kind in _NEEDS_GROUP else 1
@@ -99,10 +99,13 @@ def new_command(
         writes = plan_new_convention(repo, config, words[0], title)
     elif kind == "adr":
         writes = plan_new_adr(repo, config, title, today)
-    elif kind == "change":
-        writes = plan_new_change(config, title, today)
-    elif kind == "design":
-        writes = plan_new_design(config, title)
+    elif kind in ("change", "design"):
+        try:
+            writes = plan_new_change(config, title, today) if kind == "change" else plan_new_design(config, title)
+        except ValueError as bad_title:
+            # WHY usage error: the title becomes the ID's NAME, which must start with a letter (ADR-0019).
+            output.error(str(bad_title))
+            return EXIT_USAGE
     elif kind == "derived":
         writes, refusal = plan_new_derived(repo, config, words[0], title)
         if refusal:
@@ -132,6 +135,6 @@ def new_command(
 def main() -> None:
     """Console-script entry point.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     main_for(app)

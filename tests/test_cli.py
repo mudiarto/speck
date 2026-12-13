@@ -1,6 +1,6 @@
 """Tests for command wiring: streams, JSON output, exit codes.
 
-implements: DES-cli
+implements: DES-CLI
 """
 
 from __future__ import annotations

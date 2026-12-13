@@ -1,6 +1,6 @@
 """Tests for the picker's lists, state, previews, editor command and tool checks.
 
-implements: DES-pick
+implements: DES-PICK
 """
 
 from __future__ import annotations
@@ -57,13 +57,13 @@ DOC = {
         n("GOAL-006", "1-GOAL", "Navigate the spec"),
         n("REQ-GRAPH-001", "2-REQ", "Graph document", state="stale", flags=["stale", "not-built"]),
         n("REQ-PICK-001", "2-REQ", "Start at the groups", open_question=True),
-        n("DES-graph", "3-DES", "Graph", kind="design"),
+        n("DES-GRAPH", "3-DES", "Graph", kind="design"),
         n("src/store.py", "6-CODE", kind="code", file="src/store.py", line=3),
     ],
     "edges": [
         edge("REQ-GRAPH-001", "GOAL-006"),
         edge("REQ-PICK-001", "GOAL-006"),
-        edge("DES-graph", "REQ-GRAPH-001", "satisfies"),
+        edge("DES-GRAPH", "REQ-GRAPH-001", "satisfies"),
         edge("src/store.py", "REQ-GRAPH-001", "implements"),
     ],
 }
@@ -91,7 +91,7 @@ def test_neighbors_of_a_goal() -> None:
 def test_neighbors_follow_links_both_ways_in_group_order() -> None:
     # verifies: REQ-PICK-002.2@1
     ids = [line.split("\t")[0] for line in lines_for(DOC, View(NEIGHBORS, "REQ-GRAPH-001"))]
-    assert ids == ["GOAL-006", "DES-graph", "src/store.py"]
+    assert ids == ["GOAL-006", "DES-GRAPH", "src/store.py"]
 
 
 def test_node_without_links_keeps_the_list_and_says_so() -> None:
@@ -129,7 +129,7 @@ def test_preview_is_a_tree_with_titles() -> None:
     # verifies: REQ-PICK-004.1@1
     lines = preview_for(DOC, "REQ-GRAPH-001").splitlines()
     assert lines[0].startswith("REQ-GRAPH-001  Graph document")
-    assert lines[1:5] == ["1-GOAL", "  GOAL-006  Navigate the spec", "3-DES", "  DES-graph  Graph"]
+    assert lines[1:5] == ["1-GOAL", "  GOAL-006  Navigate the spec", "3-DES", "  DES-GRAPH  Graph"]
 
 
 def test_preview_is_cut_to_the_width() -> None:
@@ -169,7 +169,7 @@ def test_header_names_every_key() -> None:
 
 def test_one_table_moves_binding_and_header_together() -> None:
     # verifies: REQ-PICK-006.2@1
-    # verifies: DES-pick.R1@1
+    # verifies: DES-PICK-001@1
     keys = tuple(Key("ctrl-o", key.label, key.action) if key.action == "left" else key for key in KEYS)
     binds = bind_args(keys, "cb")
     assert any(b.startswith("ctrl-o:") and "step left" in b for b in binds) and "ctrl-o: back" in header(keys)
@@ -214,7 +214,7 @@ def test_tab_in_a_title_does_not_split_the_line() -> None:
 
 def test_hostile_id_cannot_end_the_vim_string() -> None:
     # verifies: TP-0002.8@1
-    # verifies: DES-pick.R3@1
+    # verifies: DES-PICK-003@1
     command = editor_command("nvim", DOC["nodes"][4], "X'; !rm -rf ~; '")
     assert isinstance(command, list) and command[3] == "let @/='\\VX''; !rm -rf ~; '''"
 
@@ -280,7 +280,7 @@ def test_edit_replaces_itself_with_the_editor(tmp_path: Path) -> None:
 def test_later_moves_read_the_saved_graph(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # verifies: DES-pick.R2@1
+    # verifies: DES-PICK-002@1
     (tmp_path / "graph.json").write_text(json.dumps(DOC))
     (tmp_path / "state.json").write_text(json.dumps(state_to_dict(State())))
     monkeypatch.setenv("SPECK_PICK_DIR", str(tmp_path))
@@ -299,7 +299,7 @@ def test_enter_on_a_group_opens_it_and_on_a_node_edits(
     assert pick_command.step("edit", "1-GOAL") == 0
     assert "reload(" in capsys.readouterr().out
     assert pick_command.step("edit", "GOAL-006") == 0
-    assert "execute(" in capsys.readouterr().out  # verifies: DES-pick.R4@1
+    assert "execute(" in capsys.readouterr().out  # verifies: DES-PICK-004@1
 
 
 def test_a_move_clears_the_typed_query() -> None:

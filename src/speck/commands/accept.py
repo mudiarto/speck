@@ -10,7 +10,7 @@ An open ADR is answered by writing its Decision section, not with this command.
 
 EXAMPLES
     speck-accept REQ-TASK-008
-    speck-accept CHG-2026-12-10-late-completion
+    speck-accept CHG-LATE_COMPLETION-20261210
     speck-accept ADR-0018
     speck-accept REQ-TASK-008 REQ-TASK-009 --dry-run
 
@@ -23,7 +23,7 @@ EXIT CODES
     1  an ID is unknown or cannot be accepted; no file was changed
     2  usage error
 """
-# implements: REQ-LOOP-004@2, DES-cli
+# implements: REQ-LOOP-004@2, DES-CLI
 
 from __future__ import annotations
 

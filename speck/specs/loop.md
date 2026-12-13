@@ -73,14 +73,14 @@ case with `covers: none`, each with its location and the IDs it blocks.
 - THEN `ADR-0005` is listed as an agent decision that blocks nothing, and `ADR-0004` is not listed
 
 #### REQ-LOOP-003.3: Change waiting for approval
-- GIVEN `CHG-2026-11-25-late-completion` with `status: draft` and `CHG-2026-11-20-tags` with `status: approved`
+- GIVEN `CHG-LATE_COMPLETION-20261125` with `status: draft` and `CHG-TAGS-20261120` with `status: approved`
 - WHEN the user runs `speck-inbox`
-- THEN `CHG-2026-11-25-late-completion` is listed as a change waiting for approval, and `CHG-2026-11-20-tags` is listed only as an open change, not as waiting for approval
+- THEN `CHG-LATE_COMPLETION-20261125` is listed as a change waiting for approval, and `CHG-TAGS-20261120` is listed only as an open change, not as waiting for approval
 
 #### REQ-LOOP-003.4: Open changes in flight
-- GIVEN `CHG-2026-11-20-tags` with `status: in-progress` and `CHG-2026-11-10-search` with `status: done`
+- GIVEN `CHG-TAGS-20261120` with `status: in-progress` and `CHG-SEARCH-20261110` with `status: done`
 - WHEN the user runs `speck-inbox`
-- THEN `CHG-2026-11-20-tags` is listed as an open change that is in progress and blocks nothing, and `CHG-2026-11-10-search` is not listed
+- THEN `CHG-TAGS-20261120` is listed as an open change that is in progress and blocks nothing, and `CHG-SEARCH-20261110` is not listed
 
 #### REQ-LOOP-003.5: One block per entry
 - GIVEN an open `ADR-0002` that affects `REQ-TASK-007`
@@ -114,8 +114,8 @@ THEN speck SHALL change no file and exit 1.
 - THEN its front matter reads `decided-by: user`, its status stays `accepted` and the rest of the file is unchanged
 
 #### REQ-LOOP-004.5: Approve a change
-- GIVEN `CHG-2026-11-25-late-completion` with `status: draft`
-- WHEN the user runs `speck-accept CHG-2026-11-25-late-completion`
+- GIVEN `CHG-LATE_COMPLETION-20261125` with `status: draft`
+- WHEN the user runs `speck-accept CHG-LATE_COMPLETION-20261125`
 - THEN its `proposal.md` reads `status: approved` and the rest of the file is unchanged
 
 #### REQ-LOOP-004.2: Not a draft

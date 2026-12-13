@@ -22,7 +22,7 @@ EXIT CODES
     1  stopped: blocked on the inbox, stuck, or the iteration limit
     2  usage error
 """
-# implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, REQ-LOOP-012@2, DES-loop, DES-cli
+# implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, REQ-LOOP-012@2, DES-LOOP, DES-CLI
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ def _ports(workspace: Workspace, output: Output) -> LoopPorts:
     Returns:
         The LoopPorts that ``run_loop`` calls.
 
-    implements: DES-loop
+    implements: DES-LOOP
     """
     root = workspace.root
     settings = workspace.config.loop

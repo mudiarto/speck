@@ -4,7 +4,7 @@ Interface layer. Follows the owner's pippy interface contract: results on stdout
 diagnostics on stderr, ``--json`` for JSON Lines, ``--help --json`` for a
 machine-readable description, exit codes 0/1/2 (ADR-0002).
 
-implements: DES-cli, QUAL-001@1, QUAL-002@1, CONV-CODE-003
+implements: DES-CLI, QUAL-001@1, QUAL-002@1, CONV-CODE-003
 """
 
 from __future__ import annotations
@@ -96,7 +96,7 @@ class Workspace:
         config: The run's configuration.
         repo: The parsed repository.
 
-    implements: DES-cli
+    implements: DES-CLI
     """
 
     root: Path
@@ -141,7 +141,7 @@ def load_workspace(root: str) -> Workspace:
     Returns:
         The Workspace with config and parsed repo.
 
-    implements: DES-cli
+    implements: DES-CLI
     """
     root_path = Path(root).resolve()
     config = load_run_config(root_path)
@@ -158,7 +158,7 @@ def make_app(name: str, doc: str | None) -> App:
     Returns:
         The configured App.
 
-    implements: DES-cli
+    implements: DES-CLI
     """
     return App(name=name, help=doc or "", help_format="plaintext", version=__version__)
 
@@ -236,7 +236,7 @@ def main_for(app: App) -> None:
     Args:
         app: The command's App.
 
-    implements: DES-cli
+    implements: DES-CLI
     """
     # WHY: `speck-matrix | head -1` should end quietly, not print BrokenPipeError.
     if hasattr(signal, "SIGPIPE"):

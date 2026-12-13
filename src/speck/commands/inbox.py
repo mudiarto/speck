@@ -19,7 +19,7 @@ EXIT CODES
     0  success, empty or not
     2  usage error
 """
-# implements: REQ-LOOP-003@3, DES-cli
+# implements: REQ-LOOP-003@3, DES-CLI
 
 from __future__ import annotations
 

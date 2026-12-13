@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-23-derived-requirements
+id: CHG-DERIVED_REQUIREMENTS-20261123
 status: done
 adds: [REQ-DERIVED-001, REQ-DERIVED-002, REQ-DERIVED-003, REQ-DERIVED-004, REQ-DERIVED-005, REQ-DERIVED-006, REQ-DERIVED-007, REQ-DERIVED-008, REQ-DERIVED-009, REQ-DERIVED-010, REQ-DERIVED-011, REQ-DERIVED-012]
 modifies: [REQ-PARSE-002]
@@ -20,11 +20,11 @@ keep agreeing with the code (GOAL-002), without crowding the main spec
 
 ## What changes
 
-- New item kind **derived requirement**: a heading `DES-<design>.R<n>: <title>`
+- New item kind **derived requirement**: a heading `DES-<NAME>-<NNN>: <title>`
   in any file of its design's folder. The ID names its parent, so
-  `rg 'DES-store\.R'` finds all of a design's rules wherever they are written.
+  `rg 'DES-STORE-[0-9]'` finds all of a design's rules wherever they are written.
 - Its own `rev`, read from the usual status line; code and tests pin it
-  (`implements: DES-store.R1@2`, `verifies: DES-store.R1@2`), so the existing
+  (`implements: DES-STORE-001@2`, `verifies: DES-STORE-001@2`), so the existing
   stale-pin check and `speck-impact` work on it unchanged.
 - A `from` link up to the requirement, scenario, quality or decision it serves;
   `speck-check` reports one without it (`untraced-derived`), one whose design
@@ -43,7 +43,7 @@ keep agreeing with the code (GOAL-002), without crowding the main spec
 
 ## Out of scope
 
-- Scenarios under a derived requirement (`DES-store.R1.1`). A derived
+- Scenarios under a derived requirement (`DES-STORE-001.1`). A derived
   requirement is small enough for tests to verify it directly. Revisit if they
   grow.
 - Derived requirements in the loop's requirement state (REQ-LOOP-001). A changed

@@ -1,5 +1,5 @@
 ---
-id: DES-rules
+id: DES-RULES
 status: active
 satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
 decisions: [ADR-0003, ADR-0008]
@@ -46,7 +46,7 @@ point at history.
 
 ## Derived requirements
 
-### DES-rules.R1: Only spec promises count as sharing
+### DES-RULES-001: Only spec promises count as sharing
 `status: active` | `rev: 1` | `from: REQ-DERIVED-008`
 
 `promote-candidate` counts links from requirements, scenarios, designs and

@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-25-agree-on-an-end-to-end-test-mechanism
+id: CHG-AGREE_ON_AN_END_TO_END_TEST_MECHANISM-20261125
 status: done      # draft | approved | in-progress | done | dropped
 adds: []
 modifies: []

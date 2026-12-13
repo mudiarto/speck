@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-25-model-tiers-for-the-speck-subagents
+id: CHG-MODEL_TIERS_FOR_THE_SPECK_SUBAGENTS-20261125
 status: done      # draft | approved | in-progress | done | dropped
 adds: []
 modifies: []

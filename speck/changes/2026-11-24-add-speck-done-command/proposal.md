@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-24-add-speck-done-command
+id: CHG-ADD_SPECK_DONE_COMMAND-20261124
 status: done   # draft | approved | in-progress | done | dropped
 adds: [REQ-CHANGE-007]
 modifies: []

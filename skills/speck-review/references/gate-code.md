@@ -40,7 +40,7 @@ Generic bugs and security problems are covered by Claude Code's built-in
 - Non-obvious code has a `# WHY:` comment that gives the reason in plain words
   and cites a spec ID.
 - Every scenario has a test tagged `# verifies: <ID>@<rev>`, and so does every
-  active derived requirement (`DES-xxx.R1`, when the repo uses them).
+  active derived requirement (`DES-XXX-001`, when the repo uses them).
 - A boundary-visible choice the code makes (format, limit, timeout, error
   behaviour, ordering, invariant) that no requirement or derived requirement
   names is a finding: propose a derived requirement for it. An implementation

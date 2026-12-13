@@ -1,6 +1,6 @@
 """Tests for trace, context, matrix and impact.
 
-implements: DES-queries
+implements: DES-QUERIES
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from speck.queries import context, impact, matrix, trace
 
 CHANGE = """
 ---
-id: CHG-2026-12-10-late
+id: CHG-LATE-20261210
 status: in-progress
 modifies: [REQ-TASK-007]
 ---
@@ -31,7 +31,7 @@ def test_trace_lists_design_and_test(make_repo: MakeRepo) -> None:
     result = trace(load(root), "REQ-TASK-007")
     assert result is not None
     incoming = {link.source_id or link.source.path for link in result.incoming}
-    assert {"DES-store", "tests/test_store.py"} <= incoming
+    assert {"DES-STORE", "tests/test_store.py"} <= incoming
 
 
 def test_context_holds_only_the_requirement_section(make_repo: MakeRepo) -> None:
@@ -61,7 +61,7 @@ def test_matrix_row_counts(make_repo: MakeRepo) -> None:
         }
     )
     row = next(row for row in matrix(load(root)) if row.id == "REQ-TASK-007")
-    assert (row.designs, row.tests) == (["DES-store"], ["tests/test_a.py", "tests/test_b.py"])
+    assert (row.designs, row.tests) == (["DES-STORE"], ["tests/test_a.py", "tests/test_b.py"])
 
 
 def test_impact_lists_stale_test(make_repo: MakeRepo) -> None:
@@ -73,7 +73,7 @@ def test_impact_lists_stale_test(make_repo: MakeRepo) -> None:
             "tests/test_store.py": f"# {VERIFIES}: REQ-TASK-007.2@3\n",
         }
     )
-    entries = impact(load(root), "CHG-2026-12-10-late", Config())
+    entries = impact(load(root), "CHG-LATE-20261210", Config())
     assert entries is not None
     assert [(entry.path, entry.reason) for entry in entries] == [("tests/test_store.py", "stale-pin")]
 
@@ -89,6 +89,6 @@ def test_impact_is_ordered_inside_out(make_repo: MakeRepo) -> None:
         }
     )
     config = Config(layers={"data": ("src/app/model.py",), "interface": ("src/app/cli.py",)})
-    entries = impact(load(root), "CHG-2026-12-10-late", config)
+    entries = impact(load(root), "CHG-LATE-20261210", config)
     assert entries is not None
     assert [entry.path for entry in entries] == ["src/app/model.py", "src/app/cli.py"]

@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-22-parse-markdown-with-markdown-it-py
+id: CHG-PARSE_MARKDOWN_WITH_MARKDOWN_IT_PY-20261122
 status: done
 adds: []
 modifies: [REQ-PARSE-001, REQ-PARSE-007]

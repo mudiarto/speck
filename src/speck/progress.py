@@ -1,9 +1,9 @@
 """Progress of a spec: requirement states, the user's inbox, tasks and the next work item.
 
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
-commands print the results and the build loop acts on them (DES-progress).
+commands print the results and the build loop acts on them (DES-PROGRESS).
 
-implements: DES-progress, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
+implements: DES-PROGRESS, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
 """
 
 from __future__ import annotations
@@ -342,15 +342,20 @@ def read_tasks(change_id: str, path: str, text: str) -> list[Task]:
 
 
 def open_changes(repo: Repo) -> list[Item]:
-    """Changes not yet done or dropped, oldest first (their IDs start with the date).
+    """Changes not yet done or dropped, oldest first.
 
     Args:
         repo: The parsed repository.
 
     Returns:
-        The open change items.
+        The open change items, by the date that ends their ID, then by ID.
+
+    implements: REQ-LOOP-005@1
     """
-    return [change for change in repo.items_of(Kind.CHANGE) if change.status not in _CLOSED_CHANGE_STATUSES]
+    open_items = [change for change in repo.items_of(Kind.CHANGE) if change.status not in _CLOSED_CHANGE_STATUSES]
+    # WHY sort by the date part: the date ends a change ID, so sorting by ID would
+    # order changes by name, not age (ADR-0019).
+    return sorted(open_items, key=lambda change: (change.id.rsplit("-", 1)[-1], change.id))
 
 
 def stuck_tasks(change: Item, read_text: ReadText) -> list[str]:

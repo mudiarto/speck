@@ -1,9 +1,9 @@
 """Parser: turns spec Markdown, code and tests into a Repo of items and links.
 
 Data layer. It records what is written and never judges it; judging is the job
-of the rules module (DES-rules).
+of the rules module (DES-RULES).
 
-implements: DES-parser, REQ-PARSE-001@2, REQ-PARSE-002@3, REQ-DERIVED-001@1, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, ADR-0005
+implements: DES-PARSER, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, ADR-0005
 """
 
 from __future__ import annotations
@@ -38,7 +38,8 @@ FrontMatterValue = str | list[str]
 # Kinds that are defined by a whole file (front matter) rather than a heading.
 FILE_KINDS = frozenset({Kind.DECISION, Kind.DESIGN, Kind.CHANGE, Kind.TEST_PLAN})
 
-_DEFINING_HEADING = re.compile(r"^(?P<id>[A-Za-z0-9.@-]+):\s*(?P<title>.*?)\s*$")
+# WHY "_": a NAME joins words with "_", as in DES-DOMAIN_MODEL-002 (ADR-0019).
+_DEFINING_HEADING = re.compile(r"^(?P<id>[A-Za-z0-9_.@-]+):\s*(?P<title>.*?)\s*$")
 _STATUS_PAIR = re.compile(r"`(?P<key>[a-z][a-z-]*):\s*(?P<value>[^`]*)`")
 _FIELD_BULLET = re.compile(r"^\s*[-*]\s+(?P<key>[a-z][a-z-]*):\s*(?P<value>.*?)\s*$")
 _CLARIFICATION = re.compile(r"\[NEEDS CLARIFICATION:\s*(?P<text>[^\]]*)\]")
@@ -86,8 +87,8 @@ def _inline_list(value: str) -> list[str]:
     Returns:
         The non-empty items, unquoted.
 
-    >>> _inline_list("[REQ-A-001@1, DES-x]")
-    ['REQ-A-001@1', 'DES-x']
+    >>> _inline_list("[REQ-A-001@1, DES-X]")
+    ['REQ-A-001@1', 'DES-X']
     >>> _inline_list("[]")
     []
     """
@@ -236,7 +237,7 @@ def read_markdown(text: str) -> MarkdownStructure:
     Returns:
         The headings and the prose by line, with line numbers for the whole file.
 
-    implements: REQ-PARSE-001@2, REQ-PARSE-007@2, ADR-0005
+    implements: REQ-PARSE-001@3, REQ-PARSE-007@2, ADR-0005
 
     >>> structure = read_markdown("---\\nid: X\\n---\\n## A\\nSee `B` <!-- C --> D\\n\\n    E\\n")
     >>> [(heading.line, heading.level, heading.text) for heading in structure.headings]
@@ -338,7 +339,7 @@ def _metadata_after_heading(
     if index >= len(lines) or index + 1 not in prose:
         return fields, key_lines, consumed
     # WHY must start with a backtick: scenario bullets such as
-    # "- GIVEN front matter `id: DES-x`" contain backticked pairs too.
+    # "- GIVEN front matter `id: DES-X`" contain backticked pairs too.
     pairs = list(_STATUS_PAIR.finditer(lines[index])) if lines[index].lstrip().startswith("`") else []
     if pairs:
         for pair in pairs:
@@ -387,7 +388,7 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
     Returns:
         Everything the file defines or mentions. Nothing is judged here.
 
-    implements: REQ-PARSE-001@2, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-007@2, REQ-LOOP-002@1
+    implements: REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-007@2, REQ-LOOP-002@1
 
     >>> parsed = parse_markdown("s.md", "## REQ-A-001: Thing\\n`rev: 2`\\n\\n#### REQ-A-001.1: Case\\nSee ADR-0001.\\n")
     >>> [(item.id, item.rev, item.parent_id) for item in parsed.items]
@@ -513,7 +514,7 @@ def build_repo(root: Path, config: Config) -> Repo:
     Returns:
         The parsed Repo.
 
-    implements: REQ-PARSE-001@2, REQ-PARSE-004@1
+    implements: REQ-PARSE-001@3, REQ-PARSE-004@1
     """
     repo = Repo()
     spec_root = root / config.spec_dir

@@ -34,7 +34,7 @@ Work from the outside of the system toward its core:
 3. **Components** (`speck new design "<Name>"`): decide which building blocks
    exist and what each one owns. Fill `satisfies:` (pinned, for example
    `REQ-TASK-007@2`), `decisions:`, `code:` (the files that will implement it),
-   Responsibility and Trade-offs. Those files will carry `implements: DES-<slug>`,
+   Responsibility and Trade-offs. Those files will carry `implements: DES-<NAME>`,
    so the design is the map from spec to code.
 
    A design is one file, `components/<slug>.md`. When it grows, put extra files

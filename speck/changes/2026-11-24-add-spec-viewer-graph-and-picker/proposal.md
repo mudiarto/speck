@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-24-add-spec-viewer-graph-and-picker
+id: CHG-ADD_SPEC_VIEWER_GRAPH_AND_PICKER-20261124
 status: done         # draft | approved | in-progress | done | dropped
 adds: [REQ-GRAPH-001, REQ-GRAPH-002, REQ-GRAPH-003, REQ-GRAPH-004, REQ-GRAPH-005, REQ-GRAPH-006, REQ-GRAPH-007, REQ-PICK-001, REQ-PICK-002, REQ-PICK-003, REQ-PICK-004, REQ-PICK-005, REQ-PICK-006, REQ-PICK-007, REQ-PICK-008]
 modifies: []
@@ -24,7 +24,7 @@ whole graph or lets you walk it.
   left arrow goes back, `ctrl-g` returns to the groups, enter opens the editor at
   file:line (with a search for the ID you came from in vim and nvim).
 - `progress.requirement_flags` next to `requirement_states`, so `state` and `flags`
-  come from one source (DES-progress). No change in behaviour for `speck-status` or the loop.
+  come from one source (DES-PROGRESS). No change in behaviour for `speck-status` or the loop.
 
 ## Out of scope
 

@@ -51,10 +51,10 @@ For each component the change touches, update its `DES-*` file:
 ### Derived requirements
 
 A rule the design adds that the code must keep, beyond what the spec says, is a
-**derived requirement** in the design: `speck new derived DES-<slug> "<Title>"`
-appends the next `### DES-<slug>.R<n>: <Title>` with a status line. Fill
+**derived requirement** in the design: `speck new derived DES-<NAME> "<Title>"`
+appends the next `### DES-<NAME>-<NNN>: <Title>` with a status line. Fill
 `from:` with the requirement, scenario, quality or ADR it serves. Code pins it
-(`implements: DES-<slug>.R1@1`) and tests verify it (`verifies: DES-<slug>.R1@1`),
+(`implements: DES-<NAME>-001@1`) and tests verify it (`verifies: DES-<NAME>-001@1`),
 so when you change one later, bump its `rev` and the stale pins show what to
 revisit. Never renumber: a replaced rule gets `status: superseded` and
 `superseded-by: <new ID>`.
@@ -86,7 +86,7 @@ follow, for example:
 
 ```markdown
 ## Data
-- [ ] `Task.recurrence` field and its invariant (REQ-TASK-007, DES-task-store "Data model")
+- [ ] `Task.recurrence` field and its invariant (REQ-TASK-007, DES-TASK_STORE "Data model")
 ```
 
 End the tests section with an end-to-end task: the user-visible path the change

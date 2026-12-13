@@ -1,6 +1,6 @@
 """Tests for the parser and configuration.
 
-implements: DES-parser
+implements: DES-PARSER
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ Recurring chores come back by themselves.
 
 
 def test_requirement_heading_defines_item(make_repo: MakeRepo) -> None:
-    # verifies: REQ-PARSE-001.1@2
+    # verifies: REQ-PARSE-001.1@3
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC}))
     item = repo.item("REQ-TASK-007")
     assert item is not None and item.kind is Kind.REQUIREMENT and item.title == "Recurring tasks"
@@ -33,15 +33,33 @@ def test_requirement_heading_defines_item(make_repo: MakeRepo) -> None:
 
 
 def test_scenario_belongs_to_requirement(make_repo: MakeRepo) -> None:
-    # verifies: REQ-PARSE-001.2@2
+    # verifies: REQ-PARSE-001.2@3
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC}))
     scenario = repo.item("REQ-TASK-007.2")
     assert scenario is not None and scenario.kind is Kind.SCENARIO and scenario.parent_id == "REQ-TASK-007"
 
 
 def test_commented_out_requirement_is_ignored() -> None:
-    # verifies: REQ-PARSE-001.3@2
+    # verifies: REQ-PARSE-001.3@3
     parsed = parse_markdown("s.md", "# Tasks\n\n<!--\n### REQ-TASK-008: Draft idea\n-->\n")
+    assert parsed.items == [] and parsed.links == []
+
+
+def test_one_grammar_for_every_kind() -> None:
+    # verifies: REQ-PARSE-001.4@3
+    design = "---\nid: DES-DOMAIN_MODEL\n---\n# Domain model\n\n### DES-DOMAIN_MODEL-002: IDs are unique\n"
+    proposal = "---\nid: CHG-LATE_COMPLETION-20261210\n---\n# Late completion\n"
+    parsed = [*parse_markdown("d.md", design).items, *parse_markdown("p.md", proposal).items]
+    items = {item.id: item for item in parsed}
+    assert items["DES-DOMAIN_MODEL"].kind is Kind.DESIGN
+    assert items["DES-DOMAIN_MODEL-002"].kind is Kind.DERIVED
+    assert items["DES-DOMAIN_MODEL-002"].parent_id == "DES-DOMAIN_MODEL"
+    assert items["CHG-LATE_COMPLETION-20261210"].kind is Kind.CHANGE
+
+
+def test_old_shapes_are_not_ids() -> None:
+    # verifies: REQ-PARSE-001.5@3
+    parsed = parse_markdown("s.md", "### DES-store.R1: Cache expires\n\n### ADR-FOO: Not a decision\n")
     assert parsed.items == [] and parsed.links == []
 
 
@@ -66,9 +84,9 @@ def test_draft_scenario_has_draft_status() -> None:
 def test_front_matter_defines_design_with_pinned_link(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-003.1@1
     repo = load(make_repo({"speck/specs/tasks.md": TASK_SPEC, "speck/architecture/components/store.md": STORE_DESIGN}))
-    design = repo.item("DES-store")
+    design = repo.item("DES-STORE")
     assert design is not None and design.title == "Task store"
-    link = next(link for link in repo.links_from("DES-store") if link.target_id == "REQ-TASK-007")
+    link = next(link for link in repo.links_from("DES-STORE") if link.target_id == "REQ-TASK-007")
     assert (link.relation, link.pinned_rev) == ("satisfies", 4)
 
 
@@ -86,10 +104,10 @@ def test_test_tag_with_pin(make_repo: MakeRepo) -> None:
 
 def test_several_ids_in_one_tag(make_repo: MakeRepo) -> None:
     # verifies: REQ-PARSE-004.2@1
-    repo = load(make_repo({"src/app/store.py": f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1, DES-store\n"""\n'}))
+    repo = load(make_repo({"src/app/store.py": f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1, DES-STORE\n"""\n'}))
     assert [(link.relation, link.target_id) for link in repo.links] == [
         ("implements", "REQ-A-001"),
-        ("implements", "DES-store"),
+        ("implements", "DES-STORE"),
     ]
 
 

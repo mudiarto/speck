@@ -1,5 +1,5 @@
 ---
-id: DES-graph
+id: DES-GRAPH
 status: active
 satisfies: [REQ-GRAPH-001@1, REQ-GRAPH-002@1, REQ-GRAPH-003@1, REQ-GRAPH-004@1, REQ-GRAPH-005@1, REQ-GRAPH-006@1, REQ-GRAPH-007@1]
 decisions: []
@@ -10,7 +10,7 @@ code: [src/speck/graph.py, src/speck/commands/graph.py]
 ## Responsibility
 
 Turn a `Repo` into one read-only document of nodes and edges for viewers. Pure
-logic over the model and DES-progress; the command only prints it (CONV-CODE-004).
+logic over the model and DES-PROGRESS; the command only prints it (CONV-CODE-004).
 
 ## Data model
 
@@ -43,7 +43,7 @@ text, so the layer order lives in the data and a viewer needs no table (REQ-GRAP
 ## Interface
 
 - `build_graph(repo, states, flags) -> Graph`: pure. `states` and
-  `flags` come from DES-progress; markers come from `repo.markers` (`Marker.item_id`). An ID tag in a file makes the file a node; its `line` is the
+  `flags` come from DES-PROGRESS; markers come from `repo.markers` (`Marker.item_id`). An ID tag in a file makes the file a node; its `line` is the
   first tag's line.
 - `graph_to_dict(graph) -> dict`: the JSON form, `{"nodes": [...], "edges": [...]}`.
 - `speck-graph [--json] [--root PATH]` (commands/graph.py): prints the dict with
@@ -57,27 +57,27 @@ text, so the layer order lives in the data and a viewer needs no table (REQ-GRAP
 - Edges: every `repo.links` entry whose `source_id` (or, for code and tests, the file)
   and `target_id` (without `@rev`) are nodes; others are dropped (REQ-GRAPH-003.3).
   A scenario target maps to its own node, not its requirement.
-- `state` and `flags` from DES-progress for active requirements; null and empty otherwise (REQ-GRAPH-005).
+- `state` and `flags` from DES-PROGRESS for active requirements; null and empty otherwise (REQ-GRAPH-005).
 - `open_question` is true for a node that holds a marker, or a decision whose status
   is `open` or `proposed` (REQ-GRAPH-006).
 
 ## Derived requirements
 
-### DES-graph.R1: Edge order does not depend on parse order
+### DES-GRAPH-001: Edge order does not depend on parse order
 `status: active` | `rev: 1` | `from: REQ-GRAPH-007`
 
 Nodes and edges are sorted before they are written, so moving a requirement within
 a file, or renaming a file, changes only the lines that moved. This keeps diffs of
 saved graphs small.
 
-### DES-graph.R2: A dropped edge is not an error
+### DES-GRAPH-002: A dropped edge is not an error
 `status: active` | `rev: 1` | `from: REQ-GRAPH-003.3`
 
 An edge to a missing node is left out and `speck-check` is the place that reports
 it. The graph never fails because the spec has a broken link, so the viewer can
 still be used to find it.
 
-### DES-graph.R3: A capability's `serves` reaches each of its requirements
+### DES-GRAPH-003: A capability's `serves` reaches each of its requirements
 `status: active` | `rev: 1` | `from: REQ-GRAPH-003`
 
 A `serves` written in a capability file's front matter belongs to no single item.

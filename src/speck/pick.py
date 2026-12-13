@@ -4,7 +4,7 @@ Logic layer. Pure: every function takes the graph document that ``speck-graph
 --json`` gives and returns text or data; the command runs fzf and the editor.
 It never reads spec files (REQ-PICK-008).
 
-implements: DES-pick, REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-008@2, DES-pick.R1@1, DES-pick.R3@1
+implements: DES-PICK, REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-008@2, DES-PICK-001@1, DES-PICK-003@1
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class State:
 
 @dataclass(frozen=True)
 class Key:
-    """One key binding and what it does (DES-pick.R1).
+    """One key binding and what it does (DES-PICK-001).
 
     Attributes:
         fzf_key: The key as fzf names it, such as ``right``.
@@ -69,7 +69,7 @@ class Key:
 
 
 # WHY the only place keys are named: the fzf bindings and the on-screen header are
-# both built from this tuple, so changing a key moves both (ADR-0015, DES-pick.R1).
+# both built from this tuple, so changing a key moves both (ADR-0015, DES-PICK-001).
 KEYS: tuple[Key, ...] = (
     Key("right", "open links", "right"),
     Key("left", "back", "left"),
@@ -293,7 +293,7 @@ def editor_command(editor: str, node: Mapping[str, Any], came_from_id: str | Non
     """Return the argument list that opens a node in the editor (REQ-PICK-005).
 
     WHY a list and an escaped pattern: nothing goes through a shell, and a quote in
-    an ID cannot end the vim string early (DES-pick.R3).
+    an ID cannot end the vim string early (DES-PICK-003).
 
     Args:
         editor: The value of ``$EDITOR``, possibly with arguments.

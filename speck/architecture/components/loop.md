@@ -1,5 +1,5 @@
 ---
-id: DES-loop
+id: DES-LOOP
 status: active
 satisfies: [REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1]
 decisions: [ADR-0006, ADR-0007]
@@ -10,7 +10,7 @@ code: [src/speck/loop.py, src/speck/commands/loop.py]
 ## Responsibility
 
 Runs the agent once per work item until the spec is done or needs the user. It
-decides nothing about the code: `DES-progress` picks the work, the agent does it,
+decides nothing about the code: `DES-PROGRESS` picks the work, the agent does it,
 and the verify commands judge it.
 
 ## Interface

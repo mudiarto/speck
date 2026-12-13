@@ -2,9 +2,9 @@
 
 Logic layer. Every effect (asking for work, running the agent or the verify
 commands, marking a task, writing the journal) comes in through ``LoopPorts``, so
-this module stays pure and is tested with plain functions (DES-loop, CONV-CODE-004).
+this module stays pure and is tested with plain functions (DES-LOOP, CONV-CODE-004).
 
-implements: DES-loop, REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1
+implements: DES-LOOP, REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ class VerifyFailure:
 
 @dataclass(frozen=True)
 class LoopPorts:
-    """The effects the loop needs, as plain callables (DES-loop).
+    """The effects the loop needs, as plain callables (DES-LOOP).
 
     Passing effects in keeps the loop pure and testable with plain functions.
 
@@ -58,7 +58,7 @@ class LoopPorts:
         journal: Record one run in the journal.
         report: Show a progress line; ignored by default.
 
-    implements: DES-loop
+    implements: DES-LOOP
     """
 
     next_work: Callable[[], WorkItem]

@@ -1,5 +1,5 @@
 ---
-id: DES-domain-model
+id: DES-DOMAIN_MODEL
 status: draft
 satisfies: []
 ---

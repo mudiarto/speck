@@ -1,6 +1,6 @@
 """Shared fixtures: build small throwaway repos on disk.
 
-implements: DES-cli
+implements: DES-CLI
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ WHEN a recurring task is completed, the system SHALL create the next one.
 
 STORE_DESIGN = """
 ---
-id: DES-store
+id: DES-STORE
 status: active
 satisfies: [REQ-TASK-001@1, REQ-TASK-007@4]
 ---

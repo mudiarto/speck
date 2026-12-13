@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-24-build-only-reviewed-changes
+id: CHG-BUILD_ONLY_REVIEWED_CHANGES-20261124
 status: done          # draft | approved | in-progress | done | dropped
 adds: []
 modifies: [REQ-LOOP-012]

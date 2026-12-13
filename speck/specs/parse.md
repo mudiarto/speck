@@ -38,7 +38,7 @@ comments) SHALL NOT define items.
 - THEN no item `REQ-TASK-008` is recorded
 
 #### REQ-PARSE-001.4: One grammar for every kind
-- GIVEN headings `## DES-DOMAIN_MODEL: Domain model`, `### DES-DOMAIN_MODEL-002: IDs are unique` and `## CHG-LATE_COMPLETION-20261210: Late completion`
+- GIVEN a design file with front matter `id: DES-DOMAIN_MODEL` and a heading `### DES-DOMAIN_MODEL-002: IDs are unique`, and a proposal with front matter `id: CHG-LATE_COMPLETION-20261210`
 - WHEN the docs are parsed
 - THEN items of kind design, derived (parent `DES-DOMAIN_MODEL`) and change are recorded
 
@@ -88,9 +88,9 @@ SHALL record a file-level item with that ID, its status, the first `#` heading a
 its title, and one link per ID listed in its link keys.
 
 #### REQ-PARSE-003.1: Design with links
-- GIVEN a design file with front matter `id: DES-store` and `satisfies: [REQ-TASK-007@2]`
+- GIVEN a design file with front matter `id: DES-STORE` and `satisfies: [REQ-TASK-007@2]`
 - WHEN the docs are parsed
-- THEN item `DES-store` exists with a `satisfies` link to `REQ-TASK-007` pinned at revision 2
+- THEN item `DES-STORE` exists with a `satisfies` link to `REQ-TASK-007` pinned at revision 2
 
 ### REQ-PARSE-004: Tags in code and tests
 `status: active` · `rev: 1` · `priority: must`
@@ -105,7 +105,7 @@ the file, line and optional pinned revision.
 - THEN a `verifies` link from `tests/test_store.py` to `REQ-TASK-007.2` pinned at 3 is recorded
 
 #### REQ-PARSE-004.2: Several IDs in one tag
-- GIVEN a docstring line `implements: REQ-A-001@1, DES-store`
+- GIVEN a docstring line `implements: REQ-A-001@1, DES-STORE`
 - WHEN the repo is parsed
 - THEN two `implements` links are recorded
 

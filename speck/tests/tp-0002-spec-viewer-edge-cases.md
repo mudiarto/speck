@@ -2,7 +2,7 @@
 id: TP-0002
 title: Spec viewer edge cases
 status: active
-origin: Cases the scenarios of REQ-GRAPH and REQ-PICK do not spell out (DES-graph, DES-pick)
+origin: Cases the scenarios of REQ-GRAPH and REQ-PICK do not spell out (DES-GRAPH, DES-PICK)
 ---
 # Spec viewer edge cases
 
@@ -16,7 +16,7 @@ origin: Cases the scenarios of REQ-GRAPH and REQ-PICK do not spell out (DES-grap
 ## TP-0002.2: Two links between the same pair give two edges
 - covers: REQ-GRAPH-003.1@1
 - level: unit
-- GIVEN `DES-store` that both `satisfies` and `decisions`-links `REQ-TASK-001`
+- GIVEN `DES-STORE` that both `satisfies` and `decisions`-links `REQ-TASK-001`
 - WHEN the graph is built
 - THEN `edges` holds two edges, one per relation, and the neighbors list shows `REQ-TASK-001` once
 
@@ -44,7 +44,7 @@ origin: Cases the scenarios of REQ-GRAPH and REQ-PICK do not spell out (DES-grap
 ## TP-0002.6: Groups sort as text
 - covers: REQ-GRAPH-004.1@1
 - level: unit
-- GIVEN the nine groups of DES-graph
+- GIVEN the nine groups of DES-GRAPH
 - WHEN they are sorted as plain strings
 - THEN the order is `1-GOAL` to `9-CHG`
 

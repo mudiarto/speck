@@ -14,7 +14,7 @@ EXIT CODES
     1  the check failed
     2  usage error
 """
-# implements: REQ-CHECK-011@1, DES-cli
+# implements: REQ-CHECK-011@1, DES-CLI
 
 from __future__ import annotations
 

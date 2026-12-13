@@ -1,6 +1,6 @@
 """Lower layers never import higher ones.
 
-implements: DES-cli
+implements: DES-CLI
 """
 
 from __future__ import annotations

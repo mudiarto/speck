@@ -165,7 +165,7 @@ a brief run on `sonnet`, agents that judge on `opus` (ADR-0016):
 | `speck-researcher` | Researches an open ADR; decides it if easy to undo, else leaves it open with a recommendation (ADR-0018) | read, edit, shell, web | opus |
 
 You do not call them one by one. Ask the main session to build a change ("build
-CHG-2026-12-10-late-completion" or `/speck-change CHG-...`); the speck-change
+CHG-LATE_COMPLETION-20261210" or `/speck-change CHG-...`); the speck-change
 skill sends each task to the coder, then the tester, then the reviewer, and
 stops to ask you only for spec questions, tests it cannot fix, or review findings
 still open after two rounds. Without the agents (Codex, other agents), the same

@@ -1,6 +1,6 @@
 """Tests for speck-done and plan_close_change.
 
-implements: DES-cli, DES-scaffold
+implements: DES-CLI, DES-SCAFFOLD
 """
 
 from __future__ import annotations
@@ -12,12 +12,12 @@ from speck.cli import EXIT_FAILURE, EXIT_OK, run_app
 from speck.commands import done
 from speck.scaffold import plan_close_change
 
-CHANGE_ID = "CHG-2026-12-10-late"
+CHANGE_ID = "CHG-LATE-20261210"
 PROPOSAL_PATH = "speck/changes/2026-12-10-late/proposal.md"
 # WHY a trailing comment and a body line: the edit must keep both byte for byte (REQ-CHANGE-007.3).
 PROPOSAL = """
 ---
-id: CHG-2026-12-10-late
+id: CHG-LATE-20261210
 status: in-progress   # draft | approved | in-progress | done | dropped
 adds: []
 modifies: []

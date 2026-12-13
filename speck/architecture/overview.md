@@ -77,12 +77,12 @@ flowchart TB
 
 | Block | Design |
 | --- | --- |
-| `model.py`, `config.py` | DES-model |
-| `parse.py` | DES-parser |
-| `rules.py` | DES-rules |
-| `queries.py` | DES-queries |
-| `scaffold.py`, templates | DES-scaffold |
-| `cli.py`, `commands/`, `speck` justlet | DES-cli |
+| `model.py`, `config.py` | DES-MODEL |
+| `parse.py` | DES-PARSER |
+| `rules.py` | DES-RULES |
+| `queries.py` | DES-QUERIES |
+| `scaffold.py`, templates | DES-SCAFFOLD |
+| `cli.py`, `commands/`, `speck` justlet | DES-CLI |
 
 ## Crosscutting concepts
 

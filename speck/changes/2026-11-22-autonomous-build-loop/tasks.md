@@ -4,7 +4,7 @@ Work top to bottom: data, then logic, then interface. Tag every module with
 `implements: <ID>@<rev>` and every test with `# verifies: <ID>@<rev>`; run `speck check` at the end.
 
 ## Design
-- [x] DES-progress and DES-loop; DES-model, DES-scaffold and DES-cli satisfy the new requirements
+- [x] DES-PROGRESS and DES-LOOP; DES-MODEL, DES-SCAFFOLD and DES-CLI satisfy the new requirements
 
 ## Data
 - [x] `Marker.item_id`: the item whose section holds the marker (REQ-LOOP-002)

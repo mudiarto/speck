@@ -1,5 +1,5 @@
 ---
-id: DES-progress
+id: DES-PROGRESS
 status: active
 satisfies: [REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1]
 decisions: [ADR-0004, ADR-0007]
@@ -39,7 +39,7 @@ commands print the results and the loop acts on them.
 
 ## Data model
 
-See "Derived for the build loop" in DES-domain-model. Open changes are changes
+See "Derived for the build loop" in DES-DOMAIN_MODEL. Open changes are changes
 whose status is not `done` or `dropped`, oldest first; their IDs start with the
 date, so ID order is age order.
 

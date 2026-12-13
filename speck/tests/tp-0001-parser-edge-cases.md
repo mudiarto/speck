@@ -2,12 +2,12 @@
 id: TP-0001
 title: Parser edge cases
 status: active
-origin: Markdown that a line-by-line parser misreads (see DES-parser, ADR-0005)
+origin: Markdown that a line-by-line parser misreads (see DES-PARSER, ADR-0005)
 ---
 # Parser edge cases
 
 ## TP-0001.1: Headings inside fenced code are ignored
-- covers: REQ-PARSE-001.1@2
+- covers: REQ-PARSE-001.1@3
 - level: unit
 - GIVEN a spec file whose fenced code block contains `### REQ-X-001: Example`
 - WHEN the file is parsed
@@ -28,7 +28,7 @@ origin: Markdown that a line-by-line parser misreads (see DES-parser, ADR-0005)
 - THEN the scenario has no fields
 
 ## TP-0001.4: A longer fence can hold a shorter one
-- covers: REQ-PARSE-001.1@2
+- covers: REQ-PARSE-001.1@3
 - level: unit
 - GIVEN a block fenced with four backticks that contains a three-backtick line,
   followed by `### REQ-X-002: After the fence`

@@ -1,6 +1,6 @@
 """Tests for the integrity rules.
 
-implements: DES-rules
+implements: DES-RULES
 """
 
 from __future__ import annotations

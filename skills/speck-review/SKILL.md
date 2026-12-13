@@ -71,7 +71,7 @@ can replace it later without touching the gates (ADR-0011).
    holds, in this order, each under its own heading:
    - `spec`: the proposal, then the `speck context` output.
    - `design`: the proposal, the changed design files (`DES-*`, and the
-     design's own derived requirements such as `DES-xxx.R1` when the repo uses
+     design's own derived requirements such as `DES-XXX-001` when the repo uses
      them), `tasks.md`, then the `speck context` output.
    - `code`: the design brief (changed design files and `tasks.md`) and the
      `speck context` output. The code itself is not copied; it goes in the
@@ -125,14 +125,14 @@ change folder, so it travels with the change in the pull request):
 ```markdown
 ---
 gate: design                 # spec | design | code
-change: CHG-2026-12-01-recurring
+change: CHG-RECURRING-20261201
 date: 2026-12-02
 commit: 3f2c1ab              # what was reviewed
 verdict: needs-answers       # passed | needs-answers
 reviewers: [egm-implementation-readiness, egm-design]
 not_run: []
 ---
-# Review: design gate for CHG-2026-12-01-recurring
+# Review: design gate for CHG-RECURRING-20261201
 
 ## Checks
 <each command and its one-line result>
