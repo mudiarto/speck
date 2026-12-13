@@ -1,7 +1,7 @@
 ---
 id: DES-CLI
 status: active
-satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-PARSE-006@1, REQ-GRAPH-001@1, REQ-PICK-007@2]
+satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-CHECK-014@1, REQ-PARSE-006@1, REQ-GRAPH-001@1, REQ-PICK-007@2]
 decisions: [ADR-0002]
 code: [src/speck/cli.py, src/speck/commands/, bin/speck]
 ---
@@ -18,6 +18,8 @@ The interface layer: argument parsing, printing and exit codes. No logic.
 - `run_app(app, argv)`: handles `--json`, `--help --json`, and maps cyclopts usage
   errors to exit 2.
 - One module per command in `speck/commands/`, exposed as `speck-<name>` console scripts.
+- `speck-check` asks `rules.format_mismatch(config.format)` first; on a mismatch it
+  prints that one error and runs no other rule (REQ-CHECK-014).
 - `bin/speck` justlet (put `bin/` on PATH): one recipe per command plus chains such as
   `speck verify` (index, check, matrix).
 

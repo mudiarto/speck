@@ -40,6 +40,11 @@ The project's rules win. `speck/conventions/` and this file come before personal
 instruction files such as `~/.claude/CLAUDE.md`. If a project rule looks wrong,
 say so and ask; do not quietly follow the personal one instead.
 
+## When speck-check reports format-outdated
+
+The repo is written in an older speck format. Use the `speck-migrate` skill to
+bring it up to date before any other work; the other checks do not run until then.
+
 ## Before you finish
 
 Run `speck check`. Errors must be fixed. Report warnings you could not fix.

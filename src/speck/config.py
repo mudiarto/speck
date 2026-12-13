@@ -3,11 +3,12 @@
 Data layer: reads one small file, depends only on the standard library.
 
 implements: DES-MODEL, REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-LOOP-007@1, REQ-LOOP-012@2
-implements: REQ-CHECK-013@1
+implements: REQ-CHECK-013@1, REQ-PARSE-009@1
 """
 
 from __future__ import annotations
 
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -17,6 +18,29 @@ CONFIG_FILE = "speck.toml"
 INDEX_DIR = ".speck"
 TEMPLATE_DIR_ENV = "SPECK_TEMPLATES"
 REVIEW_GATES = ("design", "code")
+# WHY two constants: a repo with no `format` predates versioning, which is 0.1
+# (ADR-0020); FORMAT is what this speck reads. Bump it with a migration guide
+# (CONV-CODE-007).
+LEGACY_FORMAT = "0.1"
+FORMAT = "0.2"
+_FORMAT_PATTERN = re.compile(r"\d+\.\d+")
+
+
+def format_key(version: str) -> tuple[int, ...]:
+    """Turn a format version into a tuple that sorts by number, not by text.
+
+    Args:
+        version: A ``<major>.<minor>`` string.
+
+    Returns:
+        The parts as integers.
+
+    implements: REQ-PARSE-009@1
+
+    >>> format_key("0.10") > format_key("0.9")
+    True
+    """
+    return tuple(int(part) for part in version.split("."))
 
 
 @dataclass(frozen=True)
@@ -68,8 +92,9 @@ class Config:
         loop: Settings for ``speck-loop``.
         template_dir: Personal template folder, or None.
         tag_line_length: Longest tag line before ``long-tag`` warns, or None for no limit.
+        format: The repo's speck format version, ``LEGACY_FORMAT`` when unset.
 
-    implements: REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-CHECK-013@1
+    implements: REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-CHECK-013@1, REQ-PARSE-009@1
     """
 
     spec_dir: str = "speck"
@@ -84,6 +109,8 @@ class Config:
     template_dir: str | None = None
     # WHY None by default: line length is a project choice (REQ-CHECK-013.3).
     tag_line_length: int | None = None
+    # WHY 0.1 by default: repos written before versioning have no key (REQ-PARSE-009.2).
+    format: str = LEGACY_FORMAT
 
     LAYER_ORDER = ("data", "logic", "interface")
 
@@ -143,9 +170,10 @@ def parse_config(text: str) -> Config:
 
     Raises:
         tomllib.TOMLDecodeError: If the text is not valid TOML.
-        ValueError: If ``tag_line_length`` is not a positive whole number.
+        ValueError: If ``tag_line_length`` is not a positive whole number, or
+            ``format`` is not a ``<major>.<minor>`` string.
 
-    implements: REQ-PARSE-005@1, REQ-CHECK-013@1
+    implements: REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-PARSE-009@1
 
     >>> parse_config('[speck]\\nspec_dir = "docs"').spec_dir
     'docs'
@@ -155,6 +183,8 @@ def parse_config(text: str) -> Config:
     ('make test',)
     >>> parse_config('[speck]\\ntag_line_length = 120').tag_line_length
     120
+    >>> parse_config('[speck]\\nformat = "0.2"').format, parse_config('').format
+    ('0.2', '0.1')
     """
     document = tomllib.loads(text)
     table = document.get("speck", {})
@@ -166,6 +196,10 @@ def parse_config(text: str) -> Config:
         not isinstance(tag_line_length, int) or isinstance(tag_line_length, bool) or tag_line_length < 1
     ):
         raise ValueError(f"[speck] tag_line_length must be a positive whole number, got {tag_line_length!r}")
+    repo_format = table.get("format", LEGACY_FORMAT)
+    # WHY a string: as a TOML number 0.10 would read as 0.1 (ADR-0020).
+    if not isinstance(repo_format, str) or not _FORMAT_PATTERN.fullmatch(repo_format):
+        raise ValueError(f'[speck] format must be a string like "{FORMAT}", got {repo_format!r}')
     return Config(
         spec_dir=table.get("spec_dir", defaults.spec_dir),
         code_globs=tuple(table.get("code", defaults.code_globs)),
@@ -173,6 +207,7 @@ def parse_config(text: str) -> Config:
         layers={name: tuple(globs) for name, globs in layer_table.items()},
         loop=parse_loop_config(document.get("loop", {})),
         tag_line_length=tag_line_length,
+        format=repo_format,
     )
 
 

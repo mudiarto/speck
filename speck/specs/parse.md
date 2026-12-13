@@ -171,3 +171,25 @@ goal item; WHEN a requirement's metadata or a capability file's front matter has
 - GIVEN `speck/specs/tasks.md` with front matter `serves: [GOAL-001]`
 - WHEN the docs are parsed
 - THEN a `serves` link from `speck/specs/tasks.md` to `GOAL-001` is recorded
+
+### REQ-PARSE-009: Format version
+`status: active` · `rev: 1` · `priority: must`
+
+speck SHALL read the repo's format version from `format` in the `[speck]` table of
+`speck.toml`, as `<major>.<minor>`; WHERE the key or the file is missing, it SHALL
+take the format to be `0.1`. `speck-init` SHALL write the format speck reads.
+
+#### REQ-PARSE-009.1: Format from speck.toml
+- GIVEN `speck.toml` with `format = "0.2"` in `[speck]`
+- WHEN the configuration is loaded
+- THEN the format is `0.2`
+
+#### REQ-PARSE-009.2: No format means 0.1
+- GIVEN a repo without `speck.toml`
+- WHEN the configuration is loaded
+- THEN the format is `0.1`
+
+#### REQ-PARSE-009.3: A new repo gets the current format
+- GIVEN an empty folder
+- WHEN the user runs `speck-init`
+- THEN `speck.toml` holds the format speck reads

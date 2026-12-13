@@ -181,6 +181,29 @@ new line.
 - WHEN the user runs `speck-check`
 - THEN no `long-tag` warning is reported
 
+### REQ-CHECK-014: Format mismatch
+`status: active` · `rev: 1` · `priority: must`
+
+IF the repo's format version (REQ-PARSE-009) is not the one speck reads, THEN
+`speck-check` SHALL report one error and no other findings: `format-outdated`
+naming both versions and the `speck-migrate` skill when the repo is older, or
+`format-newer` asking for a newer speck when the repo is newer.
+
+#### REQ-CHECK-014.1: Older repo
+- GIVEN a repo without `format` in `speck.toml` and a design `DES-store` with rule `DES-store.R1`
+- WHEN the user runs `speck-check`
+- THEN the only finding is the error `format-outdated`, naming `0.1`, the current format and `speck-migrate`
+
+#### REQ-CHECK-014.2: Newer repo
+- GIVEN `speck.toml` with `format = "9.0"`
+- WHEN the user runs `speck-check`
+- THEN the only finding is the error `format-newer`
+
+#### REQ-CHECK-014.3: Versions compare as numbers
+- GIVEN speck reads format `0.2` and `speck.toml` has `format = "0.10"`
+- WHEN the user runs `speck-check`
+- THEN the error is `format-newer`, not `format-outdated`
+
 ### REQ-CHECK-011: Exit status
 `status: active` · `rev: 1` · `priority: must`
 

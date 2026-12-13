@@ -1,8 +1,8 @@
 ---
 id: DES-MODEL
 status: active
-satisfies: [REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-LOOP-007@1, REQ-LOOP-012@2, REQ-DERIVED-001@2, REQ-DERIVED-002@1]
-decisions: [ADR-0001, ADR-0003]
+satisfies: [REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-PARSE-009@1, REQ-LOOP-007@1, REQ-LOOP-012@2, REQ-DERIVED-001@2, REQ-DERIVED-002@1]
+decisions: [ADR-0001, ADR-0003, ADR-0020]
 code: [src/speck/model.py, src/speck/config.py]
 ---
 # Model and configuration
@@ -28,7 +28,9 @@ Holds the domain types from DES-DOMAIN_MODEL and the ID grammar. Has no I/O exce
   with lookups `item(id)`, `links_to(id)`, `links_from(id)`, `children(id)`,
   `current_rev(id)`.
 - `Config` and `load_config(root)`: spec folder, code globs, test globs,
-  `tag_line_length` (None unless set; REQ-CHECK-013), layer
+  `tag_line_length` (None unless set; REQ-CHECK-013), `format` (a `<major>.<minor>`
+  string, `LEGACY_FORMAT` `0.1` when unset; `FORMAT` is what speck reads and
+  `format_key` compares versions as numbers; REQ-PARSE-009, ADR-0020), layer
   globs (data, logic, interface), and `loop: LoopConfig` from the `[loop]` table
   (`agent`, `verify`, `max_iterations`, `max_attempts`, `approve`, `review`; REQ-LOOP-007, REQ-LOOP-012). `review` is a
   tuple of gate names, each `design` or `code`; any other name is a `ValueError`.

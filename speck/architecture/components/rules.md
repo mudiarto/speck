@@ -1,7 +1,7 @@
 ---
 id: DES-RULES
 status: active
-satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
+satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
 decisions: [ADR-0003, ADR-0008]
 code: [src/speck/rules.py]
 ---
@@ -15,6 +15,11 @@ so a new rule is one function plus one line.
 ## Interface
 
 `check(repo) -> list[Finding]`, sorted by level, then file, then line.
+
+`format_mismatch(repo_format) -> Finding | None`: `format-outdated` or
+`format-newer` (errors, REQ-CHECK-014) when the repo's format is not `FORMAT`. Not
+in `RULES`: the caller reports it alone, because in another format the other
+rules' findings mislead (ADR-0020).
 
 ## Behaviour
 
