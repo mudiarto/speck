@@ -1,6 +1,6 @@
 # speck-map: from a piece of code to the spec behind it
 
-- Status: exploring
+- Status: parked (2026-12-12: not needed for the current project)
 - Started: 2026-12-02
 - Question: can speck keep a committed, text-based map from code symbols to spec
   IDs, kept current from git history, that people and agents can query?
