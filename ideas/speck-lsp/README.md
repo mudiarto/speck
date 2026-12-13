@@ -35,6 +35,27 @@
   code as a `mentions` link (the spec side already does this, REQ-PARSE-007).
   Then a stale `@rev` in a comment can be reported too.
 
+## Is the ID format unique enough? (tested 2026-12-12)
+
+Ran `ID_PATTERN` over this repo and over `.venv/lib` (934 files of third-party
+code), and checked each match against the IDs the spec defines:
+
+- Third-party code: no false matches; the only hits were speck's own examples.
+- This repo: every match that is not a real ID is a made-up example (`REQ-TASK-007`,
+  `DES-store.R1`, `REQ-A-001`) in tests, skills and spec text.
+- So: match the pattern, then keep only IDs the spec defines. Weakest shape is
+  `DES-<slug>` (lowercase, could meet words such as cipher names); the known-ID
+  filter covers it.
+
+Decisions this leaves for references:
+
+- Does a requirement's references include its scenarios (`REQ-X-001.2`) and
+  pinned forms (`REQ-X-001@3`)? Leaning: yes, grouped.
+- Count IDs inside Markdown code blocks? The spec parser ignores them (REQ-PARSE-007).
+- Scope: files from `git ls-files`, so `.venv`, build output and ignored files drop out.
+- Bonus: LSP `documentHighlight` marks every occurrence of the ID in the open file
+  when the cursor is on it.
+
 ## Shape
 
 - `speck-lsp`, an interface-layer command over the existing library.
