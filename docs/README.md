@@ -10,8 +10,9 @@ Read the pages in this order if you are new. Each page also stands on its own.
 | --- | --- |
 | [Why speck](why.md) | The problem speck solves, and how |
 | [Install](install.md) | How to install speck and start a spec in your repo |
+| [Working with your agent](agent-workflow.md) | How to go from an empty repo to a finished change by talking to your agent |
 | [IDs and links](ids.md) | How to name an item, and how code, tests and docs point to it |
-| [A change from start to end](workflow.md) | The steps of one change, with the commands and skills for each step |
+| [A change from start to end](workflow.md) | The same steps as commands, in detail |
 | [Commands](commands.md) | What each `speck` command does, with an example |
 | [Checks](checks.md) | What each `speck check` finding means, and how to fix it |
 | [Skills and agents](skills.md) | Which skill to use for which job |

@@ -6,6 +6,8 @@
 All work in a speck repo goes through a **change**: a new feature, a changed
 behaviour or a bug fix. This page shows the steps. You can do the steps by hand,
 or ask your agent to do them with the `speck-change` skill.
+[Working with your agent](agent-workflow.md) shows the same steps as a
+conversation.
 
 ## The steps
 

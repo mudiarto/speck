@@ -128,4 +128,4 @@ Then start a new Claude Code session.
 | `just uninstall` | Remove the commands, and the skill and agent links that point into this clone. |
 | `just` | List every command. |
 
-Next: [IDs and links](ids.md).
+Next: [Working with your agent](agent-workflow.md).
