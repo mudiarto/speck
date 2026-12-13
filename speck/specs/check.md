@@ -204,6 +204,24 @@ naming both versions and the `speck-migrate` skill when the repo is older, or
 - WHEN the user runs `speck-check`
 - THEN the error is `format-newer`, not `format-outdated`
 
+### REQ-CHECK-015: Stale docs
+`status: active` · `rev: 1` · `priority: should`
+
+IF a `documents` link (REQ-PARSE-010) is pinned to a revision other than its
+target's current revision, THEN speck SHALL report a warning `stale-doc` naming
+the doc file, the line and both revisions, and SHALL NOT report `stale-pin` for
+that link.
+
+#### REQ-CHECK-015.1: Requirement revised after the doc was written
+- GIVEN `REQ-TASK-007` at `rev: 4` and `docs/tasks.md` containing `<!-- documents: REQ-TASK-007@3 -->`
+- WHEN the user runs `speck-check`
+- THEN a warning `stale-doc` names `docs/tasks.md`, revision 3 and revision 4, and no `stale-pin` error is reported
+
+#### REQ-CHECK-015.2: Doc up to date
+- GIVEN `REQ-TASK-007` at `rev: 4` and `docs/tasks.md` containing `<!-- documents: REQ-TASK-007@4 -->`
+- WHEN the user runs `speck-check`
+- THEN no `stale-doc` warning is reported
+
 ### REQ-CHECK-011: Exit status
 `status: active` · `rev: 1` · `priority: must`
 

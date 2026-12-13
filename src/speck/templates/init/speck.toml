@@ -4,6 +4,8 @@ format = "0.2"
 spec_dir = "speck"
 code = ["src/**/*.py"]
 tests = ["tests/**/*.py"]
+# User docs; speck reads only their `documents:` tags, to warn when a page falls behind.
+docs = ["docs/**/*.md"]
 
 # Optional: map paths to layers so `speck impact` lists work in layer order.
 [speck.layers]

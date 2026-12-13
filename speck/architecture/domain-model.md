@@ -15,7 +15,7 @@ over these five types, so they change rarely and carefully.
 | `Item` | `id`, `kind`, `title`, `status`, `rev`, `parent_id`, `source` (file, line), `fields` | `id` matches its kind's pattern; `rev >= 1` | REQ-PARSE-001, REQ-PARSE-002, REQ-PARSE-003 |
 | `Link` | `source_id` (or none for code/tests), `source` (file, line), `relation`, `target_id`, `pinned_rev` | `target_id` is a well-formed ID; `pinned_rev` is none or >= 1 | REQ-PARSE-003, REQ-PARSE-004 |
 | `Marker` | `kind` (needs-clarification), `text`, `source`, `item_id` (the item whose section holds it, or none) | | REQ-CHECK-009, REQ-LOOP-002 |
-| `Repo` | `items`, `links`, `markers`, `code_files`, `test_files`, `definitions` (every place each ID was defined) | built once per run, read-only afterwards | all commands |
+| `Repo` | `items`, `links`, `markers`, `code_files`, `test_files`, `doc_files`, `definitions` (every place each ID was defined) | built once per run, read-only afterwards | all commands |
 | `Finding` | `rule`, `level` (error, warning, info), `message`, `source`, `item_id` | | REQ-CHECK-* |
 
 ## Kinds and ID patterns
@@ -52,6 +52,7 @@ are digits, and `.` starts a child item.
 | `from` | convention or derived requirement status line | the decision that created this rule; for a derived requirement, the requirement, scenario, quality or decision it comes from |
 | `implements` | code tag | this code delivers this item |
 | `verifies` | test tag | this test proves this scenario or test case |
+| `documents` | doc tag | this user doc page explains this item (REQ-PARSE-010) |
 
 ## Derived for the build loop
 

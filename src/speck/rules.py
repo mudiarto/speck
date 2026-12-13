@@ -7,6 +7,7 @@ implements: DES-RULES, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CH
 implements: REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1
 implements: REQ-CHECK-013@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1
 implements: REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1, REQ-CHECK-014@1
+implements: REQ-CHECK-015@1
 """
 
 from __future__ import annotations
@@ -14,7 +15,20 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 
 from speck.config import CONFIG_FILE, FORMAT, format_key
-from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Finding, Item, Kind, Level, Link, Repo, Source, owner_id_of
+from speck.model import (
+    DOCUMENTS,
+    IMPLEMENTS,
+    MENTIONS,
+    VERIFIES,
+    Finding,
+    Item,
+    Kind,
+    Level,
+    Link,
+    Repo,
+    Source,
+    owner_id_of,
+)
 
 # WHY a type alias: every rule has the same shape, so RULES stays a plain tuple
 # and adding a rule is one function plus one line (DES-RULES).
@@ -447,10 +461,13 @@ def stale_pins(repo: Repo) -> Iterator[Finding]:
     Yields:
         One Finding per problem.
 
-    implements: REQ-CHECK-008@1
+    implements: REQ-CHECK-008@1, REQ-CHECK-015@1
     """
     for link in repo.links:
-        if link.pinned_rev is None or link.relation in _HISTORY_RELATIONS or _link_is_historical(repo, link):
+        # WHY skip docs: a stale doc page is reported by stale_docs as a warning (REQ-CHECK-015).
+        if link.pinned_rev is None or link.relation in _HISTORY_RELATIONS or link.relation == DOCUMENTS:
+            continue
+        if _link_is_historical(repo, link):
             continue
         current_rev = repo.current_rev(link.target_id)
         if current_rev is not None and link.pinned_rev != current_rev:
@@ -458,6 +475,34 @@ def stale_pins(repo: Repo) -> Iterator[Finding]:
                 "stale-pin",
                 Level.ERROR,
                 f"{link.relation} {link.target_id}@{link.pinned_rev}, but its current revision is {current_rev}",
+                link.source,
+                link.target_id,
+            )
+
+
+def stale_docs(repo: Repo) -> Iterator[Finding]:
+    """Report doc pages pinned to a revision other than the target's current one.
+
+    A warning, not an error: the code still keeps its promise, but the page that
+    explains it may now say the wrong thing.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One ``stale-doc`` warning per stale ``documents:`` pin.
+
+    implements: REQ-CHECK-015@1
+    """
+    for link in repo.links:
+        if link.relation != DOCUMENTS or link.pinned_rev is None:
+            continue
+        current_rev = repo.current_rev(link.target_id)
+        if current_rev is not None and link.pinned_rev != current_rev:
+            yield Finding(
+                "stale-doc",
+                Level.WARNING,
+                f"documents {link.target_id}@{link.pinned_rev}, but its current revision is {current_rev}; update the page",
                 link.source,
                 link.target_id,
             )
@@ -594,6 +639,7 @@ RULES: tuple[Rule, ...] = (
     unverified_scenarios,
     incomplete_decisions,
     stale_pins,
+    stale_docs,
     open_items,
     untraced_code,
     wrapped_tags,

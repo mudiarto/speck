@@ -37,6 +37,22 @@ copy hands out an ID someone else already took.
   separate terminal; check the tool is installed first (CONV-TEST-001).
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
 
+## Docs are code
+
+The user guide in `docs/` follows the spec, like the code does
+(`speck/conventions/doc.md`).
+
+- Each page names what it explains in a tag such as
+  `<!-- documents: REQ-CHECK-013@1, ADR-0020 -->`, with requirements pinned
+  (CONV-DOC-001).
+- A change that adds or changes a command, a skill, an agent, a setting, the ID
+  grammar or the speck format updates the pages that describe it in the same
+  change. A new feature with no page yet gets a section on the closest page.
+- `speck-check` warns `stale-doc` when a page pins an old revision, and
+  `speck-impact` lists such pages after the tests.
+- Write in simplified technical English: short sentences, active voice, one word
+  for one meaning (CONV-DOC-002).
+
 ## When rules disagree
 
 The project's rules win. `speck/conventions/` and this file come before personal

@@ -1,7 +1,7 @@
 ---
 id: DES-RULES
 status: active
-satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
+satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
 decisions: [ADR-0003, ADR-0008]
 code: [src/speck/rules.py]
 ---
@@ -37,6 +37,7 @@ rules' findings mislead (ADR-0020).
 | `untraced-code` | warning | REQ-CHECK-010 |
 | `wrapped-tag` | warning | REQ-CHECK-012 |
 | `long-tag` | warning | REQ-CHECK-013 |
+| `stale-doc` | warning | REQ-CHECK-015 |
 | `untraced-derived` | error | REQ-DERIVED-003 |
 | `orphan-derived` | error | REQ-DERIVED-004 |
 | `not-built` | warning | REQ-DERIVED-005 |
@@ -50,6 +51,10 @@ design's (`owner_id_of`). A `retired-link` to a superseded item names its
 
 Links from retired items are ignored by `retired-link` and `stale-pin`: history may
 point at history.
+
+`stale-pin` skips `documents` links from user docs; `stale-doc` reports them as
+a warning instead, because an old page misleads readers but does not break the
+code (REQ-CHECK-015). `dangling-link` and `retired-link` judge them like any link.
 
 ## Derived requirements
 

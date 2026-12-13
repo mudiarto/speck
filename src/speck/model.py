@@ -88,6 +88,8 @@ LINK_KEYS = (
 )
 IMPLEMENTS = "implements"
 VERIFIES = "verifies"
+# WHY its own relation: a doc page explains an item but does not build it (REQ-PARSE-010).
+DOCUMENTS = "documents"
 MENTIONS = "mentions"
 
 # Who settled a decision, as an ADR's front matter records it (ADR-0018). An
@@ -378,6 +380,7 @@ class Repo:
     markers: list[Marker] = field(default_factory=list)
     code_files: list[str] = field(default_factory=list)
     test_files: list[str] = field(default_factory=list)
+    doc_files: list[str] = field(default_factory=list)
     # WHY not markers: a marker is a question that blocks work; a wrapped tag is a
     # typo that only the check reports (REQ-CHECK-012).
     wrapped_tags: list[Source] = field(default_factory=list)

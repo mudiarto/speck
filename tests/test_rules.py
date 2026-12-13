@@ -168,3 +168,19 @@ def test_strict_mode_fails_on_warnings(make_repo: MakeRepo) -> None:
     findings = check(load(make_repo({"src/app/util.py": "x = 1\n"})))
     assert not check_failed(findings, strict=False)
     assert check_failed(findings, strict=True)
+
+
+def test_stale_doc_is_a_warning_not_a_stale_pin(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-015.1@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "docs/tasks.md": "<!-- documents: REQ-TASK-007@3 -->\n"})
+    findings = check(load(root))
+    stale = rules_of(findings, "stale-doc")
+    assert len(stale) == 1 and stale[0].level is Level.WARNING and stale[0].source.path == "docs/tasks.md"
+    assert "@3" in stale[0].message and "4" in stale[0].message
+    assert rules_of(findings, "stale-pin") == []
+
+
+def test_current_doc_is_not_stale(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-015.2@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "docs/tasks.md": "<!-- documents: REQ-TASK-007@4 -->\n"})
+    assert rules_of(check(load(root)), "stale-doc") == []

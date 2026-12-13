@@ -158,3 +158,16 @@ else in that file, but only if the change's impact list is empty and
 - GIVEN a change that is ready to close
 - WHEN the user runs `speck-done <CHG-ID> --dry-run`
 - THEN the report says the status would be set to done and `proposal.md` is unchanged
+
+### REQ-CHANGE-008: Docs in the impact list
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN the user runs `speck-impact <CHG-ID>`, speck SHALL also list each `documents`
+link from a doc file to an ID that the change modifies or removes, when its pin is
+older than the target's current revision, it has no pin, or the target is removed.
+Doc files SHALL come after tests in the list.
+
+#### REQ-CHANGE-008.1: Doc page of a modified requirement
+- GIVEN a change with `modifies: [REQ-TASK-007]`, `REQ-TASK-007` at `rev: 4`, a test pinned `@3` and `docs/tasks.md` pinned `@3`
+- WHEN the user runs `speck-impact CHG-LATE-20261210`
+- THEN `docs/tasks.md` is listed after the test file
