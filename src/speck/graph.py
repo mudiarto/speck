@@ -3,7 +3,7 @@
 Logic layer. Pure: turns a Repo plus the requirement flags into one document
 that ``speck-browse`` and later viewers read instead of parsing spec files.
 
-implements: DES-graph, REQ-GRAPH-001@1, REQ-GRAPH-002@1, REQ-GRAPH-003@1, REQ-GRAPH-004@1, REQ-GRAPH-005@1, REQ-GRAPH-006@1, REQ-GRAPH-007@1, DES-graph.R1@1, DES-graph.R2@1, DES-graph.R3@1
+implements: DES-GRAPH, REQ-GRAPH-001@1, REQ-GRAPH-002@1, REQ-GRAPH-003@1, REQ-GRAPH-004@1, REQ-GRAPH-005@1, REQ-GRAPH-006@1, REQ-GRAPH-007@1, DES-GRAPH-001@1, DES-GRAPH-002@1, DES-GRAPH-003@1
 """
 
 from __future__ import annotations
@@ -140,7 +140,7 @@ def _link_sources(repo: Repo, link: Link) -> list[str]:
     """Return the node IDs a link is written from.
 
     WHY: a ``serves`` in a capability file's front matter has no item of its own,
-    so it counts for every requirement in that file (DES-graph.R3). Other links
+    so it counts for every requirement in that file (DES-GRAPH-003). Other links
     from a file are code or test tags, and the file is the node.
     """
     if link.source_id:
@@ -155,7 +155,7 @@ def build_graph(repo: Repo, states: Mapping[str, str], flags: Mapping[str, tuple
 
     WHY an edge to a missing node is dropped, not an error: ``speck check`` is the
     place that reports a broken link, and the viewer must still open so the
-    broken link can be found (DES-graph.R2).
+    broken link can be found (DES-GRAPH-002).
 
     Args:
         repo: The parsed repository.
@@ -163,7 +163,7 @@ def build_graph(repo: Repo, states: Mapping[str, str], flags: Mapping[str, tuple
         flags: Requirement ID to flags, from ``progress.requirement_flags``.
 
     Returns:
-        The graph, sorted so the same spec always gives the same document (DES-graph.R1).
+        The graph, sorted so the same spec always gives the same document (DES-GRAPH-001).
 
     implements: REQ-GRAPH-001@1, REQ-GRAPH-003@1, REQ-GRAPH-007@1
     """

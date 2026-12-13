@@ -1,7 +1,7 @@
 ---
-id: DES-parser
+id: DES-PARSER
 status: active
-satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@3, REQ-DERIVED-001@1, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
+satisfies: [REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
 decisions: [ADR-0001, ADR-0002, ADR-0005]
 code: [src/speck/parse.py]
 ---
@@ -10,7 +10,7 @@ code: [src/speck/parse.py]
 ## Responsibility
 
 Turns files into `Item`, `Link` and `Marker` records and assembles the `Repo`.
-Never judges: problems are found by DES-rules.
+Never judges: problems are found by DES-RULES.
 
 ## Interface
 
@@ -35,9 +35,9 @@ Never judges: problems are found by DES-rules.
 3. Link keys (`satisfies`, `decisions`, `affects`, `adds`, `modifies`, `removes`,
    `covers`, `from`, `superseded-by`) become links; `none` is skipped.
 4. Any other ID in prose becomes a `mentions` link, so typos are caught too.
-5. A derived requirement (`DES-<slug>.R<n>`) is defined by a heading like a
+5. A derived requirement (`DES-<NAME>-<NNN>`) is defined by a heading like a
    requirement, in any spec file; its parent comes from its ID, not its file, so
-   a design's `<slug>/` folder needs no front matter (REQ-DERIVED-001).
+   a design's `<name>/` folder needs no front matter (REQ-DERIVED-001).
 6. Status-line pairs are the backticked `key: value` spans; the text between
    them (` | `, `·` or a space) is ignored (REQ-PARSE-002.5, ADR-0009).
 

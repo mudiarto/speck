@@ -28,7 +28,7 @@ should it go?
   after the heading holds backticked pairs:
 
   ```markdown
-  ### DES-store.R1: Cache expires after 5 minutes
+  ### DES-STORE-001: Cache expires after 5 minutes
   `status: active` · `rev: 2` · `from: REQ-TASK-007`
   ```
 
@@ -40,7 +40,7 @@ should it go?
   Pandoc's `header_attributes` and the markdown-it-py `attrs` plugin:
 
   ```markdown
-  ### DES-store.R1: Cache expires after 5 minutes {rev=2 from=REQ-TASK-007}
+  ### DES-STORE-001: Cache expires after 5 minutes {rev=2 from=REQ-TASK-007}
   ```
 
   Good: one line; a known syntax in some renderers. Bad: GitHub does not support
@@ -51,7 +51,7 @@ should it go?
 - C. **Go-struct-tag style at the end of the heading** (the user's first idea):
 
   ```markdown
-  ### DES-store.R1: Cache expires after 5 minutes `rev:"2" from:"REQ-TASK-007"`
+  ### DES-STORE-001: Cache expires after 5 minutes `rev:"2" from:"REQ-TASK-007"`
   ```
 
   Good: one line; inline code keeps it visually apart. Bad: the same anchor
@@ -60,7 +60,7 @@ should it go?
 For replacement, two sub-options:
 
 - R1. **`superseded-by` on the old item** (what requirements already do): the
-  old one gets `status: superseded` · `superseded-by: DES-store.R3`, and
+  old one gets `status: superseded` · `superseded-by: DES-STORE-003`, and
   REQ-CHECK-003 already reports any code or test still linked to it.
 - R2. **`supersedes` on the new item.** Reads naturally where you write the new
   rule, but the old item's status must still change, so the fact is written
@@ -94,7 +94,7 @@ no file has to change. Templates, skills and the line `speck-accept` writes use
 ` | ` from now on.
 
 ```markdown
-### DES-store.R1: Cache expires after 5 minutes
+### DES-STORE-001: Cache expires after 5 minutes
 `status: active` | `rev: 2` | `from: REQ-TASK-007`
 ```
 

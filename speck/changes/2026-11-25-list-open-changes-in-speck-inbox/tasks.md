@@ -1,7 +1,7 @@
 # Tasks: List open changes in speck-inbox
 
 ## Logic
-- [x] `progress.inbox`: list open changes that are not drafts as kind `open-change`, with their status, blocking nothing (REQ-LOOP-003@3, DES-progress)
+- [x] `progress.inbox`: list open changes that are not drafts as kind `open-change`, with their status, blocking nothing (REQ-LOOP-003@3, DES-PROGRESS)
 
 ## Interface
 - [x] `speck-inbox` help names open changes (REQ-LOOP-003@3)

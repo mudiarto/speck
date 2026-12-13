@@ -1,5 +1,5 @@
 ---
-id: DES-queries
+id: DES-QUERIES
 status: active
 satisfies: [REQ-DERIVED-009@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1]
 decisions: [ADR-0003]

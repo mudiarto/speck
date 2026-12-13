@@ -13,7 +13,7 @@ EXIT CODES
     0  success
     2  usage error
 """
-# implements: REQ-TRACE-003@1, DES-cli
+# implements: REQ-TRACE-003@1, DES-CLI
 
 from __future__ import annotations
 

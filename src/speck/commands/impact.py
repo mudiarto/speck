@@ -5,9 +5,9 @@ link whose pin is older than the ID's current revision, has no pin, or points at
 a removed item. With --write, appends the list to the change's tasks.md.
 
 EXAMPLES
-    speck-impact CHG-2026-12-10-late-completion
-    speck-impact CHG-2026-12-10-late-completion --write
-    speck-impact CHG-2026-12-10-late-completion --write --dry-run
+    speck-impact CHG-LATE_COMPLETION-20261210
+    speck-impact CHG-LATE_COMPLETION-20261210 --write
+    speck-impact CHG-LATE_COMPLETION-20261210 --write --dry-run
 
 IO CONTRACT
     stdout  one impacted link per line: [layer] FILE:LINE relation ID@pin -> @current (reason)
@@ -18,7 +18,7 @@ EXIT CODES
     1  unknown change, or tasks.md could not be written
     2  usage error
 """
-# implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-003@1, DES-cli
+# implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-003@1, DES-CLI
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ def impact_command(
     Parameters
     ----------
     change_id
-        The change, for example CHG-2026-12-10-late-completion.
+        The change, for example CHG-LATE_COMPLETION-20261210.
 
     implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-003@1
     """

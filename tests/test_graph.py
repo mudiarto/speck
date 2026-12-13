@@ -1,6 +1,6 @@
 """Tests for the spec graph and speck-graph.
 
-implements: DES-graph, DES-progress
+implements: DES-GRAPH, DES-PROGRESS
 """
 
 from __future__ import annotations
@@ -83,13 +83,13 @@ def test_design_edge_and_code_edge(make_repo: MakeRepo) -> None:
     # verifies: REQ-GRAPH-003.1@1
     # verifies: REQ-GRAPH-003.2@1
     found = edges(build(make_repo(FILES)))
-    assert ("DES-store", "REQ-TASK-001", "satisfies") in found
+    assert ("DES-STORE", "REQ-TASK-001", "satisfies") in found
     assert ("src/store.py", "REQ-TASK-001", "implements") in found
 
 
 def test_dangling_target_is_dropped(make_repo: MakeRepo) -> None:
     # verifies: REQ-GRAPH-003.3@1
-    # verifies: DES-graph.R2@1
+    # verifies: DES-GRAPH-002@1
     design = STORE_DESIGN.replace("REQ-TASK-001@1", "REQ-GONE-001@1")
     graph = build(make_repo({**FILES, "speck/architecture/components/store.md": design}))
     assert all(e.target != "REQ-GONE-001" for e in graph.edges)
@@ -98,7 +98,7 @@ def test_dangling_target_is_dropped(make_repo: MakeRepo) -> None:
 def test_groups_sort_in_layer_order(make_repo: MakeRepo) -> None:
     # verifies: REQ-GRAPH-004.1@1
     graph = build(make_repo(FILES))
-    groups = [node(graph, i).group for i in ("GOAL-001", "REQ-TASK-001", "DES-store")]
+    groups = [node(graph, i).group for i in ("GOAL-001", "REQ-TASK-001", "DES-STORE")]
     assert groups == ["1-GOAL", "2-REQ", "3-DES"] and groups == sorted(groups)
 
 
@@ -145,7 +145,7 @@ def test_marker_and_open_decision_are_open_questions(make_repo: MakeRepo) -> Non
 
 def test_same_spec_gives_the_same_document(make_repo: MakeRepo) -> None:
     # verifies: REQ-GRAPH-007.1@1
-    # verifies: DES-graph.R1@1
+    # verifies: DES-GRAPH-001@1
     root = make_repo(FILES)
     assert json.dumps(graph_to_dict(build(root))) == json.dumps(graph_to_dict(build(root)))
 
@@ -161,7 +161,7 @@ def test_two_relations_make_two_edges(make_repo: MakeRepo) -> None:
     # verifies: TP-0002.2@1
     design = STORE_DESIGN.replace("---\n# Task store", "decisions: [REQ-TASK-001]\n---\n# Task store")
     found = edges(build(make_repo({**FILES, "speck/architecture/components/store.md": design})))
-    assert {("DES-store", "REQ-TASK-001", "satisfies"), ("DES-store", "REQ-TASK-001", "decisions")} <= found
+    assert {("DES-STORE", "REQ-TASK-001", "satisfies"), ("DES-STORE", "REQ-TASK-001", "decisions")} <= found
 
 
 def test_file_tagged_twice_is_one_node(make_repo: MakeRepo) -> None:
@@ -200,6 +200,6 @@ def test_groups_sort_as_text() -> None:
 
 
 def test_capability_serves_reaches_each_requirement(make_repo: MakeRepo) -> None:
-    # verifies: DES-graph.R3@1
+    # verifies: DES-GRAPH-003@1
     found = edges(build(make_repo(FILES)))
     assert {("REQ-TASK-001", "GOAL-001", "serves"), ("REQ-TASK-007", "GOAL-001", "serves")} <= found

@@ -6,11 +6,11 @@ Work top to bottom: data, then logic, then interface. Tag every module with
 Accepted on 2026-11-24 and built in the same pull request.
 
 ## Design
-- [x] DES-domain-model: new kind `derived` (pattern, statuses, parent from the ID), `from` relation now also on derived requirements (REQ-DERIVED-001, REQ-DERIVED-002, REQ-DERIVED-003)
-- [x] DES-parser, DES-rules, DES-queries, DES-progress, DES-scaffold satisfy the new requirements; new rule names in the DES-rules table
+- [x] DES-DOMAIN_MODEL: new kind `derived` (pattern, statuses, parent from the ID), `from` relation now also on derived requirements (REQ-DERIVED-001, REQ-DERIVED-002, REQ-DERIVED-003)
+- [x] DES-PARSER, DES-RULES, DES-QUERIES, DES-PROGRESS, DES-SCAFFOLD satisfy the new requirements; new rule names in the DES-RULES table
 
 ## Data
-- [x] `Kind.DERIVED` and its ID pattern, tried before `DES-<slug>` so a derived ID is never read as its design (REQ-DERIVED-001)
+- [x] `Kind.DERIVED` and its ID pattern, tried before `DES-<NAME>` so a derived ID is never read as its design (REQ-DERIVED-001)
 - [x] `parent_id_of` returns the design for a derived ID (REQ-DERIVED-001)
 - [x] Parser reads a derived requirement's status line, `rev` and `from` like a requirement's (REQ-DERIVED-002)
 

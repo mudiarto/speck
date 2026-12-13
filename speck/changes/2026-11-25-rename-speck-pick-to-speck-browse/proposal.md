@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-25-rename-speck-pick-to-speck-browse
+id: CHG-RENAME_SPECK_PICK_TO_SPECK_BROWSE-20261125
 status: done      # draft | approved | in-progress | done | dropped
 adds: []
 modifies: [REQ-PICK-001, REQ-PICK-007, REQ-PICK-008]
@@ -21,7 +21,7 @@ item and ending. `speck-browse` says what it does.
 
 ## Out of scope
 
-- IDs stay: `REQ-PICK-*`, `DES-pick` and the logic module `src/speck/pick.py`,
+- IDs stay: `REQ-PICK-*`, `DES-PICK` and the logic module `src/speck/pick.py`,
   because IDs are stable (ADR-0001) and other files pin them.
 - No `speck-pick` alias: the command is two days old.
 - The closed change `2026-11-24-add-spec-viewer-graph-and-picker` keeps its text.

@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-23-speck-review-skill
+id: CHG-SPECK_REVIEW_SKILL-20261123
 status: done          # draft | approved | in-progress | done | dropped
 adds: []
 modifies: []
@@ -34,7 +34,7 @@ and does the code meet the design.
 ## Out of scope
 
 - Building REQ-LOOP-012 (waits for the user to accept or change the draft).
-- Derived design requirements (`DES-xxx.R1`): a separate change specifies them.
+- Derived design requirements (`DES-XXX-001`): a separate change specifies them.
   The design checklist already asks that they trace up to a REQ or ADR.
 
 ## Risks and open questions

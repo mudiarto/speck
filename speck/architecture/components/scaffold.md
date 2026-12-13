@@ -1,7 +1,7 @@
 ---
-id: DES-scaffold
+id: DES-SCAFFOLD
 status: active
-satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1]
+satisfies: [REQ-CHANGE-003@1, REQ-CHANGE-004@2, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, QUAL-003@2, REQ-DERIVED-010@1, REQ-DERIVED-011@2, REQ-DERIVED-012@1]
 code: [src/speck/scaffold.py, src/speck/templates/]
 ---
 # Scaffolding
@@ -18,9 +18,13 @@ records (path, action, content). Only `apply_writes` touches the disk, so
 - `plan_new_requirement`, `plan_new_adr`, `plan_new_change`, `plan_new_test_plan`,
   `plan_init`, `plan_impact_tasks` -> `list[PlannedWrite]`.
 - `plan_new_design` writes one file `components/<slug>.md` and never a folder
-  (REQ-DERIVED-012, ADR-0010).
+  (REQ-DERIVED-012, ADR-0010). The ID is `DES-` and the title as a NAME: upper
+  case, words joined by `_`; the slug is the same words, lower case, joined by `-`
+  (REQ-CHANGE-004, ADR-0019).
+- `plan_new_change` names the folder `<YYYY-MM-DD>-<slug>` and the ID
+  `CHG-<NAME>-<YYYYMMDD>`, so folders sort by date and IDs follow ADR-0019.
 - `plan_new_derived(repo, config, design_id, title) -> (list[PlannedWrite], str | None)`:
-  appends the next `DES-<slug>.R<n>` to the design's own file; the number counts
+  appends the next `DES-<NAME>-<NNN>` to the design's own file; the number counts
   every definition, removed ones too (REQ-DERIVED-011). The second value is a
   refusal message.
 - `plan_accept(repo, read_text, ids) -> (list[PlannedWrite], list[str])`: one
@@ -51,13 +55,13 @@ relative path. The commands set it from the environment
 
 ## Derived requirements
 
-### DES-scaffold.R1: An unknown design gets no derived requirement
-`status: active` | `rev: 1` | `from: REQ-DERIVED-011`
+### DES-SCAFFOLD-001: An unknown design gets no derived requirement
+`status: active` | `rev: 1` | `from: REQ-DERIVED-011@2`
 
 `speck-new derived` with an ID that is not a defined design writes nothing,
 says why on stderr and exits 1, so a typo never creates a heading no design owns.
 
-### DES-scaffold.R2: Added status pairs use the pipe separator
+### DES-SCAFFOLD-002: Added status pairs use the pipe separator
 `status: active` | `rev: 1` | `from: ADR-0009`
 
 When speck adds a pair to an existing status line (a raised `rev`), it joins it

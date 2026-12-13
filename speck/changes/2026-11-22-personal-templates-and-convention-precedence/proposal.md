@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-22-personal-templates-and-convention-precedence
+id: CHG-PERSONAL_TEMPLATES_AND_CONVENTION_PRECEDENCE-20261122
 status: done
 adds: [REQ-CHANGE-006]
 modifies: []

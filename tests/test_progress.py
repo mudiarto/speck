@@ -1,6 +1,6 @@
 """Tests for requirement states, the inbox, tasks and the next work item.
 
-implements: DES-progress
+implements: DES-PROGRESS
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from speck.progress import (
     WorkItem,
     inbox,
     next_work,
+    open_changes,
     requirement_states,
     review_passed,
     summary,
@@ -61,7 +62,7 @@ TESTS_FOR_BOTH = f"# {VERIFIES}: REQ-TASK-001.1@1\n# {VERIFIES}: REQ-TASK-007.1@
 def change(tasks: str, status: str = "in-progress") -> dict[str, str]:
     """Files for one open change with the given task list."""
     return {
-        "speck/changes/2026-12-01-work/proposal.md": f"---\nid: CHG-2026-12-01-work\nstatus: {status}\n---\n# Work\n",
+        "speck/changes/2026-12-01-work/proposal.md": f"---\nid: CHG-WORK-20261201\nstatus: {status}\n---\n# Work\n",
         "speck/changes/2026-12-01-work/tasks.md": tasks,
     }
 
@@ -142,7 +143,7 @@ def test_next_skips_blocked_task(make_repo: MakeRepo) -> None:
 def test_next_closes_change_with_no_tasks_left(make_repo: MakeRepo) -> None:
     root = make_repo(built_repo(**change("- [x] all done\n")))
     work = work_for(root)
-    assert (work.kind, work.change_id) == (CLOSE_CHANGE, "CHG-2026-12-01-work")
+    assert (work.kind, work.change_id) == (CLOSE_CHANGE, "CHG-WORK-20261201")
 
 
 def test_next_starts_change_for_unbuilt_requirement(make_repo: MakeRepo) -> None:
@@ -209,8 +210,8 @@ OPEN_TASKS = "- [ ] weekday rule (REQ-TASK-001)\n"
 def test_unreviewed_design_gives_review_work(make_repo: MakeRepo) -> None:
     # verifies: REQ-LOOP-012.1@2
     work = gated(make_repo(built_repo(**change(OPEN_TASKS))), "design")
-    assert (work.kind, work.change_id, work.gate) == (REVIEW, "CHG-2026-12-01-work", "design")
-    assert work.describe() == "review CHG-2026-12-01-work gate design"
+    assert (work.kind, work.change_id, work.gate) == (REVIEW, "CHG-WORK-20261201", "design")
+    assert work.describe() == "review CHG-WORK-20261201 gate design"
 
 
 def test_passed_design_review_lets_tasks_through(make_repo: MakeRepo) -> None:
@@ -241,7 +242,7 @@ def test_report_without_front_matter_or_verdict_is_not_passed(make_repo: MakeRep
         built_repo(**change(OPEN_TASKS), **{"speck/changes/2026-12-01-work/review-design.md": "# no front matter\n"})
     )
     repo = load(root)
-    chg = repo.items["CHG-2026-12-01-work"]
+    chg = repo.items["CHG-WORK-20261201"]
     assert not review_passed(chg, "design", lambda path: (root / path).read_text())
     (root / "speck/changes/2026-12-01-work/review-design.md").write_text("---\nother: 1\n---\n")
     assert not review_passed(chg, "design", lambda path: (root / path).read_text())
@@ -254,7 +255,7 @@ def test_speck_next_reads_the_review_gates_from_speck_toml(
     files = built_repo(**change(OPEN_TASKS), **{"speck.toml": '[loop]\nreview = ["design"]\n'})
     root = make_repo(files)
     assert run_app(next_command.app, ["--root", str(root)]) == 0
-    assert capsys.readouterr().out.strip() == "review CHG-2026-12-01-work gate design"
+    assert capsys.readouterr().out.strip() == "review CHG-WORK-20261201 gate design"
     assert run_app(next_command.app, ["--root", str(root), "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["gate"] == "design"
 
@@ -275,6 +276,17 @@ def change_proposal(change_id: str, status: str) -> str:
     return f"---\nid: {change_id}\nstatus: {status}\n---\n# {change_id}\n"
 
 
+def test_oldest_open_change_comes_first(make_repo: MakeRepo) -> None:
+    # verifies: REQ-LOOP-005.1@1
+    root = make_repo(
+        {
+            "speck/changes/2026-12-10-alpha/proposal.md": change_proposal("CHG-ALPHA-20261210", "approved"),
+            "speck/changes/2026-12-01-zulu/proposal.md": change_proposal("CHG-ZULU-20261201", "approved"),
+        }
+    )
+    assert [change.id for change in open_changes(load(root))] == ["CHG-ZULU-20261201", "CHG-ALPHA-20261210"]
+
+
 def test_inbox_lists_agent_decisions_that_block_nothing(make_repo: MakeRepo) -> None:
     # verifies: REQ-LOOP-003.2@3
     root = make_repo(
@@ -292,7 +304,7 @@ def test_inbox_lists_agent_decisions_that_block_nothing(make_repo: MakeRepo) -> 
 
 def test_inbox_lists_changes_waiting_for_approval(make_repo: MakeRepo) -> None:
     # verifies: REQ-LOOP-003.3@3
-    waiting, approved = "CHG-2026-11-25-late-completion", "CHG-2026-11-20-tags"
+    waiting, approved = "CHG-LATE_COMPLETION-20261125", "CHG-TAGS-20261120"
     root = make_repo(
         built_repo(
             **{
@@ -308,7 +320,7 @@ def test_inbox_lists_changes_waiting_for_approval(make_repo: MakeRepo) -> None:
 
 def test_inbox_lists_open_changes_that_block_nothing(make_repo: MakeRepo) -> None:
     # verifies: REQ-LOOP-003.4@3
-    in_flight, finished = "CHG-2026-11-20-tags", "CHG-2026-11-10-search"
+    in_flight, finished = "CHG-TAGS-20261120", "CHG-SEARCH-20261110"
     root = make_repo(
         built_repo(
             **{

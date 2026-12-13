@@ -6,8 +6,8 @@ in the front matter of the change's proposal.md. This is the only edit it makes;
 no other character of the file changes (QUAL-003).
 
 EXAMPLES
-    speck-done CHG-2026-12-10-late-completion
-    speck-done CHG-2026-12-10-late-completion --dry-run
+    speck-done CHG-LATE_COMPLETION-20261210
+    speck-done CHG-LATE_COMPLETION-20261210 --dry-run
 
 IO CONTRACT
     stdout  stale items (impact format) or failing findings (check format), or the edit made
@@ -18,11 +18,9 @@ EXIT CODES
     1  unknown change, missing proposal, already done, stale items, or a failed strict check
     2  usage error
 """
-# implements: REQ-CHANGE-007@1, QUAL-003@2, DES-cli
+# implements: REQ-CHANGE-007@1, QUAL-003@2, DES-CLI
 
 from __future__ import annotations
-
-import re
 
 from speck.cli import (
     EXIT_FAILURE,
@@ -39,12 +37,9 @@ from speck.cli import (
 from speck.model import Item, Kind, Level
 from speck.queries import impact
 from speck.rules import check, check_failed
-from speck.scaffold import apply_writes, plan_close_change
+from speck.scaffold import apply_writes, change_folder_name, plan_close_change
 
 app = make_app("speck-done", __doc__)
-
-# WHY a strict shape: the ID becomes part of a folder path below, so it must not hold a slash or "..".
-_CHANGE_ID = re.compile(r"^CHG-[A-Za-z0-9][A-Za-z0-9-]*$")
 
 
 def _find_change(workspace: Workspace, change_id: str) -> tuple[Item | None, str | None]:
@@ -56,8 +51,11 @@ def _find_change(workspace: Workspace, change_id: str) -> tuple[Item | None, str
     item = workspace.repo.item(change_id)
     if item is not None and item.kind is Kind.CHANGE:
         return item, None
-    if _CHANGE_ID.match(change_id):
-        folder = workspace.root / workspace.config.spec_dir / "changes" / change_id.removeprefix("CHG-")
+    # WHY the shared rule: it accepts only a well-formed ID, so no slash or ".." reaches
+    # the path, and it matches the folder speck-new wrote (ADR-0019).
+    folder_name = change_folder_name(change_id)
+    if folder_name is not None:
+        folder = workspace.root / workspace.config.spec_dir / "changes" / folder_name
         if folder.is_dir():
             return None, f"{change_id} has no proposal.md in {folder.relative_to(workspace.root)}"
     return None, f"no such change: {change_id}"
@@ -79,7 +77,7 @@ def done_command(
     Parameters
     ----------
     change_id
-        The change, for example CHG-2026-12-10-late-completion.
+        The change, for example CHG-LATE_COMPLETION-20261210.
 
     Returns:
         0 when the change is closed (or would be), 1 when it is not.

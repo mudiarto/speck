@@ -22,7 +22,7 @@ a removed item.
 
 #### REQ-CHANGE-001.1: Modified requirement
 - GIVEN a change with `modifies: [REQ-TASK-007]`, `REQ-TASK-007` at `rev: 4`, and a test pinned `@3`
-- WHEN the user runs `speck-impact CHG-2026-12-10-late`
+- WHEN the user runs `speck-impact CHG-LATE-20261210`
 - THEN the test file is listed as impacted
 
 ### REQ-CHANGE-002: Impact ordered by layer
@@ -121,27 +121,27 @@ else in that file, but only if the change's impact list is empty and
 
 #### REQ-CHANGE-007.1: Stale items block closing
 - GIVEN a change whose impact list names `tests/test_task.py`
-- WHEN the user runs `speck-done CHG-2026-12-10-late`
+- WHEN the user runs `speck-done CHG-LATE-20261210`
 - THEN `tests/test_task.py` is printed, the exit code is 1 and `proposal.md` is unchanged
 
 #### REQ-CHANGE-007.2: Failed strict check blocks closing
 - GIVEN a change with an empty impact list and a repo where `speck-check --strict` reports an error
-- WHEN the user runs `speck-done CHG-2026-12-10-late`
+- WHEN the user runs `speck-done CHG-LATE-20261210`
 - THEN the check findings are printed, the exit code is 1 and `proposal.md` is unchanged
 
 #### REQ-CHANGE-007.3: Only the status line changes
 - GIVEN a change with an empty impact list, a passing check and `status: in-progress` in `proposal.md`
-- WHEN the user runs `speck-done CHG-2026-12-10-late`
+- WHEN the user runs `speck-done CHG-LATE-20261210`
 - THEN `proposal.md` has `status: done` and every other line, including the trailing comment on the status line, is byte-for-byte the same
 
 #### REQ-CHANGE-007.4: Already done
 - GIVEN a change whose `proposal.md` already has `status: done`
-- WHEN the user runs `speck-done CHG-2026-12-10-late`
+- WHEN the user runs `speck-done CHG-LATE-20261210`
 - THEN an error says the change is already done, the exit code is 1 and no file is changed
 
 #### REQ-CHANGE-007.5: Unknown change
-- GIVEN no change with ID `CHG-2099-01-01-nope`
-- WHEN the user runs `speck-done CHG-2099-01-01-nope`
+- GIVEN no change with ID `CHG-NOPE-20990101`
+- WHEN the user runs `speck-done CHG-NOPE-20990101`
 - THEN an error names the unknown ID and the exit code is 1
 
 #### REQ-CHANGE-007.6: Missing proposal

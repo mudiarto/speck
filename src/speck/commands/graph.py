@@ -14,7 +14,7 @@ EXIT CODES
     1  no spec in the folder
     2  usage error
 """
-# implements: REQ-GRAPH-001@1, DES-cli
+# implements: REQ-GRAPH-001@1, DES-CLI
 
 from __future__ import annotations
 

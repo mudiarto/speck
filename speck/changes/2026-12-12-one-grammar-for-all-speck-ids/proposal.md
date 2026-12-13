@@ -1,6 +1,6 @@
 ---
-id: CHG-2026-12-12-one-grammar-for-all-speck-ids
-status: approved         # draft | approved | in-progress | done | dropped
+id: CHG-ONE_GRAMMAR_FOR_ALL_SPECK_IDS-20261212
+status: done         # draft | approved | in-progress | done | dropped
 adds: []
 modifies: [REQ-PARSE-001, REQ-DERIVED-001, REQ-DERIVED-011, REQ-CHANGE-004]
 removes: []

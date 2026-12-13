@@ -1,7 +1,7 @@
 ---
-id: DES-domain-model
+id: DES-DOMAIN_MODEL
 status: active
-satisfies: [REQ-PARSE-001@2, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-DERIVED-001@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1]
+satisfies: [REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-003@1]
 ---
 # Domain model
 
@@ -28,11 +28,15 @@ over these five types, so they change rarely and carefully.
 | goal | `GOAL-<NNN>` | heading, usually in `product/vision.md` | active, draft, removed, superseded |
 | convention | `CONV-<AREA>-<NNN>` | heading | active, draft, removed, superseded |
 | decision | `ADR-<NNNN>` | front matter `id` | open, proposed, accepted, rejected, superseded |
-| design | `DES-<slug>` | front matter `id` | active, draft, removed, superseded |
-| derived | `DES-<slug>.R<n>` | heading in its design's file or `<slug>/` folder; parent from the ID | active, draft, removed, superseded |
-| change | `CHG-<YYYY-MM-DD>-<slug>` | front matter `id` | draft, approved, in-progress, done, dropped |
+| design | `DES-<NAME>` | front matter `id` | active, draft, removed, superseded |
+| derived | `DES-<NAME>-<NNN>` | heading in its design's file or `<name>/` folder; parent from the ID | active, draft, removed, superseded |
+| change | `CHG-<NAME>-<YYYYMMDD>` | front matter `id` | draft, approved, in-progress, done, dropped |
 | test-plan | `TP-<NNNN>` | front matter `id` | active, draft, removed |
 | test-case | `TP-<NNNN>.<n>` | heading in its test plan | inherits |
+
+All IDs follow one grammar (ADR-0019): `KIND[-NAME][-NUMBERS][@VERSION]`. NAME is
+upper case with `_` between words (`CAP`, `AREA` and design names alike); NUMBERS
+are digits, and `.` starts a child item.
 
 ## Relations
 
@@ -51,7 +55,7 @@ over these five types, so they change rarely and carefully.
 
 ## Derived for the build loop
 
-Never stored; computed from the types above on every run (DES-progress).
+Never stored; computed from the types above on every run (DES-PROGRESS).
 
 | Concept | Fields | Rule |
 | --- | --- | --- |

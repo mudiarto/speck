@@ -1,9 +1,9 @@
 """Integrity rules: pure functions from a Repo to Findings.
 
 Logic layer. One function per rule, registered in RULES, so adding a rule is one
-function plus one line (DES-rules).
+function plus one line (DES-RULES).
 
-implements: DES-rules, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-rules.R1@1
+implements: DES-RULES, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterator
 from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Finding, Item, Kind, Level, Link, Repo, Source, owner_id_of
 
 # WHY a type alias: every rule has the same shape, so RULES stays a plain tuple
-# and adding a rule is one function plus one line (DES-rules).
+# and adding a rule is one function plus one line (DES-RULES).
 Rule = Callable[[Repo], Iterator[Finding]]
 
 # WHY: these relations are allowed to point at retired items. A change that
@@ -24,7 +24,7 @@ _DONE_CHANGE_STATUSES = frozenset({"done", "dropped"})
 # WHY: a derived requirement must serve a promise or a decision, not a goal or a
 # design, so every design rule can be traced to something the user agreed to (REQ-DERIVED-003).
 _DERIVED_ORIGIN_KINDS = frozenset({Kind.REQUIREMENT, Kind.SCENARIO, Kind.QUALITY, Kind.DECISION})
-# WHY: only promises rely on a rule; decisions, changes and code may discuss it (DES-rules.R1).
+# WHY: only promises rely on a rule; decisions, changes and code may discuss it (DES-RULES-001).
 _SHARING_KINDS = frozenset({Kind.REQUIREMENT, Kind.SCENARIO, Kind.DESIGN, Kind.DERIVED})
 
 
@@ -374,7 +374,7 @@ def promotion_candidates(repo: Repo) -> Iterator[Finding]:
     Yields:
         One info-level Finding per target and user pair.
 
-    implements: REQ-DERIVED-008@1, DES-rules.R1@1
+    implements: REQ-DERIVED-008@1, DES-RULES-001@1
     """
     reported: set[tuple[str, str]] = set()
     for link in repo.links:

@@ -3,7 +3,7 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-model, DES-domain-model, REQ-PARSE-001@2, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1, REQ-DERIVED-001@1, REQ-DERIVED-002@1, DES-model.R1@1
+implements: DES-MODEL, DES-DOMAIN_MODEL, REQ-PARSE-001@3, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, DES-MODEL-001@1
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ class Kind(str, Enum):
 
     The value is the name used in JSON output, so agents can rely on it.
 
-    implements: DES-domain-model
+    implements: DES-DOMAIN_MODEL
     """
 
     REQUIREMENT = "requirement"
@@ -36,21 +36,27 @@ class Kind(str, Enum):
     DERIVED = "derived"
 
 
+# WHY one NAME rule for every kind: one grammar, KIND[-NAME][-NUMBERS], so a
+# tool can split any ID on "-" without knowing its kind (ADR-0019).
+NAME_PATTERN = r"[A-Z][A-Z0-9_]*"
+
 # WHY one ordered table: the same patterns serve kind detection, ID search in
 # prose and validation, so they can never disagree. Order matters: the more
 # specific child patterns (scenario, test case) must be tried before parents.
 _KIND_PATTERNS: tuple[tuple[Kind, str], ...] = (
-    (Kind.SCENARIO, r"REQ-[A-Z][A-Z0-9]*-\d{3,}\.\d+"),
-    (Kind.REQUIREMENT, r"REQ-[A-Z][A-Z0-9]*-\d{3,}"),
+    (Kind.SCENARIO, rf"REQ-{NAME_PATTERN}-\d{{3,}}\.\d+"),
+    (Kind.REQUIREMENT, rf"REQ-{NAME_PATTERN}-\d{{3,}}"),
     (Kind.QUALITY, r"QUAL-\d{3,}"),
     (Kind.GOAL, r"GOAL-\d{3,}"),
-    (Kind.CONVENTION, r"CONV-[A-Z][A-Z0-9]*-\d{3,}"),
+    (Kind.CONVENTION, rf"CONV-{NAME_PATTERN}-\d{{3,}}"),
     (Kind.DECISION, r"ADR-\d{4,}"),
-    # WHY before DESIGN: "DES-store.R1" must never be read as a mention of
-    # "DES-store" followed by text (DES-model.R1).
-    (Kind.DERIVED, r"DES-[a-z0-9]+(?:-[a-z0-9]+)*\.R\d+"),
-    (Kind.DESIGN, r"DES-[a-z0-9]+(?:-[a-z0-9]+)*"),
-    (Kind.CHANGE, r"CHG-\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*"),
+    # WHY before DESIGN: "DES-STORE-001" must never be read as a mention of
+    # "DES-STORE" followed by text (DES-MODEL-001).
+    (Kind.DERIVED, rf"DES-{NAME_PATTERN}-\d{{3,}}"),
+    (Kind.DESIGN, rf"DES-{NAME_PATTERN}"),
+    # WHY the date last: it is the NUMBERS part of the grammar, and it keeps two
+    # branches from picking the same change ID (ADR-0019).
+    (Kind.CHANGE, rf"CHG-{NAME_PATTERN}-\d{{8}}"),
     (Kind.TEST_CASE, r"TP-\d{4,}\.\d+"),
     (Kind.TEST_PLAN, r"TP-\d{4,}"),
 )
@@ -132,6 +138,10 @@ def kind_of(item_id: str) -> Kind | None:
     'test-case'
     >>> kind_of("REQ-TASK-7") is None
     True
+    >>> [kind_of(i).value for i in ("DES-DOMAIN_MODEL", "DES-DOMAIN_MODEL-002", "CHG-LATE_COMPLETION-20261210")]
+    ['design', 'derived', 'change']
+    >>> [kind_of(i) for i in ("ADR-FOO", "DES-parser", "DES-PARSER.R2", "CHG-2026-12-10-late")]
+    [None, None, None, None]
     """
     for kind, matcher in _FULL_MATCHERS:
         if matcher.match(item_id):
@@ -146,23 +156,27 @@ INHERITING_KINDS = frozenset({Kind.SCENARIO, Kind.TEST_CASE})
 def parent_id_of(item_id: str) -> str | None:
     """Return the parent of a scenario, test case or derived requirement, else None.
 
-    implements: REQ-DERIVED-001@1
+    implements: REQ-DERIVED-001@2
 
     Args:
         item_id: Any well-formed ID.
 
     Returns:
-        The ID without its ``.n`` suffix for scenarios and test cases, else None.
+        The ID without its ``.n`` suffix for scenarios and test cases, or without
+        its ``-NNN`` suffix for a derived requirement; else None.
 
     >>> parent_id_of("REQ-TASK-007.2")
     'REQ-TASK-007'
-    >>> parent_id_of("DES-store.R1")
-    'DES-store'
+    >>> parent_id_of("DES-STORE-001")
+    'DES-STORE'
     >>> parent_id_of("REQ-TASK-007") is None
     True
     """
-    if kind_of(item_id) in (Kind.SCENARIO, Kind.TEST_CASE, Kind.DERIVED):
+    kind = kind_of(item_id)
+    if kind in (Kind.SCENARIO, Kind.TEST_CASE):
         return item_id.rsplit(".", 1)[0]
+    if kind is Kind.DERIVED:
+        return item_id.rsplit("-", 1)[0]
     return None
 
 
@@ -180,8 +194,8 @@ def owner_id_of(item_id: str) -> str:
 
     implements: REQ-DERIVED-002@1
 
-    >>> owner_id_of("REQ-A-001.2"), owner_id_of("DES-store.R1"), owner_id_of("ADR-0001")
-    ('REQ-A-001', 'DES-store.R1', 'ADR-0001')
+    >>> owner_id_of("REQ-A-001.2"), owner_id_of("DES-STORE-001"), owner_id_of("ADR-0001")
+    ('REQ-A-001', 'DES-STORE-001', 'ADR-0001')
     """
     if kind_of(item_id) in INHERITING_KINDS:
         return item_id.rsplit(".", 1)[0]
@@ -199,8 +213,8 @@ def split_pin(reference: str) -> tuple[str, int | None]:
 
     >>> split_pin("REQ-A-001@3")
     ('REQ-A-001', 3)
-    >>> split_pin("DES-store")
-    ('DES-store', None)
+    >>> split_pin("DES-STORE")
+    ('DES-STORE', None)
     """
     item_id, _sep, revision_text = reference.partition("@")
     return item_id, int(revision_text) if revision_text.isdigit() else None
@@ -257,7 +271,7 @@ class Item:
         fields: Extra key/value lines from the item's status line or front matter.
         sections: Level-2 headings, for file-level items.
 
-    implements: DES-domain-model
+    implements: DES-DOMAIN_MODEL
     """
 
     id: str

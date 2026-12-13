@@ -16,7 +16,7 @@ EXIT CODES
     1  fzf or EDITOR missing, or the spec has no items
     2  usage error
 """
-# implements: REQ-PICK-006@1, REQ-PICK-007@2, REQ-PICK-008@2, DES-pick, DES-pick.R2@1, DES-pick.R4@1
+# implements: REQ-PICK-006@1, REQ-PICK-007@2, REQ-PICK-008@2, DES-PICK, DES-PICK-002@1, DES-PICK-004@1
 
 from __future__ import annotations
 
@@ -164,7 +164,7 @@ def step(action: str, line_id: str) -> int:
     doc, state = _load()
     if action == "edit" and any(node["id"] == line_id for node in doc["nodes"]):
         # WHY execute and not become: fzf stays alive, so quitting the editor returns to the same list
-        # and place (DES-pick.R4). Enter on a group has no file, so it opens the group like right.
+        # and place (DES-PICK-004). Enter on a group has no file, so it opens the group like right.
         _OUTPUT.result(f"execute({_callback()} edit {shlex.quote(line_id)})")
         return EXIT_OK
     if action in ("right", "edit"):

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S just --working-directory . --justfile
 # Spec-first workflow: check, trace and change the Markdown spec in speck/.
-# implements: DES-cli, REQ-CHECK-011@1, REQ-GRAPH-001@1, REQ-PICK-007@1
+# implements: DES-CLI, REQ-CHECK-011@1, REQ-GRAPH-001@1, REQ-PICK-007@1
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]

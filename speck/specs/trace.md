@@ -19,9 +19,9 @@ WHEN the user runs `speck-trace <ID>`, speck SHALL print the item's definition
 location, its children, the links it makes, and every link that points at it.
 
 #### REQ-TRACE-001.1: Requirement with design and test
-- GIVEN `REQ-TASK-007` satisfied by `DES-store` and verified by `tests/test_store.py`
+- GIVEN `REQ-TASK-007` satisfied by `DES-STORE` and verified by `tests/test_store.py`
 - WHEN the user runs `speck-trace REQ-TASK-007`
-- THEN the output lists `DES-store` and `tests/test_store.py` as incoming links
+- THEN the output lists `DES-STORE` and `tests/test_store.py` as incoming links
 
 #### REQ-TRACE-001.2: Unknown ID
 - GIVEN no item `REQ-NOPE-001`

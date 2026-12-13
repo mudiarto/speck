@@ -3,7 +3,7 @@ id: ADR-0002
 status: accepted
 date: 2026-11-22
 area: tech
-affects: [DES-cli, DES-parser]
+affects: [DES-CLI, DES-PARSER]
 ---
 # Python commands on a shared library, joined by a just file
 

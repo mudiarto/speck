@@ -1,6 +1,6 @@
 """Tests for new items, init and impact tasks.
 
-implements: DES-scaffold
+implements: DES-SCAFFOLD
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from speck.scaffold import (
     plan_impact_tasks,
     plan_init,
     plan_new_adr,
+    plan_new_change,
+    plan_new_design,
     plan_new_goal,
     plan_new_requirement,
 )
@@ -29,21 +31,21 @@ TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
 
 
 def test_next_requirement_number(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.1@1
+    # verifies: REQ-CHANGE-004.1@2
     root = make_repo({"speck/specs/tasks.md": TWO_REQUIREMENTS})
     apply_writes(root, plan_new_requirement(load(root), Config(), "TASK", "Recurring tasks", None))
     assert "### REQ-TASK-003: Recurring tasks" in (root / "speck/specs/tasks.md").read_text()
 
 
 def test_next_goal_number(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.3@1
+    # verifies: REQ-CHANGE-004.3@2
     root = make_repo({"speck/product/vision.md": "# Vision\n\n## Goals\n\n### GOAL-001: A\n`status: active`\n"})
     apply_writes(root, plan_new_goal(load(root), Config(), "Fast feedback"))
     assert "### GOAL-002: Fast feedback" in (root / "speck/product/vision.md").read_text()
 
 
 def test_next_decision_number(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.2@1
+    # verifies: REQ-CHANGE-004.2@2
     root = make_repo(
         {
             "speck/decisions/adr-0001-a.md": "---\nid: ADR-0001\n---\n# A\n",
@@ -53,6 +55,28 @@ def test_next_decision_number(make_repo: MakeRepo) -> None:
     done = apply_writes(root, plan_new_adr(load(root), Config(), "Sync strategy", date(2026, 12, 1)))
     assert done[0].path == "speck/decisions/adr-0003-sync-strategy.md"
     assert "status: open" in (root / done[0].path).read_text()
+
+
+def test_design_id_from_its_title(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHANGE-004.4@2
+    root = make_repo({})
+    done = apply_writes(root, plan_new_design(Config(), "Domain model"))
+    assert done[0].path == "speck/architecture/components/domain-model.md"
+    assert "id: DES-DOMAIN_MODEL" in (root / done[0].path).read_text()
+
+
+def test_change_id_ends_in_its_date(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHANGE-004.5@2
+    root = make_repo({})
+    done = apply_writes(root, plan_new_change(Config(), "Late completion", date(2026, 12, 10)))
+    assert done[0].path == "speck/changes/2026-12-10-late-completion/proposal.md"
+    assert "id: CHG-LATE_COMPLETION-20261210" in (root / done[0].path).read_text()
+
+
+def test_title_must_start_with_a_letter() -> None:
+    # verifies: REQ-CHANGE-004.5@2
+    with pytest.raises(ValueError, match="start with a letter"):
+        plan_new_change(Config(), "2fa login", date(2026, 12, 10))
 
 
 def test_impact_tasks_are_appended(make_repo: MakeRepo) -> None:
@@ -150,7 +174,7 @@ def test_accept_refuses_an_open_decision(make_repo: MakeRepo, capsys: pytest.Cap
 
 def test_accept_approves_a_draft_change(make_repo: MakeRepo, capsys: pytest.CaptureFixture[str]) -> None:
     # verifies: REQ-LOOP-004.5@2
-    change_id = "CHG-2026-11-25-late-completion"
+    change_id = "CHG-LATE_COMPLETION-20261125"
     # WHY a trailing comment: approving must change only the value (QUAL-003).
     proposal = change_proposal(change_id, "draft   # draft | approved | done")
     root = make_repo({"speck/changes/2026-11-25-late-completion/proposal.md": proposal})

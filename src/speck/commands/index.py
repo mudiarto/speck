@@ -17,7 +17,7 @@ EXIT CODES
     1  the index could not be written
     2  usage error
 """
-# implements: REQ-PARSE-006@1, DES-cli
+# implements: REQ-PARSE-006@1, DES-CLI
 
 from __future__ import annotations
 

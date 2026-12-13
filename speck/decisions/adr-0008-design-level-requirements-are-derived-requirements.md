@@ -31,7 +31,7 @@ drifts from the code.
 - A. Leave design-level rules as prose in the design; rely on the design's history.
 - B. Write every such rule as a top-level `REQ-*` in the capability spec.
 - C. Derived requirements: items inside their design with IDs
-  `DES-<design>.R<n>`, their own `rev`, a `from` link up to the requirement,
+  `DES-<NAME>-<NNN>` (ADR-0019), their own `rev`, a `from` link up to the requirement,
   quality or decision they serve, and tests and code that pin them. One is
   promoted to a top-level `REQ-*` when it becomes visible to the user or shared
   by another design.
@@ -41,7 +41,7 @@ drifts from the code.
 Chosen: C, agreed with the user on 2026-11-23. A derived requirement is to its
 design what a requirement is to its capability: it keeps its number for life,
 its `rev` goes up when its promise changes, and older pins become stale-pin
-errors. The ID names its design, so `rg 'DES-store\.R'` finds every one of them
+errors. The ID names its design, so `rg 'DES-STORE-[0-9]'` finds every one of them
 in any file. Where exactly the metadata is written and where design folders live
 are separate questions (ADR-0009, ADR-0010).
 

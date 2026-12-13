@@ -2,7 +2,7 @@
 
 EXAMPLES
     speck-trace REQ-CHECK-008
-    speck-trace DES-rules --json
+    speck-trace DES-RULES --json
 
 IO CONTRACT
     stdout  the item, its children, outgoing and incoming links.
@@ -13,7 +13,7 @@ EXIT CODES
     1  unknown ID
     2  usage error
 """
-# implements: REQ-TRACE-001@1, DES-cli
+# implements: REQ-TRACE-001@1, DES-CLI
 
 from __future__ import annotations
 

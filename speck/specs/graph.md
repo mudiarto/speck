@@ -58,9 +58,9 @@ The system SHALL write one edge for every link in the spec, with a `source`, a
 target is not a node.
 
 #### REQ-GRAPH-003.1: Design satisfies requirement
-- GIVEN `DES-store` with `satisfies: [REQ-TASK-001@1]`
+- GIVEN `DES-STORE` with `satisfies: [REQ-TASK-001@1]`
 - WHEN the user runs `speck-graph --json`
-- THEN `edges` holds one edge from `DES-store` to `REQ-TASK-001` with relation `satisfies`
+- THEN `edges` holds one edge from `DES-STORE` to `REQ-TASK-001` with relation `satisfies`
 
 #### REQ-GRAPH-003.2: Code implements requirement
 - GIVEN `src/store.py` tagged `implements: REQ-TASK-001@1`

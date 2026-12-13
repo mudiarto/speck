@@ -43,9 +43,9 @@ line showing the ID, the title and the node's state and open-question badges.
 - THEN the list shows `REQ-GRAPH-001` and `REQ-PICK-001`, each with its title
 
 #### REQ-PICK-002.2: Both directions
-- GIVEN `REQ-GRAPH-001` served by `GOAL-006` and satisfied by `DES-graph`
+- GIVEN `REQ-GRAPH-001` served by `GOAL-006` and satisfied by `DES-GRAPH`
 - WHEN the user presses the right arrow on `REQ-GRAPH-001`
-- THEN the list shows `GOAL-006` before `DES-graph`
+- THEN the list shows `GOAL-006` before `DES-GRAPH`
 
 #### REQ-PICK-002.3: No neighbors
 - GIVEN a node with no links
@@ -82,9 +82,9 @@ node and its neighbors, grouped by group, each line with the ID, the title cut t
 fit, and the state badge, so the user can see what pressing the right arrow would open.
 
 #### REQ-PICK-004.1: Tree with titles
-- GIVEN `REQ-GRAPH-001` highlighted, with neighbors `GOAL-006` and `DES-graph`
+- GIVEN `REQ-GRAPH-001` highlighted, with neighbors `GOAL-006` and `DES-GRAPH`
 - WHEN the preview is drawn
-- THEN it shows `REQ-GRAPH-001` on top, then `1-GOAL` with `GOAL-006` and its title, then `3-DES` with `DES-graph` and its title
+- THEN it shows `REQ-GRAPH-001` on top, then `1-GOAL` with `GOAL-006` and its title, then `3-DES` with `DES-GRAPH` and its title
 
 ### REQ-PICK-005: Open in the editor
 `status: active` | `rev: 1` | `priority: must`

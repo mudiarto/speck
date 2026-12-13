@@ -48,7 +48,7 @@ The prompt names it (`approve`, from `speck.toml`). Under `promises`, the defaul
 - **Never change the promise of an `active` requirement** (no `rev` bump, no new
   meaning). Write a draft replacement or an open ADR instead.
 - Designs, tasks, code, tests, typo fixes and pin moves need no approval. That
-  includes derived requirements (`DES-<slug>.R<n>`): add and revise them as
+  includes derived requirements (`DES-<NAME>-<NNN>`): add and revise them as
   active, so almost every choice in the code traces to an item. Write one as a
   draft only when you are unsure. Promoting one to a `REQ-*` is the user's call.
 
@@ -79,7 +79,7 @@ user", record a question instead (step 4) and leave the task unticked.
    `speck check --strict`), plus the project's tests and linters from `AGENTS.md`.
 2. Tick the task only when they pass.
 3. Commit everything from this pass in one commit, with the work item in the
-   message, for example `CHG-2026-12-01-recurring: Task.recurrence field (REQ-TASK-007)`.
+   message, for example `CHG-RECURRING-20261201: Task.recurrence field (REQ-TASK-007)`.
 4. Stop. Say in two or three lines what you did and which questions you recorded.
 
 Never push, merge, publish or delete branches: the user does that after review.

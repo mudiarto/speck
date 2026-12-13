@@ -1,5 +1,5 @@
 ---
-id: CHG-2026-11-22-product-goals-speck-explainer-and-speck-design
+id: CHG-PRODUCT_GOALS_SPECK_EXPLAINER_AND_SPECK_DESIGN-20261122
 status: done
 adds: [REQ-PARSE-008]
 modifies: [REQ-TRACE-002]

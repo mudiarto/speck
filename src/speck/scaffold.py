@@ -2,9 +2,9 @@
 
 Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
-one call (DES-scaffold, QUAL-003).
+one call (DES-SCAFFOLD, QUAL-003).
 
-implements: DES-scaffold, REQ-CHANGE-003@1, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@1, REQ-DERIVED-012@1, DES-scaffold.R1@1, DES-scaffold.R2@1
+implements: DES-SCAFFOLD, REQ-CHANGE-003@1, REQ-CHANGE-004@2, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@2, REQ-DERIVED-012@1, DES-SCAFFOLD-001@1, DES-SCAFFOLD-002@1
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 from string import Template
 
 from speck.config import Config
-from speck.model import DECIDED_BY, DECIDED_BY_USER, Item, Kind, Repo, is_agent_decision
+from speck.model import DECIDED_BY, DECIDED_BY_USER, NAME_PATTERN, Item, Kind, Repo, is_agent_decision
 from speck.progress import STUCK_KEY, Task
 from speck.queries import ImpactEntry
 
@@ -64,7 +64,7 @@ class PlannedWrite:
         content: The text to write or append.
         item_id: The item the write creates or changes, if any.
 
-    implements: DES-scaffold, QUAL-003@2
+    implements: DES-SCAFFOLD, QUAL-003@2
     """
 
     path: str  # relative to the repo root
@@ -107,6 +107,61 @@ def slugify(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
+def name_of(title: str) -> str:
+    """The NAME part of an ID: the title's words in upper case, joined by ``_``.
+
+    The same words as ``slugify``, so an ID and its file name always agree.
+
+    Args:
+        title: Free text title.
+
+    Returns:
+        A NAME such as ``DOMAIN_MODEL``.
+
+    Raises:
+        ValueError: If the title does not start with a letter, which a NAME must.
+
+    implements: REQ-CHANGE-004@2
+
+    >>> name_of("Domain model")
+    'DOMAIN_MODEL'
+    >>> name_of("Sync strategy: CRDT vs. SQLite!")
+    'SYNC_STRATEGY_CRDT_VS_SQLITE'
+    """
+    name = slugify(title).upper().replace("-", "_")
+    # WHY refuse: a NAME starting with a digit is not an ID, so the item would be invisible (ADR-0019).
+    if not re.fullmatch(NAME_PATTERN, name):
+        raise ValueError(f"title must start with a letter: {title!r}")
+    return name
+
+
+def change_folder_name(change_id: str) -> str | None:
+    """The folder a change lives in: its date first, then its name in kebab case.
+
+    ``plan_new_change`` writes this folder, and ``speck-done`` looks it up from
+    the ID, so both use this one rule.
+
+    Args:
+        change_id: A change ID such as ``CHG-LATE_COMPLETION-20261210``.
+
+    Returns:
+        The folder name, such as ``2026-12-10-late-completion``, or None when the
+        text is not a change ID.
+
+    implements: REQ-CHANGE-004@2, REQ-CHANGE-007@1
+
+    >>> change_folder_name("CHG-LATE_COMPLETION-20261210")
+    '2026-12-10-late-completion'
+    >>> change_folder_name("CHG-../etc-20261210") is None
+    True
+    """
+    match = re.fullmatch(rf"CHG-(?P<name>{NAME_PATTERN})-(?P<y>\d{{4}})(?P<m>\d{{2}})(?P<d>\d{{2}})", change_id)
+    if match is None:
+        return None
+    slug = match.group("name").lower().replace("_", "-")
+    return f"{match.group('y')}-{match.group('m')}-{match.group('d')}-{slug}"
+
+
 def _highest_number(repo: Repo, pattern: re.Pattern[str]) -> int:
     """Return the highest number captured by ``pattern`` over every defined ID, or 0."""
     numbers = [int(match.group(1)) for item_id in repo.definitions for match in [pattern.fullmatch(item_id)] if match]
@@ -126,7 +181,7 @@ def next_requirement_id(repo: Repo, capability: str) -> str:
     Returns:
         The new requirement ID.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     highest = _highest_number(repo, re.compile(rf"REQ-{re.escape(capability)}-(\d+)"))
     return f"REQ-{capability}-{highest + 1:03d}"
@@ -143,7 +198,7 @@ def next_numbered_id(repo: Repo, prefix: str, width: int = 4) -> str:
     Returns:
         The new ID.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     highest = _highest_number(repo, re.compile(rf"{re.escape(prefix)}-(\d+)"))
     return f"{prefix}-{highest + 1:0{width}d}"
@@ -172,7 +227,7 @@ def plan_new_requirement(
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     capability = capability.upper()
     item_id = next_requirement_id(repo, capability)
@@ -199,7 +254,7 @@ def plan_new_adr(repo: Repo, config: Config, title: str, today: date) -> list[Pl
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     item_id = next_numbered_id(repo, "ADR")
     path = f"{config.spec_dir}/decisions/{item_id.lower()}-{slugify(title)}.md"
@@ -218,7 +273,7 @@ def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWr
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     item_id = next_numbered_id(repo, "TP")
     path = f"{config.spec_dir}/tests/{item_id.lower()}-{slugify(title)}.md"
@@ -242,10 +297,13 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@1, REQ-DERIVED-012@1
+    Raises:
+        ValueError: If the title does not start with a letter.
+
+    implements: REQ-CHANGE-004@2, REQ-DERIVED-012@1
     """
     slug = slugify(title)
-    item_id = f"DES-{slug}"
+    item_id = f"DES-{name_of(title)}"
     path = f"{config.spec_dir}/architecture/components/{slug}.md"
     return [
         PlannedWrite(
@@ -255,7 +313,7 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
 
 
 def plan_new_derived(repo: Repo, config: Config, design_id: str, title: str) -> tuple[list[PlannedWrite], str | None]:
-    """Append the next ``DES-<slug>.R<n>`` to its design's own file.
+    """Append the next ``DES-<NAME>-<NNN>`` to its design's own file.
 
     Numbers are never reused, so a removed rule keeps its number.
 
@@ -269,16 +327,16 @@ def plan_new_derived(repo: Repo, config: Config, design_id: str, title: str) -> 
         (writes, refusal). A refusal means no writes, for example when the design
         does not exist.
 
-    implements: REQ-DERIVED-011@1, DES-scaffold.R1@1
+    implements: REQ-DERIVED-011@2, DES-SCAFFOLD-001@1
     """
     design = repo.item(design_id)
     if design is None or design.kind is not Kind.DESIGN:
-        # WHY refuse: a heading no design owns would be an orphan at once (DES-scaffold.R1).
+        # WHY refuse: a heading no design owns would be an orphan at once (DES-SCAFFOLD-001).
         return [], f"{design_id}: no such design"
     # WHY definitions across every file: rules in the design's folder and removed
     # ones keep their numbers, so neither may be reused (REQ-DERIVED-011).
-    highest = _highest_number(repo, re.compile(rf"{re.escape(design.id)}\.R(\d+)"))
-    item_id = f"{design.id}.R{highest + 1}"
+    highest = _highest_number(repo, re.compile(rf"{re.escape(design.id)}-(\d+)"))
+    item_id = f"{design.id}-{highest + 1:03d}"
     block = template("derived.md", config.template_dir).safe_substitute(id=item_id, title=title)
     return [PlannedWrite(design.source.path, APPEND, f"\n{block}", item_id)], None
 
@@ -294,11 +352,13 @@ def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrit
     Returns:
         The planned writes for proposal.md and tasks.md.
 
-    implements: REQ-CHANGE-004@1
+    Raises:
+        ValueError: If the title does not start with a letter.
+
+    implements: REQ-CHANGE-004@2
     """
-    slug = slugify(title)
-    item_id = f"CHG-{today.isoformat()}-{slug}"
-    folder = f"{config.spec_dir}/changes/{today.isoformat()}-{slug}"
+    item_id = f"CHG-{name_of(title)}-{today:%Y%m%d}"
+    folder = f"{config.spec_dir}/changes/{change_folder_name(item_id)}"
     return [
         PlannedWrite(
             f"{folder}/proposal.md",
@@ -326,7 +386,7 @@ def plan_new_goal(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@1, REQ-PARSE-008@1
+    implements: REQ-CHANGE-004@2, REQ-PARSE-008@1
     """
     item_id = next_numbered_id(repo, "GOAL", width=3)
     block = template("goal.md", config.template_dir).safe_substitute(id=item_id, title=title)
@@ -345,7 +405,7 @@ def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> li
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@1
+    implements: REQ-CHANGE-004@2
     """
     area = area.upper()
     highest = _highest_number(repo, re.compile(rf"CONV-{re.escape(area)}-(\d+)"))
@@ -475,7 +535,7 @@ def _raise_rev(lines: list[str], heading_line: int) -> bool:
     else:
         # WHY 2: a status line without rev means rev 1 (REQ-PARSE-002.2).
         ending = "\n" if line.endswith("\n") else ""
-        # WHY " | ": easy to type, and the separator speck writes (DES-scaffold.R2, ADR-0009).
+        # WHY " | ": easy to type, and the separator speck writes (DES-SCAFFOLD-002, ADR-0009).
         lines[index] = f"{line.rstrip()} | `rev: 2`{ending}"
     return True
 
@@ -741,7 +801,7 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     Raises:
         OSError: If a file cannot be written.
 
-    implements: QUAL-003@2, REQ-CHANGE-004@1, REQ-CHANGE-005@1, REQ-CHANGE-007@1
+    implements: QUAL-003@2, REQ-CHANGE-004@2, REQ-CHANGE-005@1, REQ-CHANGE-007@1
     """
     done: list[PlannedWrite] = []
     for write in writes:

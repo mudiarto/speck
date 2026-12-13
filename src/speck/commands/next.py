@@ -14,7 +14,7 @@ EXIT CODES
     0  success (whatever the kind)
     2  usage error
 """
-# implements: REQ-LOOP-005@1, REQ-LOOP-012@2, DES-cli
+# implements: REQ-LOOP-005@1, REQ-LOOP-012@2, DES-CLI
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
 """Tests for the build loop: its logic with fake ports, and the speck-loop command with a fake agent.
 
-implements: DES-loop
+implements: DES-LOOP
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ def test_loop_stops_on_questions_without_running_the_agent(
 ) -> None:
     # verifies: REQ-LOOP-008.2@1
     root = loop_repo(make_repo, "- [x] done\n", TICKING_AGENT)
-    (root / "speck/changes/2026-12-01-work/proposal.md").write_text("---\nid: CHG-2026-12-01-work\nstatus: done\n---\n")
+    (root / "speck/changes/2026-12-01-work/proposal.md").write_text("---\nid: CHG-WORK-20261201\nstatus: done\n---\n")
     (root / "speck/specs/tasks.md").write_text(textwrap.dedent(TASK_SPEC).lstrip() + DRAFT_REQUIREMENT)
     exit_code, out, _err = run(capsys, "--root", str(root))
     assert exit_code == EXIT_FAILURE and out.startswith("blocked after 0 agent run(s)")

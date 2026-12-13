@@ -1,13 +1,13 @@
 ---
 gate: code
-change: CHG-2026-11-24-add-speck-done-command
+change: CHG-ADD_SPECK_DONE_COMMAND-20261124
 date: 2026-11-24
 commit: f55ecf3 + uncommitted working tree
 verdict: passed
 reviewers: [egm-codebase-details]
 not_run: [code-review, security-review]
 ---
-# Review: code gate for CHG-2026-11-24-add-speck-done-command
+# Review: code gate for CHG-ADD_SPECK_DONE_COMMAND-20261124
 
 ## Checks
 - ruff format and check, pyrefly (0 errors), pytest, speck-check --strict: all pass (re-run after the fixes below).

@@ -17,7 +17,7 @@ or a decision, and `tasks.md` can be worked top to bottom.
 - Every scenario, including its edge cases, is met by a stated behaviour: an
   invariant, a contract's error, or a sentence under Behaviour.
 - Nothing in the design lacks a reason: each entity, field, operation and
-  derived requirement (`DES-xxx.R1`, when the repo uses them) traces up to a
+  derived requirement (`DES-XXX-001`, when the repo uses them) traces up to a
   requirement, a quality requirement or an ADR. Flag design that builds what
   nobody asked for.
 - Each derived requirement states what must stay true and why, never how
