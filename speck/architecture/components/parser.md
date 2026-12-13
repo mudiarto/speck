@@ -1,7 +1,7 @@
 ---
 id: DES-PARSER
 status: active
-satisfies: [REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
+satisfies: [REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-PARSE-007@2, REQ-PARSE-008@1, QUAL-004@1]
 decisions: [ADR-0001, ADR-0002, ADR-0005]
 code: [src/speck/parse.py]
 ---
@@ -28,6 +28,9 @@ Never judges: problems are found by DES-RULES.
   hold only IDs; `build_repo` keeps them in `Repo.wrapped_tags` for the
   `wrapped-tag` rule (REQ-CHECK-012). Not markers: a marker is a question that
   blocks work, and this is a typo to fix.
+- `find_long_tags(path, text, limit) -> list[Source]`: tag lines longer than
+  `limit` that name more than one ID; `build_repo` keeps them in `Repo.long_tags`
+  for the `long-tag` rule, only when `Config.tag_line_length` is set (REQ-CHECK-013).
 - `build_repo(root, config) -> Repo`.
 
 ## Behaviour

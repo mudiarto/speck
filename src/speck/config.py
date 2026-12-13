@@ -3,6 +3,7 @@
 Data layer: reads one small file, depends only on the standard library.
 
 implements: DES-MODEL, REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-LOOP-007@1, REQ-LOOP-012@2
+implements: REQ-CHECK-013@1
 """
 
 from __future__ import annotations
@@ -66,8 +67,9 @@ class Config:
         layers: Layer name to glob patterns, for impact ordering.
         loop: Settings for ``speck-loop``.
         template_dir: Personal template folder, or None.
+        tag_line_length: Longest tag line before ``long-tag`` warns, or None for no limit.
 
-    implements: REQ-PARSE-005@1, REQ-CHANGE-006@1
+    implements: REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-CHECK-013@1
     """
 
     spec_dir: str = "speck"
@@ -80,6 +82,8 @@ class Config:
     # WHY not in speck.toml: personal templates belong to the user, not the repo
     # (REQ-CHANGE-006); the commands fill this from the environment.
     template_dir: str | None = None
+    # WHY None by default: line length is a project choice (REQ-CHECK-013.3).
+    tag_line_length: int | None = None
 
     LAYER_ORDER = ("data", "logic", "interface")
 
@@ -139,8 +143,9 @@ def parse_config(text: str) -> Config:
 
     Raises:
         tomllib.TOMLDecodeError: If the text is not valid TOML.
+        ValueError: If ``tag_line_length`` is not a positive whole number.
 
-    implements: REQ-PARSE-005@1
+    implements: REQ-PARSE-005@1, REQ-CHECK-013@1
 
     >>> parse_config('[speck]\\nspec_dir = "docs"').spec_dir
     'docs'
@@ -148,17 +153,26 @@ def parse_config(text: str) -> Config:
     ('src/**/*.py',)
     >>> parse_config('[loop]\\nverify = ["make test"]').loop.verify
     ('make test',)
+    >>> parse_config('[speck]\\ntag_line_length = 120').tag_line_length
+    120
     """
     document = tomllib.loads(text)
     table = document.get("speck", {})
     defaults = Config()
     layer_table = table.get("layers", {})
+    tag_line_length = table.get("tag_line_length")
+    # WHY reject bool too: TOML true is a Python int and would mean a limit of 1.
+    if tag_line_length is not None and (
+        not isinstance(tag_line_length, int) or isinstance(tag_line_length, bool) or tag_line_length < 1
+    ):
+        raise ValueError(f"[speck] tag_line_length must be a positive whole number, got {tag_line_length!r}")
     return Config(
         spec_dir=table.get("spec_dir", defaults.spec_dir),
         code_globs=tuple(table.get("code", defaults.code_globs)),
         test_globs=tuple(table.get("tests", defaults.test_globs)),
         layers={name: tuple(globs) for name, globs in layer_table.items()},
         loop=parse_loop_config(document.get("loop", {})),
+        tag_line_length=tag_line_length,
     )
 
 

@@ -3,7 +3,8 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-MODEL, DES-DOMAIN_MODEL, REQ-PARSE-001@3, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, DES-MODEL-001@1
+implements: DES-MODEL, DES-DOMAIN_MODEL, REQ-PARSE-001@3, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1
+implements: REQ-DERIVED-001@2, REQ-DERIVED-002@1, DES-MODEL-001@1
 """
 
 from __future__ import annotations
@@ -380,6 +381,7 @@ class Repo:
     # WHY not markers: a marker is a question that blocks work; a wrapped tag is a
     # typo that only the check reports (REQ-CHECK-012).
     wrapped_tags: list[Source] = field(default_factory=list)
+    long_tags: list[Source] = field(default_factory=list)
 
     def add_item(self, item: Item) -> None:
         """Record an item; the first definition wins and all sites are kept.

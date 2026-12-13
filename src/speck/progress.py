@@ -3,7 +3,8 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-PROGRESS).
 
-implements: DES-PROGRESS, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2, REQ-DERIVED-010@1, REQ-GRAPH-005@1
+implements: DES-PROGRESS, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2
+implements: REQ-DERIVED-010@1, REQ-GRAPH-005@1
 """
 
 from __future__ import annotations

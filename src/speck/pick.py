@@ -4,7 +4,8 @@ Logic layer. Pure: every function takes the graph document that ``speck-graph
 --json`` gives and returns text or data; the command runs fzf and the editor.
 It never reads spec files (REQ-PICK-008).
 
-implements: DES-PICK, REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1, REQ-PICK-008@2, DES-PICK-001@1, DES-PICK-003@1
+implements: DES-PICK, REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1
+implements: REQ-PICK-008@2, DES-PICK-001@1, DES-PICK-003@1
 """
 
 from __future__ import annotations
