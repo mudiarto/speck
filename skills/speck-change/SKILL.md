@@ -118,6 +118,7 @@ draft wait in the build loop.
 ## 5. Close
 
 Offer `speck-review code` first: it checks the diff against the design with
-fresh reviewers. Tick the change's tasks, then run `speck-done <CHG-ID>`. It fails while
+fresh reviewers. Run `speck fmt --write` so tags and link lists are in ID order.
+Tick the change's tasks, then run `speck-done <CHG-ID>`. It fails while
 anything is stale or `speck check --strict` fails. When both pass it sets the proposal's
 `status: done` itself; do not edit that line by hand. `--dry-run` shows the edit first.

@@ -4,7 +4,7 @@ Interface layer. Follows the owner's pippy interface contract: results on stdout
 diagnostics on stderr, ``--json`` for JSON Lines, ``--help --json`` for a
 machine-readable description, exit codes 0/1/2 (ADR-0002).
 
-implements: DES-CLI, QUAL-001@1, QUAL-002@1, CONV-CODE-003
+implements: DES-CLI, CONV-CODE-003, QUAL-001@1, QUAL-002@1
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ class Output:
         tool_name: Command name used as the prefix of human error lines.
         json_mode: When True, results and errors are JSON Lines.
 
-    implements: QUAL-001@1, QUAL-002@1, CONV-CODE-003
+    implements: CONV-CODE-003, QUAL-001@1, QUAL-002@1
     """
 
     tool_name: str

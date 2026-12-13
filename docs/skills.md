@@ -1,4 +1,4 @@
-<!-- documents: ADR-0006, ADR-0011, ADR-0016, ADR-0018, ADR-0020, REQ-LOOP-012@2 -->
+<!-- documents: REQ-LOOP-012@2, ADR-0006, ADR-0011, ADR-0016, ADR-0018, ADR-0020 -->
 # Skills and agents
 
 A **skill** is a set of written instructions that your agent loads for one job.

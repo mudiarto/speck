@@ -3,8 +3,9 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-PROGRESS).
 
-implements: DES-PROGRESS, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-012@2
-implements: REQ-DERIVED-010@1, REQ-GRAPH-005@1
+implements: REQ-DERIVED-010@1, REQ-GRAPH-005@1, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1
+implements: REQ-LOOP-006@1, REQ-LOOP-012@2
+implements: DES-PROGRESS
 """
 
 from __future__ import annotations
@@ -151,7 +152,7 @@ def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
     Returns:
         The entries, sorted by where they are written.
 
-    implements: REQ-LOOP-003@3, REQ-DERIVED-010@1
+    implements: REQ-DERIVED-010@1, REQ-LOOP-003@3
     """
     found: list[InboxItem] = []
     for item in repo.items_of(*_DRAFTABLE_KINDS):
@@ -259,7 +260,7 @@ def requirement_states(repo: Repo) -> dict[str, str]:
     Returns:
         Requirement ID to one of the STATES values.
 
-    implements: REQ-LOOP-001@1, REQ-GRAPH-005@1
+    implements: REQ-GRAPH-005@1, REQ-LOOP-001@1
     """
     return {rid: (held[0] if held else VERIFIED) for rid, held in requirement_flags(repo).items()}
 

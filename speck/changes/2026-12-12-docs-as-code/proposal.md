@@ -1,7 +1,7 @@
 ---
 id: CHG-DOCS_AS_CODE-20261212
 status: done         # draft | approved | in-progress | done | dropped
-adds: [REQ-PARSE-010, REQ-CHECK-015, REQ-CHANGE-008, CONV-DOC-001, CONV-DOC-002]
+adds: [REQ-CHANGE-008, REQ-CHECK-015, REQ-PARSE-010, CONV-DOC-001, CONV-DOC-002]
 modifies: []
 removes: []
 decisions: []

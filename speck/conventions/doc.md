@@ -4,7 +4,7 @@ Standing rules for the user docs in `docs/`. The spec says what speck does; the 
 explain it to people.
 
 ### CONV-DOC-001: User docs pin the spec they describe
-`status: active` | `from: REQ-PARSE-010, REQ-CHECK-015` | `check: speck-check (stale-doc), review`
+`status: active` | `from: REQ-CHECK-015, REQ-PARSE-010` | `check: speck-check (stale-doc), review`
 
 Every page in `docs/` SHALL start with one or more `documents:` tags, in an HTML
 comment, that name the requirements, decisions and conventions the page explains,

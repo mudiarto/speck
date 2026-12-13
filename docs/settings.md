@@ -1,5 +1,5 @@
-<!-- documents: REQ-PARSE-005@1, REQ-PARSE-009@1, REQ-PARSE-010@1, REQ-CHECK-013@1, REQ-CHANGE-002@1 -->
-<!-- documents: REQ-CHANGE-006@1, REQ-LOOP-007@1, REQ-LOOP-012@2 -->
+<!-- documents: REQ-CHANGE-002@1, REQ-CHANGE-006@1, REQ-CHANGE-009@1, REQ-CHECK-013@1, REQ-LOOP-007@1 -->
+<!-- documents: REQ-LOOP-012@2, REQ-PARSE-005@1, REQ-PARSE-009@1, REQ-PARSE-010@1 -->
 # Settings
 
 speck reads its settings from `speck.toml` in the repo's root folder. Every key
@@ -25,7 +25,7 @@ tag_line_length = 120
 | `code` | `["src/**/*.py"]` | The code files. speck reads their `implements:` tags. |
 | `tests` | `["tests/**/*.py"]` | The test files. speck reads their `verifies:` tags. |
 | `docs` | `["docs/**/*.md"]` | The user docs. speck reads only their `documents:` tags. Files in `spec_dir` are never read as docs. |
-| `tag_line_length` | not set | When set, `speck check` warns `long-tag` for a longer tag line with more than one ID. Use your formatter's line length. |
+| `tag_line_length` | not set | When set, `speck check` warns `long-tag` for a longer tag line with more than one ID, and `speck fmt --write` splits such lines. Use your formatter's line length. |
 
 The globs are relative to the repo root. `**` matches any number of folders.
 

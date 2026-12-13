@@ -1,8 +1,7 @@
-<!-- documents: REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1 -->
-<!-- documents: REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1 -->
-<!-- documents: REQ-CHECK-011@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1 -->
-<!-- documents: REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1 -->
-<!-- documents: REQ-DERIVED-007@1, REQ-DERIVED-008@1 -->
+<!-- documents: REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2 -->
+<!-- documents: REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-011@1, REQ-CHECK-012@1 -->
+<!-- documents: REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-DERIVED-003@1 -->
+<!-- documents: REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1 -->
 # Checks
 
 `speck check` reads the spec, the code, the tests and the user docs. Then it
@@ -51,7 +50,8 @@ error   stale-pin   src/app/store.py:3  implements REQ-TASK-007@2, but its curre
 | Rule | Level | Meaning | Fix |
 | --- | --- | --- | --- |
 | `wrapped-tag` | warning | A line after a tag holds only IDs. speck does not read them. | Write the tag again at the start of that line. |
-| `long-tag` | warning | A tag line is longer than `tag_line_length` and has more than one ID. | Split it: write the tag again on a new line. |
+| `long-tag` | warning | A tag line is longer than `tag_line_length` and has more than one ID. | Run `speck fmt --write`, or split it by hand: write the tag again on a new line. |
+| `unsorted-ids` | warning | The IDs of a tag or a front matter list are out of ID order or repeat, or a tag on several lines has more than one kind on a line. | Run `speck fmt --write`. |
 
 ## Decisions
 

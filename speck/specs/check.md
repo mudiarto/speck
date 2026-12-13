@@ -222,6 +222,51 @@ that link.
 - WHEN the user runs `speck-check`
 - THEN no `stale-doc` warning is reported
 
+### REQ-CHECK-016: Unsorted IDs
+`status: active` · `rev: 1` · `priority: should`
+
+IF the IDs of an `implements:`, `verifies:` or `documents:` tag, or of a link list in
+front matter (`satisfies`, `decisions`, `affects`, `adds`, `modifies`, `removes`,
+`covers`, `from`, `superseded-by`, `serves`), or of such a link on a status line or
+field bullet under a defining heading, are not in ID order or hold the same
+reference twice, OR a tag that spans several lines holds more than one kind on one
+line, THEN speck SHALL report a warning `unsorted-ids` naming the file and the first
+line. ID order is by kind (GOAL, REQ, DES, ADR, TP, CONV, QUAL, CHG), then by NAME,
+then by NUMBERS compared as numbers, then by pin. A tag spans several lines when the
+same tag, with the same text before and after the IDs, is on consecutive lines. A
+tag line that holds anything other than IDs, commas and a closing `-->` is not
+judged.
+
+#### REQ-CHECK-016.1: Tag out of order
+- GIVEN `src/app/store.py` with the line `implements: REQ-A-002@1, REQ-A-001@1`
+- WHEN the user runs `speck-check`
+- THEN a warning `unsorted-ids` names `src/app/store.py` and that line
+
+#### REQ-CHECK-016.2: Numbers compare as numbers
+- GIVEN `src/app/store.py` with the line `implements: DES-STORE, REQ-A-002@1, REQ-A-010@1`
+- WHEN the user runs `speck-check`
+- THEN no `unsorted-ids` warning is reported
+
+#### REQ-CHECK-016.3: Kinds mixed in a tag of several lines
+- GIVEN `src/app/store.py` with the lines `implements: REQ-A-001@1, DES-STORE` and `implements: ADR-0001`
+- WHEN the user runs `speck-check`
+- THEN a warning `unsorted-ids` names the first of those lines
+
+#### REQ-CHECK-016.4: Front matter list out of order
+- GIVEN a design with front matter `satisfies: [REQ-A-002@1, REQ-A-001@1]`
+- WHEN the user runs `speck-check`
+- THEN a warning `unsorted-ids` names the design file and the `satisfies` line
+
+#### REQ-CHECK-016.5: The same reference twice
+- GIVEN `tests/test_store.py` with the line `# verifies: REQ-A-001.1@1, REQ-A-001.1@1`
+- WHEN the user runs `speck-check`
+- THEN a warning `unsorted-ids` is reported
+
+#### REQ-CHECK-016.6: Status line out of order
+- GIVEN a convention whose status line is `` `status: active` · `from: ADR-0012, ADR-0002` ``
+- WHEN the user runs `speck-check`
+- THEN a warning `unsorted-ids` names the status line
+
 ### REQ-CHECK-011: Exit status
 `status: active` · `rev: 1` · `priority: must`
 

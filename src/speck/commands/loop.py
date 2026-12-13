@@ -22,7 +22,7 @@ EXIT CODES
     1  stopped: blocked on the inbox, stuck, or the iteration limit
     2  usage error
 """
-# implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, REQ-LOOP-012@2, DES-LOOP, DES-CLI
+# implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, REQ-LOOP-012@2, DES-CLI, DES-LOOP
 
 from __future__ import annotations
 

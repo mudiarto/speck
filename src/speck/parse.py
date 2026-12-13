@@ -3,14 +3,16 @@
 Data layer. It records what is written and never judges it; judging is the job
 of the rules module (DES-RULES).
 
-implements: DES-PARSER, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1
-implements: REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-PARSE-007@2, ADR-0005
-implements: REQ-PARSE-010@1
+implements: REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-016@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1
+implements: REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, REQ-PARSE-010@1
+implements: DES-PARSER
+implements: ADR-0005
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,7 +34,9 @@ from speck.model import (
     Repo,
     Source,
     find_ids,
+    id_sort_key,
     kind_of,
+    kind_prefix,
     parent_id_of,
     split_pin,
 )
@@ -47,8 +51,8 @@ _DEFINING_HEADING = re.compile(r"^(?P<id>[A-Za-z0-9_.@-]+):\s*(?P<title>.*?)\s*$
 _STATUS_PAIR = re.compile(r"`(?P<key>[a-z][a-z-]*):\s*(?P<value>[^`]*)`")
 _FIELD_BULLET = re.compile(r"^\s*[-*]\s+(?P<key>[a-z][a-z-]*):\s*(?P<value>.*?)\s*$")
 _CLARIFICATION = re.compile(r"\[NEEDS CLARIFICATION:\s*(?P<text>[^\]]*)\]")
-_TAG = re.compile(rf"\b(?P<relation>{IMPLEMENTS}|{VERIFIES}):(?P<rest>.*)$")
-_DOC_TAG = re.compile(rf"\b(?P<relation>{DOCUMENTS}):(?P<rest>.*)$")
+CODE_TAG = re.compile(rf"\b(?P<relation>{IMPLEMENTS}|{VERIFIES}):(?P<rest>.*)$")
+DOC_TAG = re.compile(rf"\b(?P<relation>{DOCUMENTS}):(?P<rest>.*)$")
 _YAML_KEY = re.compile(r"^(?P<key>[A-Za-z_][A-Za-z0-9_-]*):\s*(?P<value>.*)$")
 _YAML_ITEM = re.compile(r"^\s+-\s+(?P<value>.*)$")
 
@@ -290,11 +294,13 @@ class ParsedFile:
         items: Items defined in the file.
         links: Links written in the file.
         markers: Open questions found in the file.
+        metadata_lines: 1-based lines read as status lines or field bullets.
     """
 
     items: list[Item] = field(default_factory=list)
     links: list[Link] = field(default_factory=list)
     markers: list[Marker] = field(default_factory=list)
+    metadata_lines: list[int] = field(default_factory=list)
 
 
 def _make_item(
@@ -393,7 +399,7 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
     Returns:
         Everything the file defines or mentions. Nothing is judged here.
 
-    implements: REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-007@2, REQ-LOOP-002@1
+    implements: REQ-LOOP-002@1, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-007@2
 
     >>> parsed = parse_markdown("s.md", "## REQ-A-001: Thing\\n`rev: 2`\\n\\n#### REQ-A-001.1: Case\\nSee ADR-0001.\\n")
     >>> [(item.id, item.rev, item.parent_id) for item in parsed.items]
@@ -435,6 +441,7 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
         if defining and kind_of(defining.group("id")) is not None:
             fields, key_lines, consumed = _metadata_after_heading(lines, line_number - 1, structure.prose)
             skip_lines |= {index + 1 for index in consumed}
+            parsed.metadata_lines.extend(sorted(index + 1 for index in consumed))
             item = _make_item(defining.group("id"), defining.group("title"), fields, Source(path, line_number))
             if item is not None:
                 parsed.items.append(item)
@@ -463,13 +470,13 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
 # =============================================================================
 
 
-def parse_source(path: str, text: str, tag: re.Pattern[str] = _TAG) -> list[Link]:
+def parse_source(path: str, text: str, tag: re.Pattern[str] = CODE_TAG) -> list[Link]:
     """Find ID tags in a file: ``implements:`` and ``verifies:`` by default.
 
     Args:
         path: Repo-relative path, used in sources.
         text: The file contents.
-        tag: The tags to read; ``_DOC_TAG`` reads ``documents:`` in user docs.
+        tag: The tags to read; ``DOC_TAG`` reads ``documents:`` in user docs.
 
     Returns:
         One Link per ID named in a tag.
@@ -514,7 +521,7 @@ def find_wrapped_tags(path: str, text: str) -> list[Source]:
     lines = text.splitlines()
     wrapped: list[Source] = []
     for index in range(1, len(lines)):
-        if not _TAG.search(lines[index - 1]):
+        if not CODE_TAG.search(lines[index - 1]):
             continue
         # WHY strip comment marks and commas: what is left must be empty for the
         # line to hold only IDs; any prose means it is not a wrapped tag.
@@ -547,10 +554,252 @@ def find_long_tags(path: str, text: str, limit: int) -> list[Source]:
     """
     long_lines: list[Source] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
-        tag = _TAG.search(line)
+        tag = CODE_TAG.search(line)
         if tag and len(line) > limit and len(list(find_ids(tag.group("rest")))) > 1:
             long_lines.append(Source(path, line_number))
     return long_lines
+
+
+# =============================================================================
+# ID order in tags and front matter link lists (REQ-CHECK-016)
+# =============================================================================
+
+# WHY only these characters: a tag line with prose after its IDs is the writer's
+# note, and reordering it could change its meaning (REQ-CHANGE-009.6).
+_PURE_TAG_REST = re.compile(r"(?P<ids>[\sA-Za-z0-9_.@,-]*?)(?P<suffix>\s*(?:-->)?\s*)")
+_INLINE_LIST = re.compile(r"^(?P<key>[a-z][a-z-]*):(?P<before>\s*\[)(?P<inner>[^\]]*)\](?P<suffix>.*)$")
+_BLOCK_ITEM = re.compile(r"^\s+-\s+(?P<value>[^\s#]+)\s*(?:#.*)?$")
+
+
+@dataclass(frozen=True)
+class TagLine:
+    """One tag line that holds only IDs, split so it can be judged and rewritten.
+
+    Attributes:
+        line: 1-based line number.
+        head: Everything up to and including ``<tag>:``, such as ``    implements:``.
+        references: The IDs as written, with their pins.
+        suffix: What follows the IDs, such as `` -->``.
+    """
+
+    line: int
+    head: str
+    references: tuple[str, ...]
+    suffix: str
+
+
+@dataclass(frozen=True)
+class LinkList:
+    """A run of references that must be in ID order: a tag block or a front matter list.
+
+    Attributes:
+        lines: The tag lines of a block; empty for a front matter list.
+        first_line: 1-based line of the block or the list's key.
+        references: Every reference, in written order.
+    """
+
+    lines: tuple[TagLine, ...]
+    first_line: int
+    references: tuple[str, ...]
+
+
+def sorted_references(references: Iterable[str]) -> list[str]:
+    """Return the references in ID order with exact repeats removed.
+
+    implements: REQ-CHECK-016@1
+
+    >>> sorted_references(["REQ-A-010@1", "DES-X", "REQ-A-002@1", "DES-X"])
+    ['REQ-A-002@1', 'REQ-A-010@1', 'DES-X']
+    """
+    return sorted(set(references), key=id_sort_key)
+
+
+def _tag_line(line_number: int, line: str, tag: re.Pattern[str]) -> TagLine | None:
+    """Split a tag line into head, IDs and suffix, or None when it holds anything else."""
+    found = tag.search(line)
+    if not found:
+        return None
+    rest = _PURE_TAG_REST.fullmatch(found.group("rest"))
+    if rest is None:
+        return None
+    references = tuple(reference.strip() for reference in rest.group("ids").split(",") if reference.strip())
+    if not references or any(not ID_PATTERN.fullmatch(reference) for reference in references):
+        return None
+    return TagLine(line_number, line[: found.start("rest")], references, rest.group("suffix"))
+
+
+def tag_blocks(text: str, tag: re.Pattern[str]) -> list[LinkList]:
+    """Group consecutive tag lines with the same head and suffix into blocks.
+
+    Args:
+        text: The file contents.
+        tag: ``CODE_TAG`` or ``DOC_TAG``.
+
+    Returns:
+        One LinkList per block, in file order.
+
+    implements: REQ-CHECK-016@1
+
+    >>> tag = "implements" + ":"  # split so this file is not tagged
+    >>> [block.references for block in tag_blocks(f"{tag} REQ-A-001@1\\n{tag} DES-X\\nx = 1\\n", CODE_TAG)]
+    [('REQ-A-001@1', 'DES-X')]
+    """
+    blocks: list[list[TagLine]] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        current = _tag_line(line_number, line, tag)
+        if current is None:
+            continue
+        previous = blocks[-1][-1] if blocks else None
+        if (
+            previous
+            and previous.line == line_number - 1
+            and (previous.head, previous.suffix)
+            == (
+                current.head,
+                current.suffix,
+            )
+        ):
+            blocks[-1].append(current)
+        else:
+            blocks.append([current])
+    return [
+        LinkList(tuple(lines), lines[0].line, tuple(ref for tag_line in lines for ref in tag_line.references))
+        for lines in blocks
+    ]
+
+
+def front_matter_lists(text: str) -> list[LinkList]:
+    """Find the link lists in a file's front matter, inline (``[a, b]``) or as ``- a`` items.
+
+    Only lists whose values are all IDs are returned; ``none`` or prose is left alone.
+
+    Args:
+        text: The whole file.
+
+    Returns:
+        One LinkList per link key, with the key's line.
+
+    implements: REQ-CHECK-016@1
+
+    >>> [lst.references for lst in front_matter_lists("---\\nsatisfies: [REQ-A-002@1, REQ-A-001@1]\\n---\\n")]
+    [('REQ-A-002@1', 'REQ-A-001@1')]
+    """
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return []
+    found: list[LinkList] = []
+    index = 1
+    while index < len(lines) and lines[index].strip() != "---":
+        line = lines[index]
+        inline = _INLINE_LIST.match(line)
+        key = line.split(":", 1)[0]
+        if inline and inline.group("key") in LINK_KEYS:
+            values = tuple(part.strip() for part in inline.group("inner").split(",") if part.strip())
+            found.append(LinkList((), index + 1, values))
+        elif key in LINK_KEYS and not line[len(key) + 1 :].strip():
+            items = []
+            while index + 1 < len(lines) and (item := _BLOCK_ITEM.match(lines[index + 1])):
+                items.append(item.group("value"))
+                index += 1
+            found.append(LinkList((), index + 1 - len(items), tuple(items)))
+        index += 1
+    return [lst for lst in found if lst.references and all(ID_PATTERN.fullmatch(ref) for ref in lst.references)]
+
+
+@dataclass(frozen=True)
+class MetadataValue:
+    """A link value on a status line or field bullet: where its IDs sit in the line.
+
+    Attributes:
+        line: 1-based line number.
+        start: Index in the line where the value starts.
+        end: Index in the line where the value ends, before any comment.
+        references: The IDs as written.
+    """
+
+    line: int
+    start: int
+    end: int
+    references: tuple[str, ...]
+
+
+def _link_value(line_number: int, line: str, start: int, end: int) -> MetadataValue | None:
+    """Return the value between ``start`` and ``end`` when it is a list of IDs only."""
+    value = line[start:end]
+    core = value.rstrip()
+    references = tuple(part.strip() for part in core.split(",") if part.strip())
+    if not references or any(not ID_PATTERN.fullmatch(reference) for reference in references):
+        return None
+    leading = len(core) - len(core.lstrip())
+    return MetadataValue(line_number, start + leading, start + len(core), references)
+
+
+def metadata_values(text: str) -> list[MetadataValue]:
+    """Find link values on the status lines and field bullets of a spec file.
+
+    Only lines the parser reads as metadata count, so a backticked example in
+    prose or a code block is never touched (REQ-PARSE-007).
+
+    Args:
+        text: The whole spec file.
+
+    Returns:
+        One MetadataValue per link key whose value holds only IDs.
+
+    implements: REQ-CHECK-016@1
+
+    >>> [v.references for v in metadata_values("### CONV-A-001: X\\n`status: active` · `from: ADR-0012, ADR-0002`\\n")]
+    [('ADR-0012', 'ADR-0002')]
+    """
+    lines = text.splitlines()
+    values: list[MetadataValue] = []
+    for line_number in parse_markdown("", text).metadata_lines:
+        line = lines[line_number - 1]
+        pairs = [(m.group("key"), m.start("value"), m.end("value")) for m in _STATUS_PAIR.finditer(line)]
+        bullet = None if pairs else _FIELD_BULLET.match(line)
+        if bullet:
+            core = _strip_comment(bullet.group("value"))
+            pairs = [(bullet.group("key"), bullet.start("value"), bullet.start("value") + len(core))]
+        for key, start, end in pairs:
+            found = _link_value(line_number, line, start, end) if key in LINK_KEYS else None
+            if found is not None:
+                values.append(found)
+    return values
+
+
+def is_unsorted(link_list: LinkList) -> bool:
+    """True when a list is out of ID order, repeats a reference, or mixes kinds on a line of a multi-line tag.
+
+    implements: REQ-CHECK-016@1
+    """
+    if list(link_list.references) != sorted_references(link_list.references):
+        return True
+    return len(link_list.lines) > 1 and any(
+        len({kind_prefix(ref) for ref in tag_line.references}) > 1 for tag_line in link_list.lines
+    )
+
+
+def find_unsorted_ids(path: str, text: str, tag: re.Pattern[str] | None) -> list[Source]:
+    """Find tag blocks (or, with ``tag`` None, a spec file's link lists) that are not in ID order.
+
+    Args:
+        path: Repo-relative path, used in sources.
+        text: The file contents.
+        tag: ``CODE_TAG`` or ``DOC_TAG`` for tags; None for a spec file's front matter,
+            status lines and field bullets.
+
+    Returns:
+        The first line of each unsorted block or list.
+
+    implements: REQ-CHECK-016@1
+    """
+    if tag is not None:
+        lists = tag_blocks(text, tag)
+    else:
+        lists = front_matter_lists(text) + [
+            LinkList((), value.line, value.references) for value in metadata_values(text)
+        ]
+    return [Source(path, link_list.first_line) for link_list in lists if is_unsorted(link_list)]
 
 
 # =============================================================================
@@ -583,14 +832,17 @@ def build_repo(root: Path, config: Config) -> Repo:
     Returns:
         The parsed Repo.
 
-    implements: REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-PARSE-010@1
+    implements: REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-016@1, REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-PARSE-010@1
     """
     repo = Repo()
     spec_root = root / config.spec_dir
     spec_files = sorted(spec_root.rglob("*.md")) if spec_root.is_dir() else []
     for spec_file in spec_files:
         relative_path = spec_file.relative_to(root).as_posix()
-        parsed = parse_markdown(relative_path, _read(spec_file))
+        repo.spec_files.append(relative_path)
+        spec_text = _read(spec_file)
+        parsed = parse_markdown(relative_path, spec_text)
+        repo.unsorted_ids.extend(find_unsorted_ids(relative_path, spec_text, None))
         for item in parsed.items:
             repo.add_item(item)
         repo.links.extend(parsed.links)
@@ -602,6 +854,7 @@ def build_repo(root: Path, config: Config) -> Repo:
         text = _read(root / source_path)
         repo.links.extend(parse_source(source_path, text))
         repo.wrapped_tags.extend(find_wrapped_tags(source_path, text))
+        repo.unsorted_ids.extend(find_unsorted_ids(source_path, text, CODE_TAG))
         if config.tag_line_length is not None:
             repo.long_tags.extend(find_long_tags(source_path, text, config.tag_line_length))
     # WHY skip the spec and source files: a repo may keep its spec under docs/, and
@@ -612,5 +865,7 @@ def build_repo(root: Path, config: Config) -> Repo:
         path for path in _glob_files(root, config.doc_globs) if path not in taken and not path.startswith(spec_prefix)
     ]
     for doc_path in repo.doc_files:
-        repo.links.extend(parse_source(doc_path, _read(root / doc_path), _DOC_TAG))
+        doc_text = _read(root / doc_path)
+        repo.links.extend(parse_source(doc_path, doc_text, DOC_TAG))
+        repo.unsorted_ids.extend(find_unsorted_ids(doc_path, doc_text, DOC_TAG))
     return repo

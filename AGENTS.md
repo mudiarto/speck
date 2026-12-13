@@ -62,6 +62,7 @@ say so and ask; do not quietly follow the personal one instead.
 ## Before you finish
 
 ```sh
+uv run speck-fmt --write
 uv run ruff format src tests && uv run ruff check src tests
 uv run pyrefly check
 uv run pytest

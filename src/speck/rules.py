@@ -3,11 +3,11 @@
 Logic layer. One function per rule, registered in RULES, so adding a rule is one
 function plus one line (DES-RULES).
 
-implements: DES-RULES, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1
-implements: REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1
-implements: REQ-CHECK-013@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1
-implements: REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1, REQ-CHECK-014@1
-implements: REQ-CHECK-015@1
+implements: REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2
+implements: REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1
+implements: REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1
+implements: REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1
+implements: DES-RULES, DES-RULES-001@1
 """
 
 from __future__ import annotations
@@ -598,6 +598,26 @@ def long_tags(repo: Repo) -> Iterator[Finding]:
         )
 
 
+def unsorted_ids(repo: Repo) -> Iterator[Finding]:
+    """Warn about tags and front matter link lists that are not in ID order.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One ``unsorted-ids`` warning per block or list.
+
+    implements: REQ-CHECK-016@1
+    """
+    for source in repo.unsorted_ids:
+        yield Finding(
+            "unsorted-ids",
+            Level.WARNING,
+            "IDs are out of order, repeated, or mix kinds on a line; run speck-fmt --write",
+            source,
+        )
+
+
 def format_mismatch(repo_format: str) -> Finding | None:
     """One error when the repo's format is not the one this speck reads.
 
@@ -644,6 +664,7 @@ RULES: tuple[Rule, ...] = (
     untraced_code,
     wrapped_tags,
     long_tags,
+    unsorted_ids,
     untraced_derived,
     orphan_derived,
     unbuilt_derived,

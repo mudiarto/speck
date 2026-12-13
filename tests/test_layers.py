@@ -22,6 +22,7 @@ LAYER_OF = {
     "pick": 2,
     "loop": 2,
     "scaffold": 2,
+    "fmt": 2,
     "cli": 3,
     "commands": 3,
 }

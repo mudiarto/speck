@@ -3,7 +3,7 @@ id: ADR-0020
 status: accepted
 date: 2026-12-12
 area: tech
-affects: [REQ-PARSE-009, REQ-CHECK-014, DES-MODEL, DES-CLI]
+affects: [REQ-CHECK-014, REQ-PARSE-009, DES-CLI, DES-MODEL]
 ---
 # Version the speck format and migrate with a guide
 

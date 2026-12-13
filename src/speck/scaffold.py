@@ -4,9 +4,10 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-SCAFFOLD, QUAL-003).
 
-implements: DES-SCAFFOLD, REQ-CHANGE-003@1, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2
-implements: REQ-PARSE-008@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@2
-implements: REQ-DERIVED-012@1, DES-SCAFFOLD-001@1, DES-SCAFFOLD-002@1
+implements: REQ-CHANGE-003@1, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1
+implements: REQ-DERIVED-011@2, REQ-DERIVED-012@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-PARSE-008@1
+implements: DES-SCAFFOLD, DES-SCAFFOLD-001@1, DES-SCAFFOLD-002@1
+implements: QUAL-003@2
 """
 
 from __future__ import annotations
@@ -646,7 +647,7 @@ def plan_accept(repo: Repo, read_text: ReadText, item_ids: list[str]) -> tuple[l
         (writes, refusals). Any refusal means no writes at all, so a typo in one
         ID never leaves the spec half accepted.
 
-    implements: REQ-LOOP-004@2, QUAL-003@2, REQ-DERIVED-010@1
+    implements: REQ-DERIVED-010@1, REQ-LOOP-004@2, QUAL-003@2
     """
     refusals: list[str] = []
     edited: dict[str, list[str]] = {}
@@ -796,7 +797,8 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     """Carry out a plan. Never overwrites: a CREATE whose file now exists becomes SKIP.
 
     An UPDATE replaces a file whose plan changed only metadata: a status line
-    or front matter (``plan_accept``, ``plan_mark_stuck``, ``plan_close_change``).
+    or front matter (``plan_accept``, ``plan_mark_stuck``, ``plan_close_change``),
+    or only the order of IDs (``fmt.plan_format``).
 
     Args:
         root: The repository root.
@@ -808,7 +810,7 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     Raises:
         OSError: If a file cannot be written.
 
-    implements: QUAL-003@2, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-007@1
+    implements: REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-007@1, QUAL-003@2
     """
     done: list[PlannedWrite] = []
     for write in writes:

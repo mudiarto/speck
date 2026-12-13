@@ -4,7 +4,7 @@ Logic layer. Every effect (asking for work, running the agent or the verify
 commands, marking a task, writing the journal) comes in through ``LoopPorts``, so
 this module stays pure and is tested with plain functions (DES-LOOP, CONV-CODE-004).
 
-implements: DES-LOOP, REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1
+implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, DES-LOOP
 """
 
 from __future__ import annotations

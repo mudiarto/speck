@@ -7,7 +7,7 @@ Standing rules for every change to speck's code. Each one comes from a decision.
 
 Modules SHALL import only from their own layer or lower ones:
 `model`, `config` (data) < `parse` < `rules`, `queries`, `progress`, `scaffold`,
-`loop` (logic) <
+`loop`, `fmt` (logic) <
 `cli`, `commands` (interface).
 Why: the data model stays stable and reusable when the interface changes.
 
@@ -86,3 +86,24 @@ differently SHALL bump `FORMAT` in `src/speck/config.py`, the `format` in this
 repo's `speck.toml`, and add `skills/speck-migrate/migrations/<from>-to-<to>.md`.
 Why: an old repo then fails with one clear error, and the guide tells an agent how
 to bring it up to date (ADR-0020).
+
+### CONV-CODE-008: IDs in tags and link lists are sorted
+`status: active` · `from: REQ-CHANGE-009, REQ-CHECK-016` · `check: speck-check (unsorted-ids), speck-fmt`
+
+The IDs in every `implements:`, `verifies:` and `documents:` tag, and in every link
+list (front matter, status line or field bullet), SHALL be in ID order with no repeats: by kind (GOAL, REQ, DES,
+ADR, TP, CONV, QUAL, CHG), then NAME, then NUMBERS as numbers. A tag on several
+lines SHALL hold one kind per line. Run `speck-fmt --write` instead of sorting by
+hand.
+
+```python
+"""Parse spec files.
+
+implements: REQ-PARSE-001@3, REQ-PARSE-003@1
+implements: DES-PARSER
+implements: ADR-0005
+"""
+```
+
+Why: one order makes diffs small, shows repeats next to each other, and lets
+`rg 'implements: REQ-PARSE'` find a module by the kind of item it serves.

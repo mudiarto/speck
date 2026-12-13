@@ -213,8 +213,8 @@ def test_tab_in_a_title_does_not_split_the_line() -> None:
 
 
 def test_hostile_id_cannot_end_the_vim_string() -> None:
-    # verifies: TP-0002.8@1
     # verifies: DES-PICK-003@1
+    # verifies: TP-0002.8@1
     command = editor_command("nvim", DOC["nodes"][4], "X'; !rm -rf ~; '")
     assert isinstance(command, list) and command[3] == "let @/='\\VX''; !rm -rf ~; '''"
 
