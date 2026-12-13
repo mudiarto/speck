@@ -26,10 +26,10 @@ to check it. Algorithm steps and internal structure stay in the code as
 ## Requirements
 
 ### REQ-DERIVED-001: Derived requirements are defined by headings
-`status: active` | `rev: 1` | `priority: must`
+`status: active` | `rev: 2` | `priority: must`
 
 WHEN any Markdown file under the spec folder contains a heading
-`<design ID>.R<n>: <title>`, speck SHALL record a derived requirement with that
+`<design ID>-<NNN>: <title>`, with at least three digits (ADR-0019), speck SHALL record a derived requirement with that
 ID and title, whose parent is the design named by the ID, whichever file of the
 spec folder holds the heading.
 
@@ -211,10 +211,10 @@ like the rest of a design (ADR-0008); it writes a draft only when it is unsure.
 - THEN its status line reads `status: active` and the rest of the file is unchanged
 
 ### REQ-DERIVED-011: New derived requirement with the next free number
-`status: active` | `rev: 1` | `priority: should`
+`status: active` | `rev: 2` | `priority: should`
 
 WHEN the user runs `speck-new derived <design ID> "<title>"`, speck SHALL append
-a heading with the next unused number for that design, counted across every file
+a heading with the next unused number for that design, written with three digits, counted across every file
 that defines one, and a status line with `rev: 1` and an empty `from`, to the
 design's own file.
 

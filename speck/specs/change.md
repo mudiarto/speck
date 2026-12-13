@@ -48,10 +48,13 @@ list as unchecked tasks to the change's `tasks.md`, unless `--dry-run` is given.
 - THEN `tasks.md` ends with an `## Impact` section of `- [ ]` items
 
 ### REQ-CHANGE-004: New items with the next free ID
-`status: active` · `rev: 1` · `priority: must`
+`status: active` · `rev: 2` · `priority: must`
 
 WHEN the user runs `speck-new <kind> ...`, speck SHALL create the item from its
-template with the next unused ID, and SHALL NOT overwrite an existing file.
+template with the next unused ID, and SHALL NOT overwrite an existing file. A
+design's ID is `DES-` and its title as an upper-case NAME; a change's ID is `CHG-`,
+that NAME and the date as `YYYYMMDD` (ADR-0019). File and folder names stay
+lower-case with `-` between words, and a change folder starts with the date.
 
 #### REQ-CHANGE-004.1: Next requirement number
 - GIVEN capability `TASK` with `REQ-TASK-001` and `REQ-TASK-002`
@@ -67,6 +70,16 @@ template with the next unused ID, and SHALL NOT overwrite an existing file.
 - GIVEN `speck/product/vision.md` with `GOAL-001`
 - WHEN the user runs `speck-new goal "Fast feedback"`
 - THEN `### GOAL-002: Fast feedback` is appended to `speck/product/vision.md`
+
+#### REQ-CHANGE-004.4: Design ID from its title
+- GIVEN no design titled "Domain model"
+- WHEN the user runs `speck-new design "Domain model"`
+- THEN `speck/architecture/components/domain-model.md` is created with `id: DES-DOMAIN_MODEL`
+
+#### REQ-CHANGE-004.5: Change ID ends in its date
+- GIVEN today is 2026-12-10
+- WHEN the user runs `speck-new change "Late completion"`
+- THEN `speck/changes/2026-12-10-late-completion/proposal.md` is created with `id: CHG-LATE_COMPLETION-20261210`
 
 ### REQ-CHANGE-005: Scaffold a repo
 `status: active` · `rev: 1` · `priority: must`

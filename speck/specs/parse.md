@@ -13,10 +13,12 @@ links: the data every other command works on.
 ## Requirements
 
 ### REQ-PARSE-001: Items defined by headings
-`status: active` · `rev: 2` · `priority: must`
+`status: active` · `rev: 3` · `priority: must`
 
 WHEN a Markdown file under the spec folder contains a heading of the form
 `<ID>: <title>`, speck SHALL record an item with that ID, title, file and line.
+Only text in one of the shapes of ADR-0019 is an ID: `KIND[-NAME][-NUMBERS]`, with
+an upper-case NAME that joins words with `_`, and NUMBERS made of digits and dots.
 Text that CommonMark reads as code or HTML (fenced or indented code blocks, HTML
 comments) SHALL NOT define items.
 
@@ -34,6 +36,16 @@ comments) SHALL NOT define items.
 - GIVEN a spec file with `### REQ-TASK-008: Draft idea` between `<!--` and `-->`
 - WHEN the docs are parsed
 - THEN no item `REQ-TASK-008` is recorded
+
+#### REQ-PARSE-001.4: One grammar for every kind
+- GIVEN headings `## DES-DOMAIN_MODEL: Domain model`, `### DES-DOMAIN_MODEL-002: IDs are unique` and `## CHG-LATE_COMPLETION-20261210: Late completion`
+- WHEN the docs are parsed
+- THEN items of kind design, derived (parent `DES-DOMAIN_MODEL`) and change are recorded
+
+#### REQ-PARSE-001.5: Old shapes are not IDs
+- GIVEN headings `### DES-store.R1: Cache expires` and `### ADR-FOO: Not a decision`
+- WHEN the docs are parsed
+- THEN no item is recorded for either heading
 
 ### REQ-PARSE-002: Item metadata
 `status: active` · `rev: 3` · `priority: must`
