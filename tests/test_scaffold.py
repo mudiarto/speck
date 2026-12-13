@@ -6,13 +6,14 @@ implements: DES-SCAFFOLD
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from conftest import TASK_SPEC, MakeRepo, load
 from speck.cli import EXIT_FAILURE, EXIT_OK, run_app
 from speck.commands import accept
-from speck.config import Config
+from speck.config import FORMAT, LEGACY_FORMAT, Config, load_config, parse_config
 from speck.queries import ImpactEntry
 from speck.scaffold import (
     SKIP,
@@ -193,3 +194,27 @@ def test_accept_approves_a_draft_change(make_repo: MakeRepo, capsys: pytest.Capt
     before = path.read_text()
     assert run_app(accept.app, [change_id, "--root", str(root)]) == EXIT_OK
     assert path.read_text() == before.replace("status: draft ", "status: approved ")
+
+
+def test_format_from_speck_toml() -> None:
+    # verifies: REQ-PARSE-009.1@1
+    assert parse_config('[speck]\nformat = "0.2"\n').format == "0.2"
+
+
+def test_no_speck_toml_means_format_0_1(tmp_path: Path) -> None:
+    # verifies: REQ-PARSE-009.2@1
+    assert load_config(tmp_path).format == LEGACY_FORMAT == "0.1"
+
+
+def test_format_must_be_a_version_string() -> None:
+    # verifies: REQ-PARSE-009.1@1
+    for bad in ("format = 0.2", 'format = "two"', 'format = "1"'):
+        with pytest.raises(ValueError, match="format"):
+            parse_config(f"[speck]\n{bad}\n")
+
+
+def test_init_writes_the_current_format(make_repo: MakeRepo) -> None:
+    # verifies: REQ-PARSE-009.3@1
+    root = make_repo({})
+    apply_writes(root, plan_init(root, Config()))
+    assert load_config(root).format == FORMAT

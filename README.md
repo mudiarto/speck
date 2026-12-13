@@ -109,8 +109,17 @@ They use the open [Agent Skills](https://agentskills.io/) format and call the
 | `speck-review` | Fresh-context review at three gates: spec, design, code; findings come back as questions | Before design, before code, before closing |
 | `speck-explainer` | Explains any ID or file: what, why, links, health | Any time |
 | `speck-loop` | One unattended pass of the build loop: one work item, verify, commit, record questions | Run by `speck loop` |
+| `speck-migrate` | Brings a repo written in an older speck format up to date, one guide per version step, asking where judgment is needed | `speck check` reports `format-outdated` |
 
 Start with `speck-guide`; it hands off to the others.
+
+### Format versions
+
+A repo records the speck format it is written in as `format` in the `[speck]`
+table of `speck.toml` (`speck init` writes the current one; no key means `0.1`).
+When speck reads a newer format, `speck check` reports one error,
+`format-outdated`, and runs nothing else; ask your agent to run `speck-migrate`.
+Each format change ships a guide in `skills/speck-migrate/migrations/` (ADR-0020).
 
 ### speck-review needs the EGM plugin
 

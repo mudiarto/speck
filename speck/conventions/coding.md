@@ -77,3 +77,12 @@ implements: REQ-CHECK-012@1
 Why: speck reads only the tag's own line (REQ-PARSE-004), so an ID on a line
 without the tag is silently dropped. Repeating the tag keeps lines within the
 project's line length, and one `rg 'implements:.*<ID>'` still finds every tag.
+
+### CONV-CODE-007: A format change ships a migration guide
+`status: active` · `from: ADR-0020` · `check: review`
+
+A change that makes any existing spec, code tag or `speck.toml` invalid or read
+differently SHALL bump `FORMAT` in `src/speck/config.py`, the `format` in this
+repo's `speck.toml`, and add `skills/speck-migrate/migrations/<from>-to-<to>.md`.
+Why: an old repo then fails with one clear error, and the guide tells an agent how
+to bring it up to date (ADR-0020).

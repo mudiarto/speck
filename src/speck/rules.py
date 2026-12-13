@@ -6,13 +6,14 @@ function plus one line (DES-RULES).
 implements: DES-RULES, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1
 implements: REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1
 implements: REQ-CHECK-013@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1
-implements: REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1
+implements: REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1, REQ-CHECK-014@1
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 
+from speck.config import CONFIG_FILE, FORMAT, format_key
 from speck.model import IMPLEMENTS, MENTIONS, VERIFIES, Finding, Item, Kind, Level, Link, Repo, Source, owner_id_of
 
 # WHY a type alias: every rule has the same shape, so RULES stays a plain tuple
@@ -550,6 +551,38 @@ def long_tags(repo: Repo) -> Iterator[Finding]:
         yield Finding(
             "long-tag", Level.WARNING, "tag line is past tag_line_length; repeat the tag on a new line", source
         )
+
+
+def format_mismatch(repo_format: str) -> Finding | None:
+    """One error when the repo's format is not the one this speck reads.
+
+    The other rules read IDs in the current format, so on a mismatch their findings
+    would mislead; the caller reports this finding alone.
+
+    Args:
+        repo_format: The repo's format version from ``speck.toml``.
+
+    Returns:
+        A ``format-outdated`` or ``format-newer`` error, or None when they match.
+
+    implements: REQ-CHECK-014@1
+
+    >>> format_mismatch(FORMAT) is None
+    True
+    >>> format_mismatch("0.1").rule
+    'format-outdated'
+    """
+    source = Source(CONFIG_FILE, 1)
+    if format_key(repo_format) < format_key(FORMAT):
+        message = (
+            f"repo is speck format {repo_format}, this speck reads {FORMAT}; "
+            "migrate it with the speck-migrate skill before other checks can run"
+        )
+        return Finding("format-outdated", Level.ERROR, message, source)
+    if format_key(repo_format) > format_key(FORMAT):
+        message = f"repo is speck format {repo_format}, this speck reads {FORMAT}; upgrade speck"
+        return Finding("format-newer", Level.ERROR, message, source)
+    return None
 
 
 RULES: tuple[Rule, ...] = (

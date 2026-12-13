@@ -14,7 +14,7 @@ EXIT CODES
     1  the check failed
     2  usage error
 """
-# implements: REQ-CHECK-011@1, DES-CLI
+# implements: REQ-CHECK-011@1, REQ-CHECK-014@1, DES-CLI
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from cyclopts import Parameter
 
 from speck.cli import EXIT_FAILURE, EXIT_OK, JsonFlag, Output, RootOption, load_workspace, main_for, make_app
 from speck.model import Level
-from speck.rules import check, check_failed
+from speck.rules import check, check_failed, format_mismatch
 
 app = make_app("speck-check", __doc__)
 
@@ -50,11 +50,14 @@ def check_command(
     Returns:
         The process exit code.
 
-    implements: REQ-CHECK-011@1
+    implements: REQ-CHECK-011@1, REQ-CHECK-014@1
     """
     output = Output("speck-check", json_output)
     workspace = load_workspace(root)
-    findings = check(workspace.repo)
+    mismatch = format_mismatch(workspace.config.format)
+    # WHY alone: in another format every ID looks dangling, so the rest would mislead
+    # (REQ-CHECK-014).
+    findings = [mismatch] if mismatch else check(workspace.repo)
     for finding in findings:
         if quiet and finding.level is Level.INFO:
             continue

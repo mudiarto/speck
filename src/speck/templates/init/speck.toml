@@ -1,4 +1,6 @@
 [speck]
+# The speck format this repo is written in; speck-check names the skill to migrate it.
+format = "0.2"
 spec_dir = "speck"
 code = ["src/**/*.py"]
 tests = ["tests/**/*.py"]
