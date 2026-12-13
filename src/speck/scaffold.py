@@ -4,7 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-SCAFFOLD, QUAL-003).
 
-implements: DES-SCAFFOLD, REQ-CHANGE-003@1, REQ-CHANGE-004@2, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@2, REQ-DERIVED-012@1, DES-SCAFFOLD-001@1, DES-SCAFFOLD-002@1
+implements: DES-SCAFFOLD, REQ-CHANGE-003@1, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-006@1, QUAL-003@2, REQ-PARSE-008@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1, REQ-DERIVED-011@2, REQ-DERIVED-012@1, DES-SCAFFOLD-001@1, DES-SCAFFOLD-002@1
 """
 
 from __future__ import annotations
@@ -121,7 +121,7 @@ def name_of(title: str) -> str:
     Raises:
         ValueError: If the title does not start with a letter, which a NAME must.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
 
     >>> name_of("Domain model")
     'DOMAIN_MODEL'
@@ -148,7 +148,7 @@ def change_folder_name(change_id: str) -> str | None:
         The folder name, such as ``2026-12-10-late-completion``, or None when the
         text is not a change ID.
 
-    implements: REQ-CHANGE-004@2, REQ-CHANGE-007@1
+    implements: REQ-CHANGE-004@3, REQ-CHANGE-007@1
 
     >>> change_folder_name("CHG-LATE_COMPLETION-20261210")
     '2026-12-10-late-completion'
@@ -181,7 +181,7 @@ def next_requirement_id(repo: Repo, capability: str) -> str:
     Returns:
         The new requirement ID.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     highest = _highest_number(repo, re.compile(rf"REQ-{re.escape(capability)}-(\d+)"))
     return f"REQ-{capability}-{highest + 1:03d}"
@@ -198,7 +198,7 @@ def next_numbered_id(repo: Repo, prefix: str, width: int = 4) -> str:
     Returns:
         The new ID.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     highest = _highest_number(repo, re.compile(rf"{re.escape(prefix)}-(\d+)"))
     return f"{prefix}-{highest + 1:0{width}d}"
@@ -227,7 +227,7 @@ def plan_new_requirement(
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     capability = capability.upper()
     item_id = next_requirement_id(repo, capability)
@@ -254,7 +254,7 @@ def plan_new_adr(repo: Repo, config: Config, title: str, today: date) -> list[Pl
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     item_id = next_numbered_id(repo, "ADR")
     path = f"{config.spec_dir}/decisions/{item_id.lower()}-{slugify(title)}.md"
@@ -273,7 +273,7 @@ def plan_new_test_plan(repo: Repo, config: Config, title: str) -> list[PlannedWr
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     item_id = next_numbered_id(repo, "TP")
     path = f"{config.spec_dir}/tests/{item_id.lower()}-{slugify(title)}.md"
@@ -300,7 +300,7 @@ def plan_new_design(config: Config, title: str) -> list[PlannedWrite]:
     Raises:
         ValueError: If the title does not start with a letter.
 
-    implements: REQ-CHANGE-004@2, REQ-DERIVED-012@1
+    implements: REQ-CHANGE-004@3, REQ-DERIVED-012@1
     """
     slug = slugify(title)
     item_id = f"DES-{name_of(title)}"
@@ -355,7 +355,7 @@ def plan_new_change(config: Config, title: str, today: date) -> list[PlannedWrit
     Raises:
         ValueError: If the title does not start with a letter.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     item_id = f"CHG-{name_of(title)}-{today:%Y%m%d}"
     folder = f"{config.spec_dir}/changes/{change_folder_name(item_id)}"
@@ -386,7 +386,7 @@ def plan_new_goal(repo: Repo, config: Config, title: str) -> list[PlannedWrite]:
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@2, REQ-PARSE-008@1
+    implements: REQ-CHANGE-004@3, REQ-PARSE-008@1
     """
     item_id = next_numbered_id(repo, "GOAL", width=3)
     block = template("goal.md", config.template_dir).safe_substitute(id=item_id, title=title)
@@ -405,13 +405,18 @@ def plan_new_convention(repo: Repo, config: Config, area: str, title: str) -> li
     Returns:
         The planned writes.
 
-    implements: REQ-CHANGE-004@2
+    implements: REQ-CHANGE-004@3
     """
     area = area.upper()
     highest = _highest_number(repo, re.compile(rf"CONV-{re.escape(area)}-(\d+)"))
     item_id = f"CONV-{area}-{highest + 1:03d}"
     block = template("convention.md", config.template_dir).safe_substitute(id=item_id, title=title)
-    path = f"{config.spec_dir}/conventions/{area.lower()}.md"
+    # WHY the existing file first: an area's file need not be named after it,
+    # as CODE rules live in coding.md (REQ-CHANGE-004.6).
+    existing = next(
+        (item.source.path for item in repo.items_of(Kind.CONVENTION) if item.id.startswith(f"CONV-{area}-")), None
+    )
+    path = existing or f"{config.spec_dir}/conventions/{area.lower()}.md"
     return [PlannedWrite(path, APPEND, f"\n{block}", item_id)]
 
 
@@ -801,7 +806,7 @@ def apply_writes(root: Path, writes: list[PlannedWrite]) -> list[PlannedWrite]:
     Raises:
         OSError: If a file cannot be written.
 
-    implements: QUAL-003@2, REQ-CHANGE-004@2, REQ-CHANGE-005@1, REQ-CHANGE-007@1
+    implements: QUAL-003@2, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-007@1
     """
     done: list[PlannedWrite] = []
     for write in writes:

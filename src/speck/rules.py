@@ -513,6 +513,25 @@ def untraced_code(repo: Repo) -> Iterator[Finding]:
             )
 
 
+def wrapped_tags(repo: Repo) -> Iterator[Finding]:
+    """Warn about lines that continue a tag onto the next line.
+
+    Only the tag's own line is read, so the IDs on such a line are lost.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per wrapped line.
+
+    implements: REQ-CHECK-012@1
+    """
+    for source in repo.wrapped_tags:
+        yield Finding(
+            "wrapped-tag", Level.WARNING, "IDs on a line after a tag are not read; move them onto the tag line", source
+        )
+
+
 RULES: tuple[Rule, ...] = (
     duplicate_ids,
     dangling_links,
@@ -524,6 +543,7 @@ RULES: tuple[Rule, ...] = (
     stale_pins,
     open_items,
     untraced_code,
+    wrapped_tags,
     untraced_derived,
     orphan_derived,
     unbuilt_derived,

@@ -21,6 +21,7 @@ from speck.scaffold import (
     plan_init,
     plan_new_adr,
     plan_new_change,
+    plan_new_convention,
     plan_new_design,
     plan_new_goal,
     plan_new_requirement,
@@ -31,21 +32,21 @@ TWO_REQUIREMENTS = TASK_SPEC.replace("REQ-TASK-007", "REQ-TASK-002")
 
 
 def test_next_requirement_number(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.1@2
+    # verifies: REQ-CHANGE-004.1@3
     root = make_repo({"speck/specs/tasks.md": TWO_REQUIREMENTS})
     apply_writes(root, plan_new_requirement(load(root), Config(), "TASK", "Recurring tasks", None))
     assert "### REQ-TASK-003: Recurring tasks" in (root / "speck/specs/tasks.md").read_text()
 
 
 def test_next_goal_number(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.3@2
+    # verifies: REQ-CHANGE-004.3@3
     root = make_repo({"speck/product/vision.md": "# Vision\n\n## Goals\n\n### GOAL-001: A\n`status: active`\n"})
     apply_writes(root, plan_new_goal(load(root), Config(), "Fast feedback"))
     assert "### GOAL-002: Fast feedback" in (root / "speck/product/vision.md").read_text()
 
 
 def test_next_decision_number(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.2@2
+    # verifies: REQ-CHANGE-004.2@3
     root = make_repo(
         {
             "speck/decisions/adr-0001-a.md": "---\nid: ADR-0001\n---\n# A\n",
@@ -58,7 +59,7 @@ def test_next_decision_number(make_repo: MakeRepo) -> None:
 
 
 def test_design_id_from_its_title(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.4@2
+    # verifies: REQ-CHANGE-004.4@3
     root = make_repo({})
     done = apply_writes(root, plan_new_design(Config(), "Domain model"))
     assert done[0].path == "speck/architecture/components/domain-model.md"
@@ -66,15 +67,25 @@ def test_design_id_from_its_title(make_repo: MakeRepo) -> None:
 
 
 def test_change_id_ends_in_its_date(make_repo: MakeRepo) -> None:
-    # verifies: REQ-CHANGE-004.5@2
+    # verifies: REQ-CHANGE-004.5@3
     root = make_repo({})
     done = apply_writes(root, plan_new_change(Config(), "Late completion", date(2026, 12, 10)))
     assert done[0].path == "speck/changes/2026-12-10-late-completion/proposal.md"
     assert "id: CHG-LATE_COMPLETION-20261210" in (root / done[0].path).read_text()
 
 
+def test_convention_joins_its_area_file(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHANGE-004.6@3
+    coding = "# Coding\n\n### CONV-CODE-001: Layers\n`status: active`\n\nRule.\n"
+    root = make_repo({"speck/conventions/coding.md": coding})
+    done = apply_writes(root, plan_new_convention(load(root), Config(), "CODE", "Small functions"))
+    assert [write.path for write in done] == ["speck/conventions/coding.md"]
+    assert "### CONV-CODE-002: Small functions" in (root / "speck/conventions/coding.md").read_text()
+    assert not (root / "speck/conventions/code.md").exists()
+
+
 def test_title_must_start_with_a_letter() -> None:
-    # verifies: REQ-CHANGE-004.5@2
+    # verifies: REQ-CHANGE-004.5@3
     with pytest.raises(ValueError, match="start with a letter"):
         plan_new_change(Config(), "2fa login", date(2026, 12, 10))
 

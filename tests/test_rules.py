@@ -111,6 +111,21 @@ def test_untraced_module_is_a_warning(make_repo: MakeRepo) -> None:
     assert [finding.source.path for finding in rules_of(findings, "untraced-code")] == ["src/app/util.py"]
 
 
+def test_ids_wrapped_onto_the_next_line_are_a_warning(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-012.1@1
+    store = f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1,\nREQ-A-002@1\n"""\n'
+    findings = rules_of(check(load(make_repo({"src/app/store.py": store}))), "wrapped-tag")
+    assert [(finding.source.path, finding.source.line, finding.level) for finding in findings] == [
+        ("src/app/store.py", 4, Level.WARNING)
+    ]
+
+
+def test_prose_after_a_tag_is_not_a_wrapped_tag(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-012.2@1
+    store = f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1\nStores tasks (see REQ-A-002).\n"""\n'
+    assert rules_of(check(load(make_repo({"src/app/store.py": store}))), "wrapped-tag") == []
+
+
 def test_strict_mode_fails_on_warnings(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-011.1@1
     findings = check(load(make_repo({"src/app/util.py": "x = 1\n"})))

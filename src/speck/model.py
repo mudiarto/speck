@@ -377,6 +377,9 @@ class Repo:
     markers: list[Marker] = field(default_factory=list)
     code_files: list[str] = field(default_factory=list)
     test_files: list[str] = field(default_factory=list)
+    # WHY not markers: a marker is a question that blocks work; a wrapped tag is a
+    # typo that only the check reports (REQ-CHECK-012).
+    wrapped_tags: list[Source] = field(default_factory=list)
 
     def add_item(self, item: Item) -> None:
         """Record an item; the first definition wins and all sites are kept.
