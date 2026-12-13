@@ -3,8 +3,9 @@
 Logic layer. Every function returns data; the commands decide how to print it
 (DES-QUERIES).
 
-implements: DES-QUERIES, REQ-DERIVED-009@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1
-implements: REQ-CHANGE-002@1, REQ-PARSE-006@1, REQ-CHANGE-008@1
+implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-008@1, REQ-DERIVED-009@1, REQ-PARSE-006@1, REQ-TRACE-001@1
+implements: REQ-TRACE-002@2, REQ-TRACE-003@1
+implements: DES-QUERIES
 """
 
 from __future__ import annotations
@@ -132,7 +133,7 @@ def file_goal_ids(repo: Repo, item: Item) -> list[str]:
     Returns:
         The goal IDs named by ``serves`` in that file's front matter.
 
-    implements: REQ-TRACE-002@2, REQ-PARSE-008@1
+    implements: REQ-PARSE-008@1, REQ-TRACE-002@2
     """
     return [
         link.target_id
@@ -155,7 +156,7 @@ def context(repo: Repo, item_ids: list[str], read_text: ReadText) -> str:
     Returns:
         The bundle, ending with a newline, or an empty string when nothing matched.
 
-    implements: REQ-TRACE-002@2, REQ-DERIVED-009@1
+    implements: REQ-DERIVED-009@1, REQ-TRACE-002@2
     """
     primary: list[Item] = []
     related: list[Item] = []

@@ -3,7 +3,7 @@ id: ADR-0003
 status: accepted
 date: 2026-11-22
 area: tech
-affects: [REQ-CHECK-008, REQ-CHANGE-001]
+affects: [REQ-CHANGE-001, REQ-CHECK-008]
 ---
 # Track change with revision pins
 

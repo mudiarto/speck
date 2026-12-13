@@ -1,7 +1,8 @@
-<!-- documents: REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2 -->
-<!-- documents: REQ-PARSE-010@1, REQ-CHECK-008@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-015@1 -->
-<!-- documents: REQ-DERIVED-001@2, REQ-DERIVED-007@1, REQ-CHANGE-004@3 -->
-<!-- documents: ADR-0001, ADR-0003, ADR-0019, CONV-CODE-006, CONV-DOC-001 -->
+<!-- documents: REQ-CHANGE-004@3, REQ-CHECK-008@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-015@1 -->
+<!-- documents: REQ-DERIVED-001@2, REQ-DERIVED-007@1, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-PARSE-003@1 -->
+<!-- documents: REQ-PARSE-004@1, REQ-PARSE-007@2, REQ-PARSE-010@1 -->
+<!-- documents: ADR-0001, ADR-0003, ADR-0019 -->
+<!-- documents: CONV-CODE-006, CONV-CODE-008, CONV-DOC-001 -->
 # IDs and links
 
 Every item in the spec has an ID. Designs, code, tests and docs use the ID to
@@ -125,6 +126,20 @@ implements: REQ-TASK-007@2
 
 Set `tag_line_length` in `speck.toml` to get a `long-tag` warning for a tag line
 that is too long. See [Settings](settings.md).
+
+### ID order
+
+Keep the IDs of a tag, a front matter list, and a link on a status line (such as
+`` `from: ADR-0002, ADR-0012` ``) in **ID order** (CONV-CODE-008):
+
+1. By kind: GOAL, REQ, DES, ADR, TP, CONV, QUAL, CHG.
+2. Then by NAME, in alphabetical order.
+3. Then by NUMBERS, as numbers: `REQ-TASK-002` comes before `REQ-TASK-010`.
+
+Do not write the same reference twice. When a tag needs more than one line, put
+one kind on each line, as in the example above. You do not need to sort by hand:
+`speck fmt --write` does it, and `speck check` warns `unsorted-ids` when a list is
+out of order.
 
 ## User docs
 

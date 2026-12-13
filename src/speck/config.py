@@ -2,8 +2,8 @@
 
 Data layer: reads one small file, depends only on the standard library.
 
-implements: DES-MODEL, REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-LOOP-007@1, REQ-LOOP-012@2
-implements: REQ-CHECK-013@1, REQ-PARSE-009@1
+implements: REQ-CHANGE-006@1, REQ-CHECK-013@1, REQ-LOOP-007@1, REQ-LOOP-012@2, REQ-PARSE-005@1, REQ-PARSE-009@1
+implements: DES-MODEL
 """
 
 from __future__ import annotations
@@ -95,8 +95,7 @@ class Config:
         tag_line_length: Longest tag line before ``long-tag`` warns, or None for no limit.
         format: The repo's speck format version, ``LEGACY_FORMAT`` when unset.
 
-    implements: REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-CHECK-013@1, REQ-PARSE-009@1
-    implements: REQ-PARSE-010@1
+    implements: REQ-CHANGE-006@1, REQ-CHECK-013@1, REQ-PARSE-005@1, REQ-PARSE-009@1, REQ-PARSE-010@1
     """
 
     spec_dir: str = "speck"
@@ -176,7 +175,7 @@ def parse_config(text: str) -> Config:
         ValueError: If ``tag_line_length`` is not a positive whole number, or
             ``format`` is not a ``<major>.<minor>`` string.
 
-    implements: REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-PARSE-009@1, REQ-PARSE-010@1
+    implements: REQ-CHECK-013@1, REQ-PARSE-005@1, REQ-PARSE-009@1, REQ-PARSE-010@1
 
     >>> parse_config('[speck]\\nspec_dir = "docs"').spec_dir
     'docs'

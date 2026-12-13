@@ -124,6 +124,12 @@ loop *args:
 done *args:
     speck-done "$@"
 
+# Sort the IDs in tags and front matter link lists (lists files; --write rewrites them)
+[group("change")]
+[positional-arguments]
+fmt *args:
+    speck-fmt "$@"
+
 # Scaffold speck/, AGENTS.md and speck.toml in this repo (never overwrites)
 [group("setup")]
 [positional-arguments]

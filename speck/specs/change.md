@@ -171,3 +171,49 @@ Doc files SHALL come after tests in the list.
 - GIVEN a change with `modifies: [REQ-TASK-007]`, `REQ-TASK-007` at `rev: 4`, a test pinned `@3` and `docs/tasks.md` pinned `@3`
 - WHEN the user runs `speck-impact CHG-LATE-20261210`
 - THEN `docs/tasks.md` is listed after the test file
+
+### REQ-CHANGE-009: Sort IDs with speck-fmt
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN the user runs `speck-fmt`, speck SHALL list each code, test, doc or spec file
+whose tags or link lists (front matter, status lines, field bullets) would get an `unsorted-ids` or `long-tag`
+warning (REQ-CHECK-013, REQ-CHECK-016), and SHALL exit 1 if there is one. With
+`--write` it SHALL rewrite them and exit 0: IDs in ID order without repeats; a tag
+on several lines, or on one line past `tag_line_length`, as one line per kind, and
+lines of one kind split to stay within `tag_line_length`. It SHALL change no other
+character of the file.
+
+#### REQ-CHANGE-009.1: Dry run lists and writes nothing
+- GIVEN `src/app/store.py` with the line `implements: REQ-A-002@1, REQ-A-001@1`
+- WHEN the user runs `speck-fmt`
+- THEN `src/app/store.py` is listed, the file is unchanged and the exit code is 1
+
+#### REQ-CHANGE-009.2: Write sorts a tag
+- GIVEN `src/app/store.py` with the line `    implements: REQ-A-002@1, DES-STORE, REQ-A-001@1`
+- WHEN the user runs `speck-fmt --write`
+- THEN the line is `    implements: REQ-A-001@1, REQ-A-002@1, DES-STORE`
+
+#### REQ-CHANGE-009.3: A tag on several lines gets one kind per line
+- GIVEN `src/app/store.py` with the lines `implements: REQ-A-001@1, DES-STORE` and `implements: ADR-0001, REQ-A-002@1`
+- WHEN the user runs `speck-fmt --write`
+- THEN the lines are `implements: REQ-A-001@1, REQ-A-002@1`, `implements: DES-STORE` and `implements: ADR-0001`
+
+#### REQ-CHANGE-009.4: A long tag is split by kind and length
+- GIVEN `speck.toml` with `tag_line_length = 40` and the line `implements: REQ-A-001@1, REQ-A-002@1, REQ-A-003@1, DES-STORE`
+- WHEN the user runs `speck-fmt --write`
+- THEN each line is at most 40 characters or holds one ID, holds one kind, and the IDs read in ID order
+
+#### REQ-CHANGE-009.5: Front matter list sorted in place
+- GIVEN a design with front matter `satisfies: [REQ-A-002@1, REQ-A-001@1]  # note`
+- WHEN the user runs `speck-fmt --write`
+- THEN the line is `satisfies: [REQ-A-001@1, REQ-A-002@1]  # note`
+
+#### REQ-CHANGE-009.7: Status line sorted in place
+- GIVEN a convention whose status line is `` `status: active` · `from: ADR-0012, ADR-0002` · `check: review` ``
+- WHEN the user runs `speck-fmt --write`
+- THEN the line is `` `status: active` · `from: ADR-0002, ADR-0012` · `check: review` ``
+
+#### REQ-CHANGE-009.6: A tag line with prose is left alone
+- GIVEN `tests/test_store.py` with the line `# verifies: REQ-A-002.1@1, REQ-A-001.1@1 (edge case)`
+- WHEN the user runs `speck-fmt --write`
+- THEN the file is unchanged

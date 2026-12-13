@@ -1,6 +1,6 @@
 """Tests for derived requirements: design-level rules with their own revision.
 
-implements: DES-RULES, DES-QUERIES, DES-SCAFFOLD, DES-PARSER
+implements: DES-PARSER, DES-QUERIES, DES-RULES, DES-SCAFFOLD
 """
 
 from __future__ import annotations

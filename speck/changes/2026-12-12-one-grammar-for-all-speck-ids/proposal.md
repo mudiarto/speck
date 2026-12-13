@@ -2,7 +2,7 @@
 id: CHG-ONE_GRAMMAR_FOR_ALL_SPECK_IDS-20261212
 status: done         # draft | approved | in-progress | done | dropped
 adds: []
-modifies: [REQ-PARSE-001, REQ-DERIVED-001, REQ-DERIVED-011, REQ-CHANGE-004]
+modifies: [REQ-CHANGE-004, REQ-DERIVED-001, REQ-DERIVED-011, REQ-PARSE-001]
 removes: []
 decisions: [ADR-0019]
 ---

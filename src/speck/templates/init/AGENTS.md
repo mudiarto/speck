@@ -51,4 +51,5 @@ bring it up to date before any other work; the other checks do not run until the
 
 ## Before you finish
 
-Run `speck check`. Errors must be fixed. Report warnings you could not fix.
+Run `speck fmt --write` to put IDs in tags and link lists in order, then
+`speck check`. Errors must be fixed. Report warnings you could not fix.

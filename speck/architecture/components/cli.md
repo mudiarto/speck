@@ -1,7 +1,7 @@
 ---
 id: DES-CLI
 status: active
-satisfies: [QUAL-001@1, QUAL-002@1, QUAL-003@2, REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-CHECK-014@1, REQ-PARSE-006@1, REQ-GRAPH-001@1, REQ-PICK-007@2]
+satisfies: [REQ-CHANGE-007@1, REQ-CHECK-011@1, REQ-CHECK-014@1, REQ-GRAPH-001@1, REQ-PARSE-006@1, REQ-PICK-007@2, QUAL-001@1, QUAL-002@1, QUAL-003@2]
 decisions: [ADR-0002]
 code: [src/speck/cli.py, src/speck/commands/, bin/speck]
 ---

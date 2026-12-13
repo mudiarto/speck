@@ -1,7 +1,7 @@
 ---
 id: DES-MODEL
 status: active
-satisfies: [REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-PARSE-009@1, REQ-PARSE-010@1, REQ-LOOP-007@1, REQ-LOOP-012@2, REQ-DERIVED-001@2, REQ-DERIVED-002@1]
+satisfies: [REQ-CHECK-013@1, REQ-CHECK-016@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-LOOP-007@1, REQ-LOOP-012@2, REQ-PARSE-005@1, REQ-PARSE-009@1, REQ-PARSE-010@1]
 decisions: [ADR-0001, ADR-0003, ADR-0020]
 code: [src/speck/model.py, src/speck/config.py]
 ---
@@ -21,6 +21,8 @@ Holds the domain types from DES-DOMAIN_MODEL and the ID grammar. Has no I/O exce
   parent for scenarios and test cases, the ID itself for everything else,
   including derived requirements.
 - `split_pin("REQ-X-001@3") -> ("REQ-X-001", 3)`.
+- `id_sort_key(reference)` and `KIND_ORDER`: ID order for sorted tags and lists
+  (REQ-CHECK-016); `kind_prefix(reference)` gives the KIND part.
 - `ID_PATTERN`: one regex that finds any speck ID, with an optional `@rev`. Every
   kind follows the grammar of ADR-0019, `KIND[-NAME][-NUMBERS]`, and each kind
   allows only its own shapes (see the table in DES-DOMAIN_MODEL).

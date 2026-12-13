@@ -1,6 +1,7 @@
 <!-- documents: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-003@1, REQ-CHANGE-007@1, REQ-CHANGE-008@1 -->
 <!-- documents: REQ-LOOP-004@2, REQ-LOOP-005@1, REQ-LOOP-008@1, REQ-LOOP-012@2 -->
-<!-- documents: ADR-0004, ADR-0006, ADR-0007, ADR-0018, CONV-DOC-001 -->
+<!-- documents: ADR-0004, ADR-0006, ADR-0007, ADR-0018 -->
+<!-- documents: CONV-DOC-001 -->
 # A change from start to end
 
 All work in a speck repo goes through a **change**: a new feature, a changed

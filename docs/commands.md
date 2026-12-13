@@ -1,7 +1,7 @@
-<!-- documents: REQ-CHECK-011@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-PARSE-006@1 -->
 <!-- documents: REQ-CHANGE-001@1, REQ-CHANGE-003@1, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-007@1 -->
-<!-- documents: REQ-LOOP-003@3, REQ-LOOP-004@2, REQ-LOOP-005@1, REQ-LOOP-006@1, REQ-LOOP-008@1 -->
-<!-- documents: REQ-GRAPH-001@1, REQ-PICK-001@2, REQ-PICK-007@2 -->
+<!-- documents: REQ-CHANGE-009@1, REQ-CHECK-011@1, REQ-GRAPH-001@1, REQ-LOOP-003@3, REQ-LOOP-004@2, REQ-LOOP-005@1 -->
+<!-- documents: REQ-LOOP-006@1, REQ-LOOP-008@1, REQ-PARSE-006@1, REQ-PICK-001@2, REQ-PICK-007@2, REQ-TRACE-001@1 -->
+<!-- documents: REQ-TRACE-002@2, REQ-TRACE-003@1 -->
 # Commands
 
 Run each command in your repo's root folder. You can type a command in two ways:
@@ -67,6 +67,8 @@ Run each command in your repo's root folder. You can type a command in two ways:
 | `speck impact CHG-...` | List every link that the change makes stale, in layer order: designs, data, logic, interface, tests, docs. |
 | `speck impact CHG-... --write` | Add the list to the change's `tasks.md`. |
 | `speck done CHG-...` | Close the change. It fails while any link is stale or the strict check fails. |
+| `speck fmt` | List the files whose tags or front matter lists are not in ID order. It exits 1 if there are any. |
+| `speck fmt --write` | Sort them: IDs in ID order, one kind per line in a tag of several lines, and long tags split. Nothing else in the file changes. |
 
 ## Progress and the loop
 

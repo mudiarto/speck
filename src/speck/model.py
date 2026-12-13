@@ -3,8 +3,9 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: DES-MODEL, DES-DOMAIN_MODEL, REQ-PARSE-001@3, REQ-PARSE-003@1, REQ-PARSE-008@1, REQ-LOOP-002@1
-implements: REQ-DERIVED-001@2, REQ-DERIVED-002@1, DES-MODEL-001@1
+implements: REQ-CHECK-016@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-LOOP-002@1, REQ-PARSE-001@3, REQ-PARSE-003@1
+implements: REQ-PARSE-008@1
+implements: DES-DOMAIN_MODEL, DES-MODEL, DES-MODEL-001@1
 """
 
 from __future__ import annotations
@@ -240,6 +241,48 @@ def find_ids(text: str) -> Iterator[tuple[str, int | None]]:
         yield match.group("id"), int(revision_text) if revision_text else None
 
 
+# WHY this order: it is the graph's group order, from why (goals) to how (designs,
+# decisions) to rules and history, so every list reads the same way (REQ-CHECK-016).
+KIND_ORDER = ("GOAL", "REQ", "DES", "ADR", "TP", "CONV", "QUAL", "CHG")
+
+IdSortKey = tuple[int, str, tuple[int, ...], int]
+_NUMBERS = re.compile(r"[0-9]+(?:\.[0-9]+)*")
+
+
+def id_sort_key(reference: str) -> IdSortKey:
+    """Return the key that puts IDs in ID order: kind, NAME, NUMBERS as numbers, pin.
+
+    Args:
+        reference: A well-formed ID with an optional ``@rev`` pin.
+
+    Returns:
+        A tuple that sorts in ID order; an unknown kind sorts last.
+
+    implements: REQ-CHECK-016@1
+
+    >>> sorted(["REQ-A-010@1", "DES-STORE", "REQ-A-002@1", "ADR-0001", "DES-STORE-001@1"], key=id_sort_key)
+    ['REQ-A-002@1', 'REQ-A-010@1', 'DES-STORE', 'DES-STORE-001@1', 'ADR-0001']
+    >>> id_sort_key("DES-V2"), id_sort_key("ADR-0004")
+    ((2, 'V2', (), 0), (3, '', (4,), 0))
+    """
+    item_id, revision = split_pin(reference)
+    kind, _, rest = item_id.partition("-")
+    head, _, last = rest.rpartition("-")
+    # WHY test the last part: a NAME may end in a digit (DES-V2), NUMBERS never hold letters.
+    name, numbers = (head, last) if _NUMBERS.fullmatch(last) else (rest, "")
+    rank = KIND_ORDER.index(kind) if kind in KIND_ORDER else len(KIND_ORDER)
+    number_key = tuple(int(part) for part in numbers.split(".")) if numbers else ()
+    return rank, name, number_key, revision or 0
+
+
+def kind_prefix(reference: str) -> str:
+    """Return the KIND part of an ID, such as ``REQ`` for ``REQ-A-001.2@1``.
+
+    implements: REQ-CHECK-016@1
+    """
+    return reference.partition("-")[0]
+
+
 @dataclass(frozen=True, order=True)
 class Source:
     """Where something was written: a repo-relative path and a 1-based line.
@@ -380,11 +423,13 @@ class Repo:
     markers: list[Marker] = field(default_factory=list)
     code_files: list[str] = field(default_factory=list)
     test_files: list[str] = field(default_factory=list)
+    spec_files: list[str] = field(default_factory=list)
     doc_files: list[str] = field(default_factory=list)
     # WHY not markers: a marker is a question that blocks work; a wrapped tag is a
     # typo that only the check reports (REQ-CHECK-012).
     wrapped_tags: list[Source] = field(default_factory=list)
     long_tags: list[Source] = field(default_factory=list)
+    unsorted_ids: list[Source] = field(default_factory=list)
 
     def add_item(self, item: Item) -> None:
         """Record an item; the first definition wins and all sites are kept.

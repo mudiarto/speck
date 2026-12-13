@@ -18,7 +18,7 @@ EXIT CODES
     1  unknown change, missing proposal, already done, stale items, or a failed strict check
     2  usage error
 """
-# implements: REQ-CHANGE-007@1, QUAL-003@2, DES-CLI
+# implements: REQ-CHANGE-007@1, DES-CLI, QUAL-003@2
 
 from __future__ import annotations
 

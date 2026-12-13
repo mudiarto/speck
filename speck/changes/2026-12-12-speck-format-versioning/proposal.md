@@ -1,7 +1,7 @@
 ---
 id: CHG-SPECK_FORMAT_VERSIONING-20261212
 status: done         # draft | approved | in-progress | done | dropped
-adds: [REQ-PARSE-009, REQ-CHECK-014]
+adds: [REQ-CHECK-014, REQ-PARSE-009]
 modifies: []
 removes: []
 decisions: [ADR-0020]
