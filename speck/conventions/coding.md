@@ -57,11 +57,23 @@ Functions in the data and logic layers SHALL NOT print, exit or write files.
 `scaffold.apply_writes` is the single exception and lives behind `--dry-run`.
 Why: pure functions are easy to test and to reuse from other commands.
 
-### CONV-CODE-006: A tag lists all its IDs on one line
-`status: active` · `from: REQ-PARSE-004` · `check: speck-check (wrapped-tag)`
+### CONV-CODE-006: Every line of tag IDs carries the tag
+`status: active` · `from: REQ-PARSE-004` · `check: speck-check (wrapped-tag, long-tag)`
 
-An `implements:` or `verifies:` tag SHALL list all its IDs on the same line as the
-tag. When the list is long, the line stays long; it is never wrapped onto a second
-line.
-Why: speck reads only the tag's own line (REQ-PARSE-004), so an ID on a wrapped
-line is silently dropped, and one `rg 'implements:.*<ID>'` finds every tag.
+Every line that holds IDs for an `implements:` or `verifies:` tag SHALL carry that
+tag, after any comment mark. To split a long tag, repeat the tag on the next line;
+never continue its IDs on a line without the tag. Where `speck.toml` sets
+`tag_line_length`, split any tag line longer than that limit; a line with only one
+ID may stay long.
+
+```python
+"""Parse spec files.
+
+implements: REQ-PARSE-001@3, REQ-PARSE-003@1
+implements: REQ-CHECK-012@1
+"""
+```
+
+Why: speck reads only the tag's own line (REQ-PARSE-004), so an ID on a line
+without the tag is silently dropped. Repeating the tag keeps lines within the
+project's line length, and one `rg 'implements:.*<ID>'` still finds every tag.

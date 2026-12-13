@@ -3,7 +3,10 @@
 Logic layer. One function per rule, registered in RULES, so adding a rule is one
 function plus one line (DES-RULES).
 
-implements: DES-RULES, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1
+implements: DES-RULES, REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1
+implements: REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1
+implements: REQ-CHECK-013@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1
+implements: REQ-DERIVED-007@1, REQ-DERIVED-008@1, DES-RULES-001@1
 """
 
 from __future__ import annotations
@@ -532,6 +535,23 @@ def wrapped_tags(repo: Repo) -> Iterator[Finding]:
         )
 
 
+def long_tags(repo: Repo) -> Iterator[Finding]:
+    """Warn about tag lines past the repo's ``tag_line_length``.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per long tag line.
+
+    implements: REQ-CHECK-013@1
+    """
+    for source in repo.long_tags:
+        yield Finding(
+            "long-tag", Level.WARNING, "tag line is past tag_line_length; repeat the tag on a new line", source
+        )
+
+
 RULES: tuple[Rule, ...] = (
     duplicate_ids,
     dangling_links,
@@ -544,6 +564,7 @@ RULES: tuple[Rule, ...] = (
     open_items,
     untraced_code,
     wrapped_tags,
+    long_tags,
     untraced_derived,
     orphan_derived,
     unbuilt_derived,

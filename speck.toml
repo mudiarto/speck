@@ -2,6 +2,8 @@
 spec_dir = "speck"
 code = ["src/**/*.py"]
 tests = ["tests/**/*.py"]
+# Matches ruff line-length; past it, repeat the tag (CONV-CODE-006).
+tag_line_length = 120
 
 [speck.layers]
 data = ["src/speck/model.py", "src/speck/config.py", "src/speck/parse.py"]

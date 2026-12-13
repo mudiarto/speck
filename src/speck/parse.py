@@ -3,7 +3,8 @@
 Data layer. It records what is written and never judges it; judging is the job
 of the rules module (DES-RULES).
 
-implements: DES-PARSER, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1, REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-PARSE-007@2, ADR-0005
+implements: DES-PARSER, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1
+implements: REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-PARSE-007@2, ADR-0005
 """
 
 from __future__ import annotations
@@ -519,6 +520,35 @@ def find_wrapped_tags(path: str, text: str) -> list[Source]:
     return wrapped
 
 
+def find_long_tags(path: str, text: str, limit: int) -> list[Source]:
+    """Find tag lines longer than ``limit`` that could be split.
+
+    A line with one ID cannot get shorter by repeating the tag, so it is skipped.
+
+    Args:
+        path: Repo-relative path, used in sources.
+        text: The file contents.
+        limit: The longest allowed tag line, in characters.
+
+    Returns:
+        The source of each tag line over the limit that names more than one ID.
+
+    implements: REQ-CHECK-013@1
+
+    >>> tag = "implements" + ":"  # split so this file is not tagged
+    >>> find_long_tags("a.py", f"{tag} REQ-A-001@1, REQ-A-002@1\\n", 30)
+    [Source(path='a.py', line=1)]
+    >>> find_long_tags("a.py", f"{tag} REQ-A-001@1\\n", 10)
+    []
+    """
+    long_lines: list[Source] = []
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        tag = _TAG.search(line)
+        if tag and len(line) > limit and len(list(find_ids(tag.group("rest")))) > 1:
+            long_lines.append(Source(path, line_number))
+    return long_lines
+
+
 # =============================================================================
 # Whole repository
 # =============================================================================
@@ -549,7 +579,7 @@ def build_repo(root: Path, config: Config) -> Repo:
     Returns:
         The parsed Repo.
 
-    implements: REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-CHECK-012@1
+    implements: REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1
     """
     repo = Repo()
     spec_root = root / config.spec_dir
@@ -568,4 +598,6 @@ def build_repo(root: Path, config: Config) -> Repo:
         text = _read(root / source_path)
         repo.links.extend(parse_source(source_path, text))
         repo.wrapped_tags.extend(find_wrapped_tags(source_path, text))
+        if config.tag_line_length is not None:
+            repo.long_tags.extend(find_long_tags(source_path, text, config.tag_line_length))
     return repo

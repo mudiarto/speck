@@ -157,6 +157,30 @@ line (REQ-PARSE-004) and the IDs on it would be lost.
 - WHEN the user runs `speck-check`
 - THEN no `wrapped-tag` warning is reported
 
+### REQ-CHECK-013: Long tags
+`status: active` · `rev: 1` · `priority: should`
+
+WHERE `speck.toml` sets `tag_line_length` in its `[speck]` table, IF an
+`implements:` or `verifies:` tag line in a file matched by the code or test globs is
+longer than that many characters and names more than one ID, THEN speck SHALL report
+a warning `long-tag` naming that line, so the tag can be split by repeating it on a
+new line.
+
+#### REQ-CHECK-013.1: Long tag with several IDs
+- GIVEN `speck.toml` with `tag_line_length = 40` and `src/app/store.py` with the line `implements: REQ-A-001@1, REQ-A-002@1, REQ-A-003@1`
+- WHEN the user runs `speck-check`
+- THEN a warning `long-tag` names `src/app/store.py` and that line
+
+#### REQ-CHECK-013.2: One ID cannot be split
+- GIVEN `speck.toml` with `tag_line_length = 20` and `src/app/store.py` with the line `implements: REQ-A-001@1`
+- WHEN the user runs `speck-check`
+- THEN no `long-tag` warning is reported
+
+#### REQ-CHECK-013.3: No limit set
+- GIVEN `speck.toml` without `tag_line_length` and a tag line of 300 characters
+- WHEN the user runs `speck-check`
+- THEN no `long-tag` warning is reported
+
 ### REQ-CHECK-011: Exit status
 `status: active` · `rev: 1` · `priority: must`
 

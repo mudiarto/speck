@@ -126,6 +126,43 @@ def test_prose_after_a_tag_is_not_a_wrapped_tag(make_repo: MakeRepo) -> None:
     assert rules_of(check(load(make_repo({"src/app/store.py": store}))), "wrapped-tag") == []
 
 
+def test_long_tag_with_several_ids_is_a_warning(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-013.1@1
+    store = f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1, REQ-A-002@1, REQ-A-003@1\n"""\n'
+    root = make_repo({"speck.toml": "[speck]\ntag_line_length = 40\n", "src/app/store.py": store})
+    findings = rules_of(check(load(root)), "long-tag")
+    assert [(finding.source.path, finding.source.line, finding.level) for finding in findings] == [
+        ("src/app/store.py", 3, Level.WARNING)
+    ]
+
+
+def test_tag_with_one_id_is_never_long(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-013.2@1
+    store = f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1\n"""\n'
+    root = make_repo({"speck.toml": "[speck]\ntag_line_length = 20\n", "src/app/store.py": store})
+    assert rules_of(check(load(root)), "long-tag") == []
+
+
+def test_no_limit_means_no_long_tag(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-013.3@1
+    ids = ", ".join(f"REQ-A-{number:03d}@1" for number in range(1, 25))
+    store = f'"""Store.\n\n{IMPLEMENTS}: {ids}\n"""\n'
+    assert len(store.splitlines()[2]) > 300
+    root = make_repo({"speck.toml": "[speck]\n", "src/app/store.py": store})
+    assert rules_of(check(load(root)), "long-tag") == []
+
+
+def test_repeated_tags_are_read_and_not_wrapped(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-012.2@1
+    store = f'"""Store.\n\n{IMPLEMENTS}: REQ-A-001@1\n{IMPLEMENTS}: REQ-A-002@1\n"""\n'
+    repo = load(make_repo({"src/app/store.py": store}))
+    assert {link.target_id for link in repo.links if link.source.path == "src/app/store.py"} == {
+        "REQ-A-001",
+        "REQ-A-002",
+    }
+    assert rules_of(check(repo), "wrapped-tag") == []
+
+
 def test_strict_mode_fails_on_warnings(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-011.1@1
     findings = check(load(make_repo({"src/app/util.py": "x = 1\n"})))
