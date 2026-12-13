@@ -46,6 +46,10 @@ code), and checked each match against the IDs the spec defines:
 - So: match the pattern, then keep only IDs the spec defines. Weakest shape is
   `DES-<slug>` (lowercase, could meet words such as cipher names); the known-ID
   filter covers it.
+- Update after ADR-0019 (merged in PR #22): every ID is now uppercase
+  `KIND[-NAME][-NUMBERS][@VERSION]`, so the lowercase `DES-<slug>` shape and
+  `.Rn` rules are gone. The test above ran on the old shapes; rerun it before
+  building.
 
 Decisions this leaves for references:
 
