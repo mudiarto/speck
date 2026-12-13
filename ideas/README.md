@@ -19,9 +19,10 @@ so IDs written here are not checked and sketched requirements are not real items
 
 | Idea | Status | Started | Question |
 | --- | --- | --- | --- |
-| [speck-adopt](speck-adopt/README.md) | exploring | 2026-11-30 | Can speck build a spec from an existing codebase, to help understand it? |
-| [speck-map](speck-map/README.md) | exploring | 2026-12-02 | Can a committed text map link code symbols to spec IDs, kept current from git? |
-| [speck-clean](speck-clean/README.md) | exploring | 2026-12-02 | Can I use speck on someone else's repo and merge changes with no trace of it? |
+| [speck-lsp](speck-lsp/README.md) | exploring | 2026-12-12 | Can a small language server make spec IDs live links in any file in the editor? |
+| [speck-adopt](speck-adopt/README.md) | parked | 2026-11-30 | Can speck build a spec from an existing codebase, to help understand it? |
+| [speck-map](speck-map/README.md) | parked | 2026-12-02 | Can a committed text map link code symbols to spec IDs, kept current from git? |
+| [speck-clean](speck-clean/README.md) | parked | 2026-12-02 | Can I use speck on someone else's repo and merge changes with no trace of it? |
 
 ## Archive
 

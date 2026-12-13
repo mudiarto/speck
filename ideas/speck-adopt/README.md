@@ -1,6 +1,6 @@
 # speck-adopt: a spec for code that already exists
 
-- Status: exploring
+- Status: parked (2026-12-12: not needed for the current project)
 - Started: 2026-11-30
 - Question: can speck infer a spec from an existing codebase (code, docs, tests,
   git history), so a person can understand it, for example an open source project?

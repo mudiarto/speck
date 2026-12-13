@@ -1,6 +1,6 @@
 # speck-clean: use speck on a repo where only you use speck
 
-- Status: exploring
+- Status: parked (2026-12-12: not needed for the current project)
 - Started: 2026-12-02
 - Question: can I build features with speck on someone else's repo and merge
   changes that hold no trace of speck, while keeping the spec and map locally?
