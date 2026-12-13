@@ -193,3 +193,28 @@ take the format to be `0.1`. `speck-init` SHALL write the format speck reads.
 - GIVEN an empty folder
 - WHEN the user runs `speck-init`
 - THEN `speck.toml` holds the format speck reads
+
+### REQ-PARSE-010: Tags in user docs
+`status: active` · `rev: 1` · `priority: should`
+
+WHEN a file matched by the docs globs contains a tag `documents: <IDs>`, speck SHALL
+record one `documents` link per ID with the file, line and optional pinned
+revision. The docs globs come from `docs` in the `[speck]` table of `speck.toml`;
+WHERE the key is missing, they SHALL be `docs/**/*.md`. speck SHALL read only
+`documents:` tags in these files, and SHALL NOT read files in the spec folder as
+docs.
+
+#### REQ-PARSE-010.1: Doc page with a pin
+- GIVEN `docs/check.md` containing `<!-- documents: REQ-CHECK-008@1 -->`
+- WHEN the repo is parsed
+- THEN a `documents` link from `docs/check.md` to `REQ-CHECK-008` pinned at 1 is recorded
+
+#### REQ-PARSE-010.2: Other tags in docs are not read
+- GIVEN `docs/check.md` containing a line `implements: REQ-CHECK-008@1`
+- WHEN the repo is parsed
+- THEN no link is recorded from `docs/check.md`
+
+#### REQ-PARSE-010.3: Docs globs from speck.toml
+- GIVEN `speck.toml` with `docs = ["manual/**/*.md"]` in `[speck]`
+- WHEN the configuration is loaded
+- THEN the docs globs are `manual/**/*.md`

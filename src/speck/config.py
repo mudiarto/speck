@@ -88,6 +88,7 @@ class Config:
         spec_dir: Folder that holds the spec.
         code_globs: Glob patterns for code files.
         test_globs: Glob patterns for test files.
+        doc_globs: Glob patterns for user docs, read for ``documents:`` tags.
         layers: Layer name to glob patterns, for impact ordering.
         loop: Settings for ``speck-loop``.
         template_dir: Personal template folder, or None.
@@ -95,11 +96,13 @@ class Config:
         format: The repo's speck format version, ``LEGACY_FORMAT`` when unset.
 
     implements: REQ-PARSE-005@1, REQ-CHANGE-006@1, REQ-CHECK-013@1, REQ-PARSE-009@1
+    implements: REQ-PARSE-010@1
     """
 
     spec_dir: str = "speck"
     code_globs: tuple[str, ...] = ("src/**/*.py",)
     test_globs: tuple[str, ...] = ("tests/**/*.py",)
+    doc_globs: tuple[str, ...] = ("docs/**/*.md",)
     # WHY layers: impact lists follow layer order (REQ-CHANGE-002), and only
     # the repo knows which of its paths are data, logic or interface.
     layers: dict[str, tuple[str, ...]] = field(default_factory=dict)
@@ -173,12 +176,14 @@ def parse_config(text: str) -> Config:
         ValueError: If ``tag_line_length`` is not a positive whole number, or
             ``format`` is not a ``<major>.<minor>`` string.
 
-    implements: REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-PARSE-009@1
+    implements: REQ-PARSE-005@1, REQ-CHECK-013@1, REQ-PARSE-009@1, REQ-PARSE-010@1
 
     >>> parse_config('[speck]\\nspec_dir = "docs"').spec_dir
     'docs'
     >>> parse_config("").code_globs
     ('src/**/*.py',)
+    >>> parse_config('[speck]\\ndocs = ["manual/*.md"]').doc_globs
+    ('manual/*.md',)
     >>> parse_config('[loop]\\nverify = ["make test"]').loop.verify
     ('make test',)
     >>> parse_config('[speck]\\ntag_line_length = 120').tag_line_length
@@ -204,6 +209,7 @@ def parse_config(text: str) -> Config:
         spec_dir=table.get("spec_dir", defaults.spec_dir),
         code_globs=tuple(table.get("code", defaults.code_globs)),
         test_globs=tuple(table.get("tests", defaults.test_globs)),
+        doc_globs=tuple(table.get("docs", defaults.doc_globs)),
         layers={name: tuple(globs) for name, globs in layer_table.items()},
         loop=parse_loop_config(document.get("loop", {})),
         tag_line_length=tag_line_length,

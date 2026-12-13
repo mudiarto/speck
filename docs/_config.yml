@@ -1,0 +1,6 @@
+# GitHub Pages settings for the speck guide. Pages builds this folder with Jekyll.
+# Its default plugins serve README.md as the home page, turn links to .md files
+# into links to pages, and take each page title from its first heading.
+title: speck
+description: Requirements, design and decisions as Markdown, checked like code.
+theme: jekyll-theme-cayman

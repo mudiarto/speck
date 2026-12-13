@@ -33,6 +33,10 @@ else already took.
   then the spec ID, for example
   `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.
+- User docs (`docs/` by default) are kept like code. A page names what it explains
+  in an HTML comment tag `documents: <IDs>`, with requirements pinned. When you
+  change a promise, a command or a setting, update the pages that describe it in
+  the same change; `speck check` warns `stale-doc` for a page left behind.
 
 ## When rules disagree
 

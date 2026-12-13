@@ -56,7 +56,7 @@ install-cli $dry_run="false":
 [script]
 install-skills $agent="claude" $dry_run="false":
     # WHY these folders: Claude Code reads ~/.claude/skills, Codex reads ~/.agents/skills;
-    # both follow symlinks, so the links stay current with this clone (README, Skills).
+    # both follow symlinks, so the links stay current with this clone (docs/install.md).
     targets=()
     [[ $agent == claude || $agent == all ]] && targets+=("$HOME/.claude/skills")
     [[ $agent == codex || $agent == all ]] && targets+=("$HOME/.agents/skills")

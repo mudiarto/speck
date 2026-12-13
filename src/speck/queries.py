@@ -4,7 +4,7 @@ Logic layer. Every function returns data; the commands decide how to print it
 (DES-QUERIES).
 
 implements: DES-QUERIES, REQ-DERIVED-009@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1
-implements: REQ-CHANGE-002@1, REQ-PARSE-006@1
+implements: REQ-CHANGE-002@1, REQ-PARSE-006@1, REQ-CHANGE-008@1
 """
 
 from __future__ import annotations
@@ -281,9 +281,9 @@ class ImpactEntry:
         pinned_rev: The pin written there, if any.
         current_rev: The target's current revision.
         reason: Why it is listed: stale-pin, unpinned or removed.
-        layer: Where it sits: design, data, logic, interface, code, test or spec.
+        layer: Where it sits: design, data, logic, interface, code, test, doc or spec.
 
-    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1
+    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-008@1
     """
 
     path: str
@@ -293,10 +293,10 @@ class ImpactEntry:
     pinned_rev: int | None
     current_rev: int | None
     reason: str  # "stale-pin", "unpinned" or "removed"
-    layer: str  # "design", "data", "logic", "interface", "code", "test", "spec"
+    layer: str  # "design", "data", "logic", "interface", "code", "test", "doc", "spec"
 
 
-_LAYER_RANK = {"design": 0, "data": 1, "logic": 2, "interface": 3, "code": 4, "test": 5, "spec": 6}
+_LAYER_RANK = {"design": 0, "data": 1, "logic": 2, "interface": 3, "code": 4, "test": 5, "doc": 6, "spec": 7}
 
 
 def _layer_of(path: str, repo: Repo, config: Config, design_paths: set[str]) -> str:
@@ -315,6 +315,8 @@ def _layer_of(path: str, repo: Repo, config: Config, design_paths: set[str]) -> 
         return "design"
     if path in repo.test_files:
         return "test"
+    if path in repo.doc_files:
+        return "doc"
     for layer in Config.LAYER_ORDER:
         if any(fnmatch.fnmatch(path, pattern) for pattern in config.layers.get(layer, ())):
             return layer
@@ -332,7 +334,7 @@ def impact(repo: Repo, change_id: str, config: Config) -> list[ImpactEntry] | No
     Returns:
         Entries in layer order, or None when ``change_id`` is not a known change.
 
-    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1
+    implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-008@1
     """
     change = repo.item(change_id)
     if change is None or change.kind is not Kind.CHANGE:

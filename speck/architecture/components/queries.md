@@ -1,7 +1,7 @@
 ---
 id: DES-QUERIES
 status: active
-satisfies: [REQ-DERIVED-009@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-PARSE-006@1]
+satisfies: [REQ-DERIVED-009@1, REQ-TRACE-001@1, REQ-TRACE-002@2, REQ-TRACE-003@1, REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-008@1, REQ-PARSE-006@1]
 decisions: [ADR-0003]
 code: [src/speck/queries.py]
 ---
@@ -24,5 +24,6 @@ export. Returns data; the commands decide how to print it.
   included too, whatever their kind (REQ-DERIVED-009).
 - `matrix(repo) -> list[MatrixRow]`.
 - `impact(repo, change_id, config) -> list[ImpactEntry]`, ordered designs, data,
-  logic, interface, other code, tests (REQ-CHANGE-002).
+  logic, interface, other code, tests, then doc pages (REQ-CHANGE-002,
+  REQ-CHANGE-008).
 - `index_records(repo) -> Iterator[dict]`.

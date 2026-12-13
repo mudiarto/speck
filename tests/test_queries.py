@@ -92,3 +92,21 @@ def test_impact_is_ordered_inside_out(make_repo: MakeRepo) -> None:
     entries = impact(load(root), "CHG-LATE-20261210", config)
     assert entries is not None
     assert [entry.path for entry in entries] == ["src/app/model.py", "src/app/cli.py"]
+
+
+def test_impact_lists_doc_pages_after_tests(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHANGE-008.1@1
+    root = make_repo(
+        {
+            "speck/specs/tasks.md": TASK_SPEC,
+            "speck/changes/2026-12-10-late/proposal.md": CHANGE,
+            "docs/tasks.md": "<!-- documents: REQ-TASK-007@3 -->\n",
+            "tests/test_store.py": f"# {VERIFIES}: REQ-TASK-007.2@3\n",
+        }
+    )
+    entries = impact(load(root), "CHG-LATE-20261210", Config())
+    assert entries is not None
+    assert [(entry.path, entry.layer) for entry in entries] == [
+        ("tests/test_store.py", "test"),
+        ("docs/tasks.md", "doc"),
+    ]

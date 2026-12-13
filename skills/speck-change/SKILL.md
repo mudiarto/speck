@@ -30,8 +30,8 @@ every part of the code is tied to the spec.
 - Use `speck-design` to review the spec diff, update the component designs and
   write `tasks.md` as the brief. For a small change you may do it inline, in the
   same order: data model, then logic, then interface.
-- `speck impact <CHG-ID> --write` appends every stale design, code and test link
-  to `tasks.md`, ordered design, data, logic, interface, tests.
+- `speck impact <CHG-ID> --write` appends every stale design, code, test and doc
+  link to `tasks.md`, ordered design, data, logic, interface, tests, docs.
 - Read the context before coding: `speck context <IDs>`.
 
 ## 3. Build, tied to the spec
@@ -55,6 +55,11 @@ The rules for code:
 - After re-checking a file against a revised requirement, move its pin to the new
   revision, even if nothing else changed: that records "checked".
 - Follow `speck/conventions/` and `AGENTS.md`.
+- Update the user docs in the same change. A page that explains an item carries
+  `documents: <IDs>` in an HTML comment; when a pinned requirement is revised,
+  `speck check` warns `stale-doc`. Fix the page, then move its pin. A new
+  command, skill, setting or format change with no page yet gets a section on
+  the closest page, with a tag.
 
 ### With the speck agents (Claude Code)
 

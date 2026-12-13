@@ -5,6 +5,7 @@ of the rules module (DES-RULES).
 
 implements: DES-PARSER, REQ-PARSE-001@3, REQ-PARSE-002@3, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-DERIVED-012@1
 implements: REQ-PARSE-003@1, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-PARSE-007@2, ADR-0005
+implements: REQ-PARSE-010@1
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from markdown_it import MarkdownIt
 from speck.config import Config
 from speck.model import (
     DEFAULT_STATUS,
+    DOCUMENTS,
     ID_PATTERN,
     IMPLEMENTS,
     LINK_KEYS,
@@ -46,6 +48,7 @@ _STATUS_PAIR = re.compile(r"`(?P<key>[a-z][a-z-]*):\s*(?P<value>[^`]*)`")
 _FIELD_BULLET = re.compile(r"^\s*[-*]\s+(?P<key>[a-z][a-z-]*):\s*(?P<value>.*?)\s*$")
 _CLARIFICATION = re.compile(r"\[NEEDS CLARIFICATION:\s*(?P<text>[^\]]*)\]")
 _TAG = re.compile(rf"\b(?P<relation>{IMPLEMENTS}|{VERIFIES}):(?P<rest>.*)$")
+_DOC_TAG = re.compile(rf"\b(?P<relation>{DOCUMENTS}):(?P<rest>.*)$")
 _YAML_KEY = re.compile(r"^(?P<key>[A-Za-z_][A-Za-z0-9_-]*):\s*(?P<value>.*)$")
 _YAML_ITEM = re.compile(r"^\s+-\s+(?P<value>.*)$")
 
@@ -460,17 +463,18 @@ def parse_markdown(path: str, text: str) -> ParsedFile:
 # =============================================================================
 
 
-def parse_source(path: str, text: str) -> list[Link]:
-    """Find ``implements:`` and ``verifies:`` tags in a code or test file.
+def parse_source(path: str, text: str, tag: re.Pattern[str] = _TAG) -> list[Link]:
+    """Find ID tags in a file: ``implements:`` and ``verifies:`` by default.
 
     Args:
         path: Repo-relative path, used in sources.
         text: The file contents.
+        tag: The tags to read; ``_DOC_TAG`` reads ``documents:`` in user docs.
 
     Returns:
         One Link per ID named in a tag.
 
-    implements: REQ-PARSE-004@1
+    implements: REQ-PARSE-004@1, REQ-PARSE-010@1
 
     >>> tag_line = "# veri" + "fies: REQ-A-001.2@3, TP-0001.1"  # split so this file is not tagged
     >>> [(l.relation, l.target_id, l.pinned_rev) for l in parse_source("t.py", tag_line)]
@@ -478,11 +482,11 @@ def parse_source(path: str, text: str) -> list[Link]:
     """
     links: list[Link] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
-        tag = _TAG.search(line)
-        if not tag:
+        found = tag.search(line)
+        if not found:
             continue
-        for target_id, pinned_rev in find_ids(tag.group("rest")):
-            links.append(Link(tag.group("relation"), target_id, Source(path, line_number), None, pinned_rev))
+        for target_id, pinned_rev in find_ids(found.group("rest")):
+            links.append(Link(found.group("relation"), target_id, Source(path, line_number), None, pinned_rev))
     return links
 
 
@@ -579,7 +583,7 @@ def build_repo(root: Path, config: Config) -> Repo:
     Returns:
         The parsed Repo.
 
-    implements: REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1
+    implements: REQ-PARSE-001@3, REQ-PARSE-004@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-PARSE-010@1
     """
     repo = Repo()
     spec_root = root / config.spec_dir
@@ -600,4 +604,13 @@ def build_repo(root: Path, config: Config) -> Repo:
         repo.wrapped_tags.extend(find_wrapped_tags(source_path, text))
         if config.tag_line_length is not None:
             repo.long_tags.extend(find_long_tags(source_path, text, config.tag_line_length))
+    # WHY skip the spec and source files: a repo may keep its spec under docs/, and
+    # those files are already read as spec, not as user docs (REQ-PARSE-010).
+    taken = {*repo.code_files, *repo.test_files}
+    spec_prefix = f"{config.spec_dir.rstrip('/')}/"
+    repo.doc_files = [
+        path for path in _glob_files(root, config.doc_globs) if path not in taken and not path.startswith(spec_prefix)
+    ]
+    for doc_path in repo.doc_files:
+        repo.links.extend(parse_source(doc_path, _read(root / doc_path), _DOC_TAG))
     return repo

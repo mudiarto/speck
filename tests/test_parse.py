@@ -181,3 +181,31 @@ def test_capability_front_matter_serves_goal(make_repo: MakeRepo) -> None:
     repo = load(make_repo({"speck/specs/tasks.md": spec, "speck/product/vision.md": VISION}))
     link = next(link for link in repo.links if link.relation == "serves")
     assert (link.source.path, link.target_id, link.source_id) == ("speck/specs/tasks.md", "GOAL-001", None)
+
+
+def test_doc_page_tag_with_pin(make_repo: MakeRepo) -> None:
+    # verifies: REQ-PARSE-010.1@1
+    repo = load(make_repo({"docs/check.md": "# Check\n<!-- documents: REQ-CHECK-008@1 -->\n"}))
+    assert repo.doc_files == ["docs/check.md"]
+    assert [(link.relation, link.target_id, link.pinned_rev, link.source.line) for link in repo.links] == [
+        ("documents", "REQ-CHECK-008", 1, 2)
+    ]
+
+
+def test_code_tags_in_docs_are_not_read(make_repo: MakeRepo) -> None:
+    # verifies: REQ-PARSE-010.2@1
+    repo = load(make_repo({"docs/check.md": f"{IMPLEMENTS}: REQ-CHECK-008@1\n"}))
+    assert repo.links == []
+
+
+def test_spec_under_docs_is_not_read_as_docs(make_repo: MakeRepo) -> None:
+    # verifies: REQ-PARSE-010.2@1
+    root = make_repo({"speck.toml": '[speck]\nspec_dir = "docs/spec"\n', "docs/spec/a.md": "documents: REQ-A-001@1\n"})
+    assert load(root).doc_files == []
+
+
+def test_doc_globs_from_speck_toml(tmp_path: Path) -> None:
+    # verifies: REQ-PARSE-010.3@1
+    (tmp_path / "speck.toml").write_text('[speck]\ndocs = ["manual/**/*.md"]\n', encoding="utf-8")
+    assert load_config(tmp_path).doc_globs == ("manual/**/*.md",)
+    assert Config().doc_globs == ("docs/**/*.md",)
