@@ -56,3 +56,12 @@ Why: agents parse stdout; anything else on it breaks them.
 Functions in the data and logic layers SHALL NOT print, exit or write files.
 `scaffold.apply_writes` is the single exception and lives behind `--dry-run`.
 Why: pure functions are easy to test and to reuse from other commands.
+
+### CONV-CODE-006: A tag lists all its IDs on one line
+`status: active` · `from: REQ-PARSE-004` · `check: review`
+
+An `implements:` or `verifies:` tag SHALL list all its IDs on the same line as the
+tag. When the list is long, the line stays long; it is never wrapped onto a second
+line.
+Why: speck reads only the tag's own line (REQ-PARSE-004), so an ID on a wrapped
+line is silently dropped, and one `rg 'implements:.*<ID>'` finds every tag.
