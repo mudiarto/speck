@@ -41,8 +41,10 @@ say so yet, tell the user and offer to add it before you start.
 
 The rules for code:
 
-- Every module carries `implements: <IDs>` in its docstring or header comment;
-  public functions carry one too.
+- Every module carries `implements:` in its docstring or header comment, naming
+  the file's component design. Each function, class or
+  constant that directly delivers a spec item names it in its own tag; the
+  module tag need not list those IDs.
 - Any non-obvious line gets a `# WHY:` comment: the reason in plain words, then
   the requirement, decision or convention ID, for example
   `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.

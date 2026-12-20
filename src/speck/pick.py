@@ -4,9 +4,7 @@ Logic layer. Pure: every function takes the graph document that ``speck-graph
 --json`` gives and returns text or data; the command runs fzf and the editor.
 It never reads spec files (REQ-PICK-008).
 
-implements: REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-003@1, REQ-PICK-004@1, REQ-PICK-005@1, REQ-PICK-006@1
-implements: REQ-PICK-008@2
-implements: DES-PICK, DES-PICK-001@1, DES-PICK-003@1
+implements: DES-PICK
 """
 
 from __future__ import annotations
@@ -34,8 +32,6 @@ class View:
     Attributes:
         kind: ``groups``, ``group`` or ``neighbors``.
         subject: The group name or node ID the list is about; empty for ``groups``.
-
-    implements: DES-PICK
     """
 
     kind: str = GROUPS
@@ -50,8 +46,6 @@ class State:
         view: The list shown now.
         stack: The lists the user came through, oldest first.
         notice: A short message for the header, such as "no links".
-
-    implements: DES-PICK
     """
 
     view: View = View()
@@ -67,8 +61,6 @@ class Key:
         fzf_key: The key as fzf names it, such as ``right``.
         label: What the header says it does.
         action: ``right``, ``left``, ``home``, ``edit`` or ``abort``.
-
-    implements: DES-PICK
     """
 
     fzf_key: str
@@ -176,7 +168,7 @@ def lines_for(doc: GraphDoc, view: View) -> list[str]:
     Returns:
         ``id<TAB>display`` lines in group order (REQ-PICK-001, REQ-PICK-002).
 
-    implements: REQ-PICK-001@2, REQ-PICK-002@1
+    implements: REQ-PICK-001@2, REQ-PICK-002@1, REQ-PICK-008@2
     """
     if view.kind == GROUPS:
         counts = Counter(node["group"] for node in doc["nodes"])
@@ -198,7 +190,7 @@ def preview_for(doc: GraphDoc, node_id: str, width: int = 60) -> str:
     Returns:
         The node, then each group of neighbors with ``ID  title [badge]`` lines.
 
-    implements: REQ-PICK-004@1
+    implements: REQ-PICK-004@1, REQ-PICK-008@2
     """
     node = _nodes(doc).get(node_id)
     if node is None:

@@ -1,7 +1,7 @@
 ---
 id: DES-RULES
 status: active
-satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
+satisfies: [REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2, REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-CHECK-017@1, REQ-DERIVED-002@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1]
 decisions: [ADR-0003, ADR-0008]
 code: [src/speck/rules.py]
 ---
@@ -39,9 +39,10 @@ rules' findings mislead (ADR-0020).
 | `long-tag` | warning | REQ-CHECK-013 |
 | `stale-doc` | warning | REQ-CHECK-015 |
 | `unsorted-ids` | warning | REQ-CHECK-016 |
+| `not-built` | warning | REQ-CHECK-017 |
 | `untraced-derived` | error | REQ-DERIVED-003 |
 | `orphan-derived` | error | REQ-DERIVED-004 |
-| `not-built` | warning | REQ-DERIVED-005 |
+| `not-built` (derived) | warning | REQ-DERIVED-005 |
 | `not-verified` (derived) | warning | REQ-DERIVED-006 |
 | `incomplete-supersede` | error | REQ-DERIVED-007 |
 | `promote-candidate` | info | REQ-DERIVED-008 |
@@ -69,5 +70,6 @@ what it touches without anyone relying on the rule.
 
 ## Trade-offs and limits
 
-`not-verified` counts tags only. It cannot know whether the test really proves
-the scenario; review still matters.
+`not-verified` and `not-built` count tags only. They cannot know whether the test
+really proves the scenario, or whether the tagged code delivers all of the
+requirement; review still matters.

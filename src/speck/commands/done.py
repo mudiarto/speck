@@ -18,7 +18,7 @@ EXIT CODES
     1  unknown change, missing proposal, already done, stale items, or a failed strict check
     2  usage error
 """
-# implements: REQ-CHANGE-007@1, DES-CLI, QUAL-003@2
+# implements: DES-CLI
 
 from __future__ import annotations
 
@@ -83,6 +83,7 @@ def done_command(
         0 when the change is closed (or would be), 1 when it is not.
 
     implements: REQ-CHANGE-007@1
+    implements: QUAL-003@2
     """
     output = Output("speck-done", json_output)
     workspace = load_workspace(root)

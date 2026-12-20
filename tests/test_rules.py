@@ -50,6 +50,34 @@ def test_undesigned_requirement_is_a_warning(make_repo: MakeRepo) -> None:
     assert not check_failed(findings, strict=False)
 
 
+def test_unbuilt_requirement_is_a_warning(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-017.1@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "src/app/add.py": f"# {IMPLEMENTS}: REQ-TASK-001@1\n"})
+    findings = check(load(root))
+    unbuilt = rules_of(findings, "not-built")
+    assert [(finding.item_id, finding.level) for finding in unbuilt] == [("REQ-TASK-007", Level.WARNING)]
+    assert not check_failed(findings, strict=False)
+
+
+def test_code_naming_a_scenario_builds_its_requirement(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-017.2@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "src/app/store.py": f"# {IMPLEMENTS}: REQ-TASK-007.1@4\n"})
+    assert "REQ-TASK-007" not in {finding.item_id for finding in rules_of(check(load(root)), "not-built")}
+
+
+def test_implements_tag_in_a_test_file_builds_nothing(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-017.3@1
+    root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "tests/test_store.py": f"# {IMPLEMENTS}: REQ-TASK-007@4\n"})
+    assert "REQ-TASK-007" in {finding.item_id for finding in rules_of(check(load(root)), "not-built")}
+
+
+def test_draft_requirement_is_not_owed_code(make_repo: MakeRepo) -> None:
+    # verifies: REQ-CHECK-017.4@1
+    spec = TASK_SPEC + "\n### REQ-TASK-008: Holidays\n`status: draft`\n"
+    root = make_repo({"speck/specs/tasks.md": spec})
+    assert "REQ-TASK-008" not in {finding.item_id for finding in rules_of(check(load(root)), "not-built")}
+
+
 def test_untested_scenario_is_a_warning(make_repo: MakeRepo) -> None:
     # verifies: REQ-CHECK-006.1@2
     root = make_repo({"speck/specs/tasks.md": TASK_SPEC, "tests/test_t.py": f"# {VERIFIES}: REQ-TASK-007.1@4\n"})

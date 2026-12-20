@@ -5,15 +5,16 @@ Standing rules for code. Each one should come from a decision (`from: ADR-NNNN`)
 ### CONV-CODE-001: Code links to the spec
 `status: active` | `check: speck check --strict`
 
-Every code module SHALL carry an `implements:` tag naming the design and
-requirements it delivers, and every test SHALL carry a `verifies:` tag naming the
-scenario it proves.
+Every code module SHALL carry an `implements:` tag naming the file's component
+design, and every test SHALL carry a `verifies:` tag naming the scenario it proves.
 
 Every public function and class, and every block of complicated logic, SHALL have a
 docstring or comment that says in plain words what it does and why it is needed.
 Where it directly delivers a spec item, it SHALL also name that item in an
 `implements:` tag on its own line. Helpers need no tag, and a block needs one only
-when it delivers something different from the function around it.
+when it delivers something different from the function around it. The module tag need
+not list those IDs. A module with nothing inside it to tag names its requirements in
+the module tag.
 
 ```python
 def next_free_id(used_numbers: list[int]) -> int:

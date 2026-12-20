@@ -13,7 +13,7 @@ EXIT CODES
     0  success, complete or not
     2  usage error
 """
-# implements: REQ-LOOP-006@1, DES-CLI
+# implements: DES-CLI
 
 from __future__ import annotations
 

@@ -18,7 +18,6 @@ EXIT CODES
     1  files need formatting (without --write), or a file could not be read or written
     2  usage error
 """
-# implements: REQ-CHANGE-009@1
 # implements: DES-CLI
 
 from __future__ import annotations

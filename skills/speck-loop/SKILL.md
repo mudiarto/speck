@@ -67,9 +67,9 @@ anything else in your item that does not depend on it.
 
 ## 5. Build, tied to the spec
 
-Follow `speck-change` section 3: layer order, `implements:` on modules and public
-functions, `# WHY:` with spec IDs, `# verifies: <ID>@<rev>` on every test. If the
-`speck-coder`, `speck-tester` and `speck-reviewer` agents are available, use them
+Follow `speck-change` section 3: layer order, `implements:` on modules and on the
+code that delivers each item, `# WHY:` with spec IDs, `# verifies: <ID>@<rev>` on every
+test. If the `speck-coder`, `speck-tester` and `speck-reviewer` agents are available, use them
 for your one task as that section describes. Where it says "stop and ask the
 user", record a question instead (step 4) and leave the task unticked.
 

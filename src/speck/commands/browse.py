@@ -16,7 +16,7 @@ EXIT CODES
     1  fzf or EDITOR missing, or the spec has no items
     2  usage error
 """
-# implements: REQ-PICK-006@1, REQ-PICK-007@2, REQ-PICK-008@2, DES-PICK, DES-PICK-002@1, DES-PICK-004@1
+# implements: DES-PICK
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def pick_command(*, root: RootOption = ".") -> int:
     Returns:
         The process exit code.
 
-    implements: REQ-PICK-001@2, REQ-PICK-007@2
+    implements: REQ-PICK-001@2, REQ-PICK-006@1, REQ-PICK-007@2
     implements: DES-PICK-002@1
     """
     if shutil.which("fzf") is None:

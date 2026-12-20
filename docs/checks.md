@@ -1,7 +1,8 @@
 <!-- documents: REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2 -->
 <!-- documents: REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-011@1, REQ-CHECK-012@1 -->
-<!-- documents: REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-DERIVED-003@1 -->
-<!-- documents: REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1 -->
+<!-- documents: REQ-CHECK-013@1, REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-CHECK-017@1 -->
+<!-- documents: REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1, REQ-DERIVED-006@1, REQ-DERIVED-007@1 -->
+<!-- documents: REQ-DERIVED-008@1 -->
 # Checks
 
 `speck check` reads the spec, the code, the tests and the user docs. Then it
@@ -42,8 +43,14 @@ error   stale-pin   src/app/store.py:3  implements REQ-TASK-007@2, but its curre
 | --- | --- | --- | --- |
 | `no-scenario` | error | A requirement has no scenario. | Add at least one GIVEN, WHEN, THEN scenario. |
 | `not-designed` | warning | No active design satisfies an active requirement. | Add it to a design's `satisfies:` list. |
+| `not-built` | warning | No code implements an active requirement. | Add `implements:` on the code that delivers it, or build it. |
 | `not-verified` | warning | No test verifies an active scenario. | Write a test with `# verifies: <scenario>@<rev>`. |
 | `untraced-code` | warning | A code file has no `implements:` tag. | Add the tag to the module docstring or header. |
+
+speck does not report a function without a tag, because it cannot tell a helper
+from code with a forgotten tag. It starts from the spec instead: a requirement
+that no code names is `not-built`. One tag is enough to pass, so review still
+matters.
 
 ## Tags
 

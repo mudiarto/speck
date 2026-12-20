@@ -3,9 +3,7 @@
 This is the innermost layer. It imports nothing else from speck, so every other
 module can depend on it without cycles (CONV-CODE-001).
 
-implements: REQ-CHECK-016@1, REQ-DERIVED-001@2, REQ-DERIVED-002@1, REQ-LOOP-002@1, REQ-PARSE-001@3, REQ-PARSE-003@1
-implements: REQ-PARSE-008@1
-implements: DES-DOMAIN_MODEL, DES-MODEL, DES-MODEL-001@1
+implements: DES-DOMAIN_MODEL, DES-MODEL
 """
 
 from __future__ import annotations
@@ -21,8 +19,6 @@ class Kind(str, Enum):
     """Every kind of item speck knows.
 
     The value is the name used in JSON output, so agents can rely on it.
-
-    implements: DES-DOMAIN_MODEL
     """
 
     REQUIREMENT = "requirement"
@@ -45,7 +41,7 @@ NAME_PATTERN = r"[A-Z][A-Z0-9_]*"
 # WHY one ordered table: the same patterns serve kind detection, ID search in
 # prose and validation, so they can never disagree. Order matters: the more
 # specific child patterns (scenario, test case) must be tried before parents.
-# implements: REQ-PARSE-001@3
+# implements: REQ-PARSE-001@3, REQ-PARSE-008@1
 # implements: DES-MODEL-001@1
 _KIND_PATTERNS: tuple[tuple[Kind, str], ...] = (
     (Kind.SCENARIO, rf"REQ-{NAME_PATTERN}-\d{{3,}}\.\d+"),
@@ -320,8 +316,6 @@ class Item:
         parent_id: ID of the requirement or test plan that owns it, if any.
         fields: Extra key/value lines from the item's status line or front matter.
         sections: Level-2 headings, for file-level items.
-
-    implements: DES-DOMAIN_MODEL
     """
 
     id: str
@@ -352,8 +346,6 @@ class Link:
         source: Where the reference is written.
         source_id: The item that holds the reference, or None for code and tests.
         pinned_rev: The revision the reference was written against, if pinned.
-
-    implements: DES-DOMAIN_MODEL
     """
 
     relation: str
@@ -372,8 +364,6 @@ class Marker:
         text: The marker's text.
         source: Where it is written.
         item_id: The item whose section holds it, if any.
-
-    implements: DES-DOMAIN_MODEL
     """
 
     kind: str
@@ -404,8 +394,6 @@ class Finding:
         message: What is wrong, in plain words.
         source: Where the problem is.
         item_id: The item it concerns, if any.
-
-    implements: DES-DOMAIN_MODEL
     """
 
     rule: str
@@ -425,8 +413,6 @@ class Repo:
 
     WHY ``definitions`` beside ``items``: an ID defined twice must be reported,
     not silently overwritten, so every definition site is kept.
-
-    implements: DES-DOMAIN_MODEL
     """
 
     items: dict[str, Item] = field(default_factory=dict)

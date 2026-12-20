@@ -28,8 +28,10 @@ copy hands out an ID someone else already took.
 ## While you write code
 
 - Build in layer order: `model`/`config` → `parse` → `rules`/`queries`/`scaffold` → `cli`/`commands` (CONV-CODE-001).
-- Every module carries `implements: <IDs>`; so does each function, class or complicated
-  block that directly delivers a spec item, on its own line. Helpers need no tag.
+- Every module carries `implements:` with its design (`DES-<NAME>`). Each function,
+  class, constant or complicated block that directly delivers a spec item names that
+  item in its own tag, on its own line. The module tag need not list those IDs.
+  Helpers need no tag.
   Non-obvious code gets a `# WHY:` comment: what and why in two or three plain lines,
   then the spec ID without `@<rev>`. Public code gets
   Google-style docstrings (CONV-CODE-002). Type hints, f-strings, small functions, ASCII (CONV-CODE-005).

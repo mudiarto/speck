@@ -3,8 +3,6 @@
 Logic layer. Pure functions over a Repo and the text of tasks.md files; the
 commands print the results and the build loop acts on them (DES-PROGRESS).
 
-implements: REQ-DERIVED-010@1, REQ-GRAPH-005@1, REQ-LOOP-001@1, REQ-LOOP-002@1, REQ-LOOP-003@3, REQ-LOOP-005@1
-implements: REQ-LOOP-006@1, REQ-LOOP-012@2
 implements: DES-PROGRESS
 """
 
@@ -16,7 +14,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from speck.model import IMPLEMENTS, Item, Kind, Repo, Source, find_ids, is_agent_decision, owner_id_of
+from speck.model import Item, Kind, Repo, Source, find_ids, is_agent_decision, owner_id_of
 from speck.parse import parse_front_matter
 from speck.rules import check
 
@@ -213,8 +211,8 @@ def inbox(repo: Repo, read_text: ReadText) -> list[InboxItem]:
 def requirement_flags(repo: Repo) -> dict[str, tuple[str, ...]]:
     """Every condition that holds for each active requirement (REQ-GRAPH-005).
 
-    WHY built from ``speck check`` findings: "stale", "not designed" and "not
-    verified" then mean exactly what the checker reports, so the loop, the gate
+    WHY built from ``speck check`` findings: "stale", "not designed", "not
+    built" and "not verified" then mean exactly what the checker reports, so the loop, the gate
     and the viewers can never disagree.
 
     Args:
@@ -230,7 +228,6 @@ def requirement_flags(repo: Repo) -> dict[str, tuple[str, ...]]:
     for finding in check(repo):
         if finding.item_id:
             findings_by_rule.setdefault(finding.rule, set()).add(_owner_id(finding.item_id))
-    implemented = {_owner_id(link.target_id) for link in repo.links if link.relation == IMPLEMENTS}
     blocked = blocked_ids(repo)
     flags: dict[str, tuple[str, ...]] = {}
     for requirement in repo.items_of(Kind.REQUIREMENT):
@@ -241,7 +238,7 @@ def requirement_flags(repo: Repo) -> dict[str, tuple[str, ...]]:
             (BLOCKED, rid in blocked),
             (STALE, rid in findings_by_rule.get("stale-pin", set())),
             (NOT_DESIGNED, rid in findings_by_rule.get("not-designed", set())),
-            (NOT_BUILT, rid not in implemented),
+            (NOT_BUILT, rid in findings_by_rule.get("not-built", set())),
             (NOT_VERIFIED, rid in findings_by_rule.get("not-verified", set())),
         )
         flags[rid] = tuple(name for name, applies in held if applies)

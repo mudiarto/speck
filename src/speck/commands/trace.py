@@ -13,7 +13,7 @@ EXIT CODES
     1  unknown ID
     2  usage error
 """
-# implements: REQ-TRACE-001@1, DES-CLI
+# implements: DES-CLI
 
 from __future__ import annotations
 

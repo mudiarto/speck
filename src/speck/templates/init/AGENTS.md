@@ -26,13 +26,13 @@ else already took.
 ## While you write code
 
 - Build in layer order: data model, then logic, then interface.
-- No code without a spec link. Every module carries an `implements: <IDs>` tag in
-  its docstring or header comment, naming the design and requirements it delivers.
+- No code without a spec link. Every module carries an `implements:` tag in its
+  docstring or header comment, naming the file's component design.
   `speck check` warns about untraced code files.
 - Every public function and class, and every block of complicated logic, says what
   it does and why in plain words. Where it directly delivers a spec item, it also
-  carries its own `implements: <IDs>` tag on a separate line; helpers need none
-  (CONV-CODE-001).
+  carries its own `implements: <IDs>` tag on a separate line; helpers need none.
+  The module tag need not list those IDs (CONV-CODE-001).
 - A comment may name a spec ID to explain a reason, without `@<rev>`: speck does
   not track IDs in comment text.
 - Every test names what it proves: `# verifies: REQ-<CAP>-<NNN>.<n>@<rev>`.

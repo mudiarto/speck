@@ -3,11 +3,7 @@
 Logic layer. One function per rule, registered in RULES, so adding a rule is one
 function plus one line (DES-RULES).
 
-implements: REQ-CHECK-001@1, REQ-CHECK-002@1, REQ-CHECK-003@1, REQ-CHECK-004@1, REQ-CHECK-005@1, REQ-CHECK-006@2
-implements: REQ-CHECK-007@1, REQ-CHECK-008@1, REQ-CHECK-009@2, REQ-CHECK-010@1, REQ-CHECK-012@1, REQ-CHECK-013@1
-implements: REQ-CHECK-014@1, REQ-CHECK-015@1, REQ-CHECK-016@1, REQ-DERIVED-003@1, REQ-DERIVED-004@1, REQ-DERIVED-005@1
-implements: REQ-DERIVED-006@1, REQ-DERIVED-007@1, REQ-DERIVED-008@1
-implements: DES-RULES, DES-RULES-001@1
+implements: DES-RULES
 """
 
 from __future__ import annotations
@@ -201,6 +197,44 @@ def undesigned_requirements(repo: Repo) -> Iterator[Finding]:
             )
 
 
+def _built_ids(repo: Repo) -> set[str]:
+    """IDs named by an ``implements`` tag in a code file; a scenario counts as its requirement."""
+    code_files = set(repo.code_files)
+    return {
+        owner_id_of(link.target_id)
+        for link in repo.links
+        if link.relation == IMPLEMENTS and link.source.path in code_files
+    }
+
+
+def unbuilt_requirements(repo: Repo) -> Iterator[Finding]:
+    """Warn about active requirements no code implements.
+
+    Starting from the spec finds a forgotten tag without judging helper functions,
+    which no requirement waits for.
+
+    Args:
+        repo: The parsed repository.
+
+    Yields:
+        One Finding per problem.
+
+    implements: REQ-CHECK-017@1
+    """
+    built_ids = _built_ids(repo)
+    # WHY not quality requirements: some, such as speed, are kept by no single piece
+    # of code, so a tag would be untrue (REQ-CHECK-017).
+    for requirement in repo.items_of(Kind.REQUIREMENT):
+        if _is_active(requirement) and requirement.id not in built_ids:
+            yield Finding(
+                "not-built",
+                Level.WARNING,
+                f"{requirement.id} is not implemented by any code",
+                requirement.source,
+                requirement.id,
+            )
+
+
 def unverified_scenarios(repo: Repo) -> Iterator[Finding]:
     """Warn about scenarios no test verifies.
 
@@ -277,10 +311,7 @@ def unbuilt_derived(repo: Repo) -> Iterator[Finding]:
 
     implements: REQ-DERIVED-005@1
     """
-    code_files = set(repo.code_files)
-    built_ids = {
-        link.target_id for link in repo.links if link.relation == IMPLEMENTS and link.source.path in code_files
-    }
+    built_ids = _built_ids(repo)
     for derived in repo.items_of(Kind.DERIVED):
         if _is_active(derived) and derived.id not in built_ids:
             yield Finding(
@@ -656,6 +687,7 @@ RULES: tuple[Rule, ...] = (
     retired_links,
     requirements_without_scenarios,
     undesigned_requirements,
+    unbuilt_requirements,
     unverified_scenarios,
     incomplete_decisions,
     stale_pins,

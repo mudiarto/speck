@@ -103,12 +103,17 @@ if nothing else changed. The new pin records "checked" (ADR-0003).
 | From | Write | Example |
 | --- | --- | --- |
 | A design | `satisfies:` and `decisions:` in front matter | `satisfies: [REQ-TASK-007@2]` |
-| Code | an `implements:` tag on its own line, in the docstring or comment of a module, function, class or block | `implements: DES-STORE, REQ-TASK-007@2` |
+| Code | an `implements:` tag on its own line, in the docstring or comment of the code that delivers the item | `implements: REQ-TASK-007@2` |
 | A test | a `verifies:` tag in a comment | `# verifies: REQ-TASK-007.1@2` |
 | A user doc | a `documents:` tag in an HTML comment | see [User docs](#user-docs) |
 | Prose in the spec | the plain ID | "This follows ADR-0003." |
 
 In prose, an ID inside backticks is an example. speck does not count it as a link.
+
+The tag of the module names the design of the file (`implements: DES-STORE`). The tag
+of a function, class or constant names the requirement that it delivers. The tag of
+the module need not list that requirement. To see all that a file delivers, run
+`rg 'implements:' <file>`.
 
 A code comment can name an ID in its text to explain a reason. You can search for
 it, but speck does not track it. Do not write a pin there.
@@ -120,11 +125,12 @@ line: speck would not see them, and `speck check` warns `wrapped-tag`. To split 
 long tag, write the tag again on the next line (CONV-CODE-006):
 
 ```python
-"""Store tasks.
+def save_task(task: Task) -> None:
+    """Store one task.
 
-implements: DES-STORE, REQ-TASK-001@1, REQ-TASK-002@1
-implements: REQ-TASK-007@2
-"""
+    implements: REQ-TASK-001@1, REQ-TASK-002@1
+    implements: REQ-TASK-007@2
+    """
 ```
 
 Set `tag_line_length` in `speck.toml` to get a `long-tag` warning for a tag line
