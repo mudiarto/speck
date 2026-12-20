@@ -14,9 +14,12 @@ Why: the data model stays stable and reusable when the interface changes.
 ### CONV-CODE-002: Every module names its spec
 `status: active` · `from: ADR-0001, ADR-0012` · `check: speck-check`
 
-Every module docstring SHALL carry an `implements:` tag naming the design and
-requirements it delivers, and every public function SHOULD carry one too. In
-production code, public modules, classes, functions and methods SHALL have a
+Every module docstring SHALL carry an `implements:` tag naming the design and the
+main requirements it delivers. A function, class or block of complicated logic that
+directly delivers a spec item SHALL name that item in its own `implements:` tag, on
+its own line. Helpers need no tag, and a block needs one only when it delivers
+something different from the function around it. Never tag an item the code does not
+deliver. In production code, public modules, classes, functions and methods SHALL have a
 Google-style docstring: a first line, then the purpose and why, then `Args:`,
 `Returns:` and `Raises:` where they apply, with the `implements:` line last. Short
 pure helpers may keep a one-line docstring plus tag. Tests and helper scripts may
@@ -26,6 +29,8 @@ Any part whose reason is not obvious SHALL have a `# WHY:` comment in two or thr
 plain lines: what the code does, why it is needed, and the spec ID (requirement,
 decision or convention) that explains it when one exists, for example
 `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
+Write an ID in comment text without `@<rev>`: speck does not track it there, so a
+revision would go stale unseen.
 Why: the owner reviews the spec, not the code; tags make each part traceable, and
 docstrings that explain purpose keep the code readable without the spec open.
 

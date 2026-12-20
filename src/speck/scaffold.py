@@ -543,7 +543,8 @@ def _raise_rev(lines: list[str], heading_line: int) -> bool:
     else:
         # WHY 2: a status line without rev means rev 1 (REQ-PARSE-002.2).
         ending = "\n" if line.endswith("\n") else ""
-        # WHY " | ": easy to type, and the separator speck writes (DES-SCAFFOLD-002, ADR-0009).
+        # WHY " | ": easy to type, and the separator speck writes (ADR-0009).
+        # implements: DES-SCAFFOLD-002@1
         lines[index] = f"{line.rstrip()} | `rev: 2`{ending}"
     return True
 

@@ -34,6 +34,8 @@ class View:
     Attributes:
         kind: ``groups``, ``group`` or ``neighbors``.
         subject: The group name or node ID the list is about; empty for ``groups``.
+
+    implements: DES-PICK
     """
 
     kind: str = GROUPS
@@ -48,6 +50,8 @@ class State:
         view: The list shown now.
         stack: The lists the user came through, oldest first.
         notice: A short message for the header, such as "no links".
+
+    implements: DES-PICK
     """
 
     view: View = View()
@@ -57,12 +61,14 @@ class State:
 
 @dataclass(frozen=True)
 class Key:
-    """One key binding and what it does (DES-PICK-001).
+    """One key binding and what it does.
 
     Attributes:
         fzf_key: The key as fzf names it, such as ``right``.
         label: What the header says it does.
         action: ``right``, ``left``, ``home``, ``edit`` or ``abort``.
+
+    implements: DES-PICK
     """
 
     fzf_key: str
@@ -71,7 +77,9 @@ class Key:
 
 
 # WHY the only place keys are named: the fzf bindings and the on-screen header are
-# both built from this tuple, so changing a key moves both (ADR-0015, DES-PICK-001).
+# both built from this tuple, so changing a key moves both (ADR-0015).
+# implements: REQ-PICK-006@1
+# implements: DES-PICK-001@1
 KEYS: tuple[Key, ...] = (
     Key("right", "open links", "right"),
     Key("left", "back", "left"),
@@ -131,7 +139,12 @@ def neighbors_of(doc: GraphDoc, node_id: str) -> list[Mapping[str, Any]]:
 
 
 def badge(node: Mapping[str, Any]) -> str:
-    """Return the state badge of a node: its flags, else its state, plus ``?`` for a question."""
+    """Return the state badge of a node: its flags, else its state, plus ``?`` for a question.
+
+    WHY flags first: they name every problem, while the state names only the first.
+
+    implements: REQ-PICK-002@1
+    """
     text = ",".join(node["flags"]) or (node["state"] or "")
     marks = [part for part in (f"[{text}]" if text else "", "?" if node["open_question"] else "") if part]
     return " ".join(marks)
@@ -143,7 +156,12 @@ def _clean(text: str) -> str:
 
 
 def node_line(node: Mapping[str, Any]) -> str:
-    """Return ``id<TAB>display`` for one node; fzf shows only the display part."""
+    """Return ``id<TAB>display`` for one node; fzf shows only the display part.
+
+    WHY the ID twice: fzf hands the hidden part back, so no one has to cut it out of the text.
+
+    implements: REQ-PICK-002@1
+    """
     display = "  ".join(part for part in (node["id"], _clean(node["title"]), badge(node)) if part)
     return f"{node['id']}\t{display}"
 
@@ -218,19 +236,28 @@ def go_right(doc: GraphDoc, state: State, line_id: str) -> State:
 
 
 def go_left(state: State) -> State:
-    """Return to the list before the last move; at the start, stay (REQ-PICK-003)."""
+    """Return to the list before the last move; at the start, stay.
+
+    implements: REQ-PICK-003@1
+    """
     if not state.stack:
         return State(state.view, state.stack)
     return State(state.stack[-1], state.stack[:-1])
 
 
 def go_home(_state: State) -> State:
-    """Return to the groups list from any depth (REQ-PICK-003)."""
+    """Return to the groups list from any depth, so the user is never lost.
+
+    implements: REQ-PICK-003@1
+    """
     return State()
 
 
 def came_from(state: State) -> str | None:
-    """The node whose links the user is looking at, or None; used to search the editor (REQ-PICK-005)."""
+    """The node whose links the user is looking at, or None; used to search the editor.
+
+    implements: REQ-PICK-005@1
+    """
     return state.view.subject if state.view.kind == NEIGHBORS else None
 
 
@@ -295,7 +322,7 @@ def editor_command(editor: str, node: Mapping[str, Any], came_from_id: str | Non
     """Return the argument list that opens a node in the editor (REQ-PICK-005).
 
     WHY a list and an escaped pattern: nothing goes through a shell, and a quote in
-    an ID cannot end the vim string early (DES-PICK-003).
+    an ID cannot end the vim string early.
 
     Args:
         editor: The value of ``$EDITOR``, possibly with arguments.
@@ -310,6 +337,7 @@ def editor_command(editor: str, node: Mapping[str, Any], came_from_id: str | Non
         ValueError: ``editor`` is empty.
 
     implements: REQ-PICK-005@1
+    implements: DES-PICK-003@1
     """
     words = shlex.split(editor)
     if not words:
