@@ -20,7 +20,8 @@ CODE_KIND = "code"
 TEST_KIND = "test"
 
 # WHY numbered text: viewers sort groups as plain strings, so the layer order lives
-# in the data and no viewer needs its own table (REQ-GRAPH-004).
+# in the data and no viewer needs its own table.
+# implements: REQ-GRAPH-004@1
 GROUP_OF: dict[str, str] = {
     Kind.GOAL.value: "1-GOAL",
     Kind.REQUIREMENT.value: "2-REQ",
@@ -102,7 +103,10 @@ class Graph:
 
 
 def _item_nodes(repo: Repo, states: Mapping[str, str], flags: Mapping[str, tuple[str, ...]]) -> list[Node]:
-    """Return one node per spec item, with state, flags and open-question badge."""
+    """Return one node per spec item, with state, flags and open-question badge.
+
+    implements: REQ-GRAPH-005@1, REQ-GRAPH-006@1
+    """
     marked = {marker.item_id for marker in repo.markers if marker.item_id}
     nodes = []
     for item in repo.items.values():
@@ -142,8 +146,10 @@ def _link_sources(repo: Repo, link: Link) -> list[str]:
     """Return the node IDs a link is written from.
 
     WHY: a ``serves`` in a capability file's front matter has no item of its own,
-    so it counts for every requirement in that file (DES-GRAPH-003). Other links
-    from a file are code or test tags, and the file is the node.
+    so it counts for every requirement in that file. Other links from a file are
+    code or test tags, and the file is the node.
+
+    implements: DES-GRAPH-003@1
     """
     if link.source_id:
         return [link.source_id]
@@ -168,6 +174,7 @@ def build_graph(repo: Repo, states: Mapping[str, str], flags: Mapping[str, tuple
         The graph, sorted so the same spec always gives the same document (DES-GRAPH-001).
 
     implements: REQ-GRAPH-001@1, REQ-GRAPH-003@1, REQ-GRAPH-007@1
+    implements: DES-GRAPH-001@1, DES-GRAPH-002@1
     """
     nodes = {node.id: node for node in _item_nodes(repo, states, flags) + _file_nodes(repo)}
     edges = set()

@@ -91,12 +91,16 @@ class LoopOutcome:
 def tail(text: str, line_count: int = VERIFY_TAIL_LINES) -> str:
     """Last ``line_count`` lines of ``text``.
 
+    The agent needs the error at the end of the output, not pages of passing tests.
+
     Args:
         text: Command output.
         line_count: How many trailing lines to keep.
 
     Returns:
         The kept lines joined with newlines.
+
+    implements: REQ-LOOP-009@1
 
     >>> tail("a\\nb\\nc", 2)
     'b\\nc'

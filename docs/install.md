@@ -78,8 +78,10 @@ files with you. See [Skills and agents](skills.md).
 ## Bring your own conventions
 
 A convention is a standing rule for code, such as "every function has type
-hints". speck starts each repo with one rule only: code links to the spec. Add
-your own rules in one of these ways:
+hints". speck starts each repo with two rules. The first: public functions, classes
+and complicated logic say what they do and why, and code that directly delivers a
+spec item names it in an `implements:` tag on its own line. The second: code is correct and safe. Add your
+own rules in one of these ways:
 
 - **For every new repo:** run `just personal-template` in the speck clone. It
   copies the starter `coding.md` to `~/.config/speck/templates/init/coding.md`.

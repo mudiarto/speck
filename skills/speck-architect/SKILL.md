@@ -94,7 +94,7 @@ tests, fixtures and CI grow around it and it is expensive to change later.
 
 ## Coding conventions
 
-If `speck/conventions/coding.md` holds only the starter rule, ask the user how
+If `speck/conventions/coding.md` holds only the starter rules, ask the user how
 they like code written (for example: pure functions for logic, small modules,
 naming, error handling, comments, test style) and record each answer as a
 `CONV-CODE-*` rule with `speck new conv CODE "<Rule>"`. Write each rule so a

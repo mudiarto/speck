@@ -45,6 +45,8 @@ NAME_PATTERN = r"[A-Z][A-Z0-9_]*"
 # WHY one ordered table: the same patterns serve kind detection, ID search in
 # prose and validation, so they can never disagree. Order matters: the more
 # specific child patterns (scenario, test case) must be tried before parents.
+# implements: REQ-PARSE-001@3
+# implements: DES-MODEL-001@1
 _KIND_PATTERNS: tuple[tuple[Kind, str], ...] = (
     (Kind.SCENARIO, rf"REQ-{NAME_PATTERN}-\d{{3,}}\.\d+"),
     (Kind.REQUIREMENT, rf"REQ-{NAME_PATTERN}-\d{{3,}}"),
@@ -133,6 +135,8 @@ def kind_of(item_id: str) -> Kind | None:
 
     Returns:
         The matching Kind, or None when the text is not a well-formed ID.
+
+    implements: REQ-PARSE-001@3
 
     >>> kind_of("REQ-TASK-007").value
     'requirement'
@@ -348,6 +352,8 @@ class Link:
         source: Where the reference is written.
         source_id: The item that holds the reference, or None for code and tests.
         pinned_rev: The revision the reference was written against, if pinned.
+
+    implements: DES-DOMAIN_MODEL
     """
 
     relation: str
@@ -366,6 +372,8 @@ class Marker:
         text: The marker's text.
         source: Where it is written.
         item_id: The item whose section holds it, if any.
+
+    implements: DES-DOMAIN_MODEL
     """
 
     kind: str
@@ -396,6 +404,8 @@ class Finding:
         message: What is wrong, in plain words.
         source: Where the problem is.
         item_id: The item it concerns, if any.
+
+    implements: DES-DOMAIN_MODEL
     """
 
     rule: str
@@ -415,6 +425,8 @@ class Repo:
 
     WHY ``definitions`` beside ``items``: an ID defined twice must be reported,
     not silently overwritten, so every definition site is kept.
+
+    implements: DES-DOMAIN_MODEL
     """
 
     items: dict[str, Item] = field(default_factory=dict)
@@ -470,6 +482,8 @@ class Repo:
 
         Returns:
             The current revision, or None when the item does not exist.
+
+        implements: REQ-CHECK-008@1
         """
         item = self.items.get(item_id)
         if item is None:

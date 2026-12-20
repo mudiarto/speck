@@ -24,12 +24,14 @@ If any of these is missing, find it in the change folder before you start.
    logic, then interface.
 3. Tie the code to the spec:
    - Every module you create or change names what it delivers:
-     `implements: <IDs with @rev>` in its docstring or header comment. Public
-     functions carry one too.
-   - Any line whose reason is not obvious gets a `# WHY:` comment: first the
-     reason in plain words a newcomer understands, then the spec ID in
-     parentheses, for example
-     `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
+     `implements: <IDs with @rev>` in its docstring or header comment.
+   - Every public function and class, and every block of complicated logic, says
+     what it does and why in plain words a newcomer understands. Where it
+     directly delivers a spec item, it also names that item in an `implements:`
+     tag on its own line. Helpers need no tag.
+   - Any other line whose reason is not obvious gets a `# WHY:` comment with the
+     reason first, and the spec ID in parentheses when one explains it. Leave
+     `@rev` off that ID: speck does not track it, so it would go stale unseen.
      An ID alone is not enough: the reader should not have to open the spec to
      follow the code.
 4. Write the code for the next reader (see "Write code that is easy to

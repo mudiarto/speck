@@ -7,9 +7,31 @@ Standing rules for code. Each one should come from a decision (`from: ADR-NNNN`)
 
 Every code module SHALL carry an `implements:` tag naming the design and
 requirements it delivers, and every test SHALL carry a `verifies:` tag naming the
-scenario it proves. Code whose reason is not obvious SHALL have a `# WHY:` comment
-in two or three plain lines: what the code does, why it is needed, and the spec ID
-that explains it when one exists.
+scenario it proves.
+
+Every public function and class, and every block of complicated logic, SHALL have a
+docstring or comment that says in plain words what it does and why it is needed.
+Where it directly delivers a spec item, it SHALL also name that item in an
+`implements:` tag on its own line. Helpers need no tag, and a block needs one only
+when it delivers something different from the function around it.
+
+```python
+def next_free_id(used_numbers: list[int]) -> int:
+    """Return the next free requirement number.
+
+    Why: an old link must never point to a new promise.
+
+    implements: REQ-TASK-007@2
+    """
+    # WHY: use the highest number, not the count, because removed items leave
+    # gaps (ADR-0003).
+    return max(used_numbers, default=0) + 1
+```
+
+A comment MAY name a spec ID in its text to explain a reason, as above. Write it
+without `@<rev>`: speck does not track IDs in comment text, so a revision there goes
+stale unseen. Use the exact word `implements:` for code that delivers the item, and
+never tag an item the code does not deliver.
 Why: the spec is what people review; the tags let anyone trace code back to it, and
 the comment says what and why so the code is readable without opening the spec.
 

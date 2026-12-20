@@ -103,12 +103,15 @@ if nothing else changed. The new pin records "checked" (ADR-0003).
 | From | Write | Example |
 | --- | --- | --- |
 | A design | `satisfies:` and `decisions:` in front matter | `satisfies: [REQ-TASK-007@2]` |
-| Code | an `implements:` tag in the module docstring or header comment | `implements: DES-STORE, REQ-TASK-007@2` |
+| Code | an `implements:` tag on its own line, in the docstring or comment of a module, function, class or block | `implements: DES-STORE, REQ-TASK-007@2` |
 | A test | a `verifies:` tag in a comment | `# verifies: REQ-TASK-007.1@2` |
 | A user doc | a `documents:` tag in an HTML comment | see [User docs](#user-docs) |
 | Prose in the spec | the plain ID | "This follows ADR-0003." |
 
 In prose, an ID inside backticks is an example. speck does not count it as a link.
+
+A code comment can name an ID in its text to explain a reason. You can search for
+it, but speck does not track it. Do not write a pin there.
 
 ### Long tags
 

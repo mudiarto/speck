@@ -61,7 +61,7 @@ def _python_module(module: str) -> list[str]:
 
 
 def load_graph_doc(root: str) -> dict[str, Any]:
-    """Run ``speck-graph --json`` and return its document (REQ-PICK-008).
+    """Run ``speck-graph --json`` and return its document, the picker's only data.
 
     Args:
         root: Repository root.
@@ -71,6 +71,8 @@ def load_graph_doc(root: str) -> dict[str, Any]:
 
     Raises:
         RuntimeError: The graph command failed or printed something else.
+
+    implements: REQ-PICK-008@2
     """
     done = subprocess.run(
         [*_python_module("speck.commands.graph"), "--json", "--root", root],
@@ -122,6 +124,7 @@ def pick_command(*, root: RootOption = ".") -> int:
         The process exit code.
 
     implements: REQ-PICK-001@2, REQ-PICK-007@2
+    implements: DES-PICK-002@1
     """
     if shutil.which("fzf") is None:
         _OUTPUT.error("fzf was not found on the PATH; install it first")
@@ -160,7 +163,10 @@ def pick_command(*, root: RootOption = ".") -> int:
 
 @app.command(show=False)
 def step(action: str, line_id: str) -> int:
-    """Move on in the saved state and print the fzf action that redraws the list."""
+    """Move on in the saved state and print the fzf action that redraws the list.
+
+    implements: DES-PICK-004@1
+    """
     doc, state = _load()
     if action == "edit" and any(node["id"] == line_id for node in doc["nodes"]):
         # WHY execute and not become: fzf stays alive, so quitting the editor returns to the same list
@@ -192,7 +198,10 @@ def emit() -> int:
 
 @app.command(show=False)
 def preview(line_id: str, columns: Annotated[int, Parameter(show=False)] = 0) -> int:
-    """Print the tree preview of one line."""
+    """Print the tree preview of one line, so the user sees what the right arrow would open.
+
+    implements: REQ-PICK-004@1
+    """
     doc, _state = _load()
     width = columns or int(os.environ.get("FZF_PREVIEW_COLUMNS", "60"))
     text = preview_for(doc, line_id, width)
@@ -203,7 +212,10 @@ def preview(line_id: str, columns: Annotated[int, Parameter(show=False)] = 0) ->
 
 @app.command(show=False)
 def edit(line_id: str) -> int:
-    """Replace this process (fzf's child) with the editor, opened on one node (REQ-PICK-005)."""
+    """Replace this process (fzf's child) with the editor, opened on one node.
+
+    implements: REQ-PICK-005@1
+    """
     doc, state = _load()
     node = next((n for n in doc["nodes"] if n["id"] == line_id), None)
     if node is None:

@@ -319,6 +319,8 @@ def read_tasks(change_id: str, path: str, text: str) -> list[Task]:
     Returns:
         One Task per checklist line.
 
+    implements: REQ-LOOP-005@1
+
     >>> [t.item_ids for t in read_tasks("CHG-x", "t.md", "- [ ] build REQ-A-001.2\\n```\\n- [ ] no\\n```\\n- [x] d")]
     [('REQ-A-001.2',), ()]
     """
@@ -468,7 +470,10 @@ class WorkItem:
 
     @property
     def key(self) -> tuple[str, ...]:
-        """Identity used to count attempts at the same work (REQ-LOOP-010)."""
+        """Identity used to count attempts at the same work, so the loop can tell it is stuck.
+
+        implements: REQ-LOOP-010@1
+        """
         task_text = self.task.text if self.task else ""
         return (self.kind, self.change_id or "", task_text, self.gate or "", *self.item_ids)
 
