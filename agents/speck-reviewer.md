@@ -24,12 +24,13 @@ scenarios, design and decisions before reading code.
 2. **Design:** data model, interfaces and errors match the component design; the
    decisions (ADRs) and `speck/conventions/` are followed. Project conventions
    win over personal style; review against them.
-3. **Traceability:** every changed module has `implements:` with current
-   revisions; every scenario has a test with `verifies:`; non-obvious code has a
-   `# WHY:` comment that gives the reason in plain words and cites a spec ID. `speck check --strict` is clean.
+3. **Traceability:** every changed module has `implements:`, and the code that
+   delivers an item names it with the current revision; every scenario has a
+   test with `verifies:`; non-obvious code has a `# WHY:` comment that gives the
+   reason in plain words and cites a spec ID. `speck check --strict` is clean.
    Each link in the diff is still true: no ID left on code that no longer does
-   that work (after a move, split or removal), and no new behaviour without
-   one. `speck check` cannot see these; read them.
+   that work (after a move, split or removal), and no new behaviour without one.
+   `speck check` cannot see these; read them.
 4. **Tests:** each test really proves its scenario (not only that code runs),
    with the scenario's concrete values.
 5. **Readability:** a stranger could understand and change the code without

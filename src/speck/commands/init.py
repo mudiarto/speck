@@ -17,7 +17,7 @@ EXIT CODES
     1  a file could not be written
     2  usage error
 """
-# implements: REQ-CHANGE-005@1, REQ-CHANGE-006@1, DES-CLI
+# implements: DES-CLI
 
 from __future__ import annotations
 

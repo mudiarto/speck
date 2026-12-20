@@ -72,7 +72,9 @@ logic, interface, tests, then user docs.
 Build in layer order: the data model, then the logic, then the interface. Every
 part points to the spec:
 
-- Each module has an `implements:` tag.
+- Each module has an `implements:` tag that names its design. Each function, class or
+  constant that delivers a requirement names it in its own tag. The module tag need
+  not list it.
 - Each test has a `# verifies:` tag for the scenario that it proves.
 - Each user doc page that explains a changed item gets its pin moved, and its
   text fixed (CONV-DOC-001).

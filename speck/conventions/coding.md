@@ -11,19 +11,21 @@ Modules SHALL import only from their own layer or lower ones:
 `cli`, `commands` (interface).
 Why: the data model stays stable and reusable when the interface changes.
 
-### CONV-CODE-002: Every module names its spec
+### CONV-CODE-002: Code names its spec where it delivers it
 `status: active` · `from: ADR-0001, ADR-0012` · `check: speck-check`
 
-Every module docstring SHALL carry an `implements:` tag naming the design and the
-main requirements it delivers. A function, class or block of complicated logic that
+Every module docstring SHALL carry an `implements:` tag naming the file's component
+design (`DES-<NAME>`). A function, class, constant or block of complicated logic that
 directly delivers a spec item SHALL name that item in its own `implements:` tag, on
-its own line. Helpers need no tag, and a block needs one only when it delivers
-something different from the function around it. Never tag an item the code does not
-deliver. In production code, public modules, classes, functions and methods SHALL have a
-Google-style docstring: a first line, then the purpose and why, then `Args:`,
-`Returns:` and `Raises:` where they apply, with the `implements:` line last. Short
-pure helpers may keep a one-line docstring plus tag. Tests and helper scripts may
-use shorter docstrings (CONV-CODE-005).
+its own line. The module tag need not list those items: to see all that a file
+delivers, run `rg 'implements:' <file>`. A module with nothing inside it to tag names
+its requirements in the module tag. Helpers need no tag, and a block needs one only
+when it delivers something different from the function around it. Never tag an item
+the code does not deliver. In production code, public modules, classes, functions and
+methods SHALL have a Google-style docstring: a first line, then the purpose and why,
+then `Args:`, `Returns:` and `Raises:` where they apply, with any `implements:` line
+last. Short pure helpers may keep a one-line docstring plus tag. Tests and helper
+scripts may use shorter docstrings (CONV-CODE-005).
 
 Any part whose reason is not obvious SHALL have a `# WHY:` comment in two or three
 plain lines: what the code does, why it is needed, and the spec ID (requirement,
@@ -31,8 +33,9 @@ decision or convention) that explains it when one exists, for example
 `# WHY: removed requirements keep their numbers, so never reuse one (REQ-CHANGE-004)`.
 Write an ID in comment text without `@<rev>`: speck does not track it there, so a
 revision would go stale unseen.
-Why: the owner reviews the spec, not the code; tags make each part traceable, and
-docstrings that explain purpose keep the code readable without the spec open.
+Why: the owner reviews the spec, not the code; tags make each part traceable, the
+module tag leads from a file to its design, and docstrings that explain purpose keep
+the code readable without the spec open.
 
 ### CONV-CODE-005: Python style
 `status: active` · `from: ADR-0012` · `check: review`

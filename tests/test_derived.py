@@ -189,7 +189,9 @@ def test_derived_of_missing_design(make_repo):
 
 def test_unbuilt_derived_is_a_warning(make_repo):
     # verifies: REQ-DERIVED-005.1@1
-    findings = check(load(make_repo({"speck/specs/tasks.md": TASK_SPEC, STORE_PATH: store_design(R1)})))
+    tasks_code = f"# {IMPLEMENTS}: REQ-TASK-001@1, REQ-TASK-007@4\n"  # so only the derived one is unbuilt
+    files = {"speck/specs/tasks.md": TASK_SPEC, STORE_PATH: store_design(R1), "src/app/tasks.py": tasks_code}
+    findings = check(load(make_repo(files)))
     assert [(finding.item_id, finding.level) for finding in rules_of(findings, "not-built")] == [
         ("DES-STORE-001", Level.WARNING)
     ]

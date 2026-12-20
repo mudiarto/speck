@@ -3,7 +3,6 @@
 Logic layer. Pure: it turns file text into new file text and plans the writes;
 ``scaffold.apply_writes`` carries them out (CONV-CODE-004).
 
-implements: REQ-CHANGE-009@1
 implements: DES-FORMATTER
 """
 

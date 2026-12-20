@@ -23,7 +23,7 @@ EXIT CODES
     1  an ID is unknown or cannot be accepted; no file was changed
     2  usage error
 """
-# implements: REQ-LOOP-004@2, DES-CLI
+# implements: DES-CLI
 
 from __future__ import annotations
 

@@ -35,8 +35,8 @@ Generic bugs and security problems are covered by Claude Code's built-in
 
 ## 4. Traceability
 
-- Every changed module, and every public function, has `implements:` with the
-  current revision of what it delivers.
+- Every changed module has `implements:` naming its component design, and each function, class or constant that directly delivers
+  a spec item names it with the current revision. Helpers need no tag.
 - Non-obvious code has a `# WHY:` comment that gives the reason in plain words
   and cites a spec ID.
 - Every scenario has a test tagged `# verifies: <ID>@<rev>`, and so does every

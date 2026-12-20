@@ -4,7 +4,7 @@ Logic layer. Every effect (asking for work, running the agent or the verify
 commands, marking a task, writing the journal) comes in through ``LoopPorts``, so
 this module stays pure and is tested with plain functions (DES-LOOP, CONV-CODE-004).
 
-implements: REQ-LOOP-008@1, REQ-LOOP-009@1, REQ-LOOP-010@1, REQ-LOOP-011@1, DES-LOOP
+implements: DES-LOOP
 """
 
 from __future__ import annotations
@@ -57,8 +57,6 @@ class LoopPorts:
         mark_stuck: Turn a stuck task into a question for the user.
         journal: Record one run in the journal.
         report: Show a progress line; ignored by default.
-
-    implements: DES-LOOP
     """
 
     next_work: Callable[[], WorkItem]

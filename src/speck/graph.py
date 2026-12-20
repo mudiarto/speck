@@ -3,9 +3,7 @@
 Logic layer. Pure: turns a Repo plus the requirement flags into one document
 that ``speck-browse`` and later viewers read instead of parsing spec files.
 
-implements: REQ-GRAPH-001@1, REQ-GRAPH-002@1, REQ-GRAPH-003@1, REQ-GRAPH-004@1, REQ-GRAPH-005@1, REQ-GRAPH-006@1
-implements: REQ-GRAPH-007@1
-implements: DES-GRAPH, DES-GRAPH-001@1, DES-GRAPH-002@1, DES-GRAPH-003@1
+implements: DES-GRAPH
 """
 
 from __future__ import annotations

@@ -4,10 +4,7 @@ Logic layer. Planning is pure and returns PlannedWrite records; only
 ``apply_writes`` touches the disk, so ``--dry-run`` is the same code path minus
 one call (DES-SCAFFOLD, QUAL-003).
 
-implements: REQ-CHANGE-003@1, REQ-CHANGE-004@3, REQ-CHANGE-005@1, REQ-CHANGE-006@1, REQ-CHANGE-007@1, REQ-DERIVED-010@1
-implements: REQ-DERIVED-011@2, REQ-DERIVED-012@1, REQ-LOOP-004@2, REQ-LOOP-010@1, REQ-PARSE-008@1
-implements: DES-SCAFFOLD, DES-SCAFFOLD-001@1, DES-SCAFFOLD-002@1
-implements: QUAL-003@2
+implements: DES-SCAFFOLD
 """
 
 from __future__ import annotations
@@ -67,7 +64,7 @@ class PlannedWrite:
         content: The text to write or append.
         item_id: The item the write creates or changes, if any.
 
-    implements: DES-SCAFFOLD, QUAL-003@2
+    implements: QUAL-003@2
     """
 
     path: str  # relative to the repo root

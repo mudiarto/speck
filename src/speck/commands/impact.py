@@ -18,7 +18,7 @@ EXIT CODES
     1  unknown change, or tasks.md could not be written
     2  usage error
 """
-# implements: REQ-CHANGE-001@1, REQ-CHANGE-002@1, REQ-CHANGE-003@1, DES-CLI
+# implements: DES-CLI
 
 from __future__ import annotations
 

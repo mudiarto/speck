@@ -277,3 +277,30 @@ warning was found and `--strict` was given; otherwise it SHALL exit 0.
 - GIVEN a repo with one warning and no errors
 - WHEN the user runs `speck-check --strict`
 - THEN the exit code is 1
+
+### REQ-CHECK-017: Requirements are built
+`status: active` · `rev: 1` · `priority: should`
+
+IF an active requirement is not named by any `implements` tag in a code file, itself
+or through one of its scenarios, THEN speck SHALL report a warning `not-built`, so a
+forgotten tag shows without asking every helper function for one.
+
+#### REQ-CHECK-017.1: No code names it
+- GIVEN an active `REQ-TASK-007` and no code tagged with it
+- WHEN the user runs `speck-check`
+- THEN a warning `not-built` names `REQ-TASK-007` and the exit code stays 0
+
+#### REQ-CHECK-017.2: Code names a scenario
+- GIVEN `src/app/store.py` tagged `implements: REQ-TASK-007.1@4`
+- WHEN the user runs `speck-check`
+- THEN no `not-built` warning names `REQ-TASK-007`
+
+#### REQ-CHECK-017.3: Only a test file names it
+- GIVEN `tests/test_store.py` tagged `implements: REQ-TASK-007@4` and no code tagged with it
+- WHEN the user runs `speck-check`
+- THEN a warning `not-built` names `REQ-TASK-007`
+
+#### REQ-CHECK-017.4: Draft requirement
+- GIVEN `REQ-TASK-008` with `status: draft` and no code tagged with it
+- WHEN the user runs `speck-check`
+- THEN no `not-built` warning names `REQ-TASK-008`

@@ -23,12 +23,13 @@ If any of these is missing, find it in the change folder before you start.
 2. Implement the task, and only the task, in layer order: data model, then
    logic, then interface.
 3. Tie the code to the spec:
-   - Every module you create or change names what it delivers:
-     `implements: <IDs with @rev>` in its docstring or header comment.
+   - Every module you create or change has an `implements:` tag in its docstring
+     or header comment, naming the file's component design.
    - Every public function and class, and every block of complicated logic, says
      what it does and why in plain words a newcomer understands. Where it
      directly delivers a spec item, it also names that item in an `implements:`
-     tag on its own line. Helpers need no tag.
+     tag on its own line, with `@rev`. Helpers need no tag. The module tag
+     need not list these IDs.
    - Any other line whose reason is not obvious gets a `# WHY:` comment with the
      reason first, and the spec ID in parentheses when one explains it. Leave
      `@rev` off that ID: speck does not track it, so it would go stale unseen.
@@ -63,8 +64,8 @@ Scope the work to what you changed:
   links it lists.
 
 - **Add:** new code that delivers a requirement, derived requirement or decision
-  names it. A function that keeps a rule gets its own `implements:`; a module's
-  `implements:` lists what its functions deliver.
+  names it. A function that keeps a rule gets its own `implements:`; the module's
+  `implements:` need not list it.
 - **Update:** when you re-check code against a revised item, move its pin to the
   new revision, even if the code did not change. That records "checked".
 - **Move with the code:** when you move, split, merge or rename code, its links

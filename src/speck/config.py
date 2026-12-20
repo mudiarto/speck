@@ -2,7 +2,6 @@
 
 Data layer: reads one small file, depends only on the standard library.
 
-implements: REQ-CHANGE-006@1, REQ-CHECK-013@1, REQ-LOOP-007@1, REQ-LOOP-012@2, REQ-PARSE-005@1, REQ-PARSE-009@1
 implements: DES-MODEL
 """
 
